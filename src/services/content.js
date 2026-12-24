@@ -8,18 +8,20 @@ const withLinks = (e) => {
   const book = store.books.find((b) => b.id === e.book_id);
   return { ...e, url: `/journal/${e.slug}`, author: store.authors.find((a) => a.id === e.author_id), book: { ...book, url: `/books/${book.slug}` } };
 };
+// Something planned for later opens by itself when its time comes.
+const isOut = (x) => x.status === 'published' && (!x.published_at || x.published_at <= new Date().toISOString());
 /** Published entries, newest first. Bodies are left out of lists. */
 export const listEntries = async ({ book_id = null, author_id = null, tag = null, limit = Infinity } = {}) => store.journalEntries
-  .filter((e) => e.status === 'published' && (!book_id || e.book_id === book_id) && (!author_id || e.author_id === author_id) && (!tag || e.tags.includes(tag)))
+  .filter((e) => isOut(e) && (!book_id || e.book_id === book_id) && (!author_id || e.author_id === author_id) && (!tag || e.tags.includes(tag)))
   .sort((a, b) => b.published_at.localeCompare(a.published_at)).slice(0, limit)
   .map(({ body, ...e }) => withLinks(e));
-export const listTags = async () => [...new Set(store.journalEntries.flatMap((e) => e.tags))].sort();
+export const listTags = async () => [...new Set(store.journalEntries.filter(isOut).flatMap((e) => e.tags))].sort();
 /**
  * One entry. For buyers-only entries the body is removed here, not hidden in
  * the template, unless the reader owns the book. Phase 2 passes the real answer.
  */
 export const getEntry = async (slug, { owns = false } = {}) => {
-  const entry = store.journalEntries.find((e) => e.slug === slug && e.status === 'published');
+  const entry = store.journalEntries.find((e) => e.slug === slug && isOut(e));
   if (!entry) return null;
   const locked = entry.access === 'buyers' && !owns;
   return { ...withLinks(entry), is_locked: locked, body: locked ? null : entry.body };
@@ -45,7 +47,7 @@ const loaders = {
 export const attachData = async (sections) => Promise.all(sections.filter((s) => !s.is_hidden && loaders[s.type]).map(async (s) => ({ ...s, data: await loaders[s.type](s.props) })));
 /** A published page with visible sections in order and their data attached. */
 export async function getPage(slug) {
-  const page = store.pages.find((p) => p.slug === slug && p.status === 'published');
+  const page = store.pages.find((p) => p.slug === slug && isOut(p));
   if (!page) return null;
   return { ...page, sections: await attachData(page.sections) };
 }

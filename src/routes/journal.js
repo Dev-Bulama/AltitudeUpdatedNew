@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { pic } from '../services/media.js';
 import { getBooksByIds } from '../services/catalogue.js';
 import { ownsBook } from '../services/account.js';
 import { getEntry, listEntries, listTags } from '../services/content.js';
@@ -18,7 +19,7 @@ journal.get('/journal/:slug', async (req, res, next) => {
   const entry = about && await getEntry(about.slug, { owns: await ownsBook(res.locals.viewer, about.book_id) });
   if (!entry) return next();
   const [[book], all] = await Promise.all([getBooksByIds([entry.book_id]), listEntries()]);
-  const { origin } = res.locals, image = `/img/scenes/${entry.cover}-1200.webp`;
+  const { origin } = res.locals, image = `${pic(entry.cover)}-1200.webp`;
   return res.page('pages/entry', {
     title: entry.title, description: entry.excerpt, ogImage: image, entry, book, more: all.filter((e) => e.id !== entry.id).slice(0, 3),
     jsonLd: { '@context': 'https://schema.org', '@type': 'Article', headline: entry.title, description: entry.excerpt, image: origin + image, datePublished: entry.published_at, author: { '@type': 'Person', name: entry.author.name }, isAccessibleForFree: entry.access === 'public', about: { '@type': 'Book', name: book.title } },

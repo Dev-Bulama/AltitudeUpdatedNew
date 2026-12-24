@@ -43,6 +43,14 @@ export const migrations = [
     await make(db, 'coupons', (t) => { id(t); t.string('code', 30).notNullable().unique(); t.string('kind', 10).notNullable(); t.integer('value').unsigned().notNullable(); t.integer('min_kobo').unsigned().notNullable().defaultTo(0); t.date('ends_at'); t.boolean('is_active').notNullable().defaultTo(true); t.boolean('is_demo').notNullable().defaultTo(false); times(t, db); });
     await make(db, 'settings', (t) => { t.string('name', 60).primary(); t.json('value').notNullable(); times(t, db); });
   }],
+  ['004_files', async (db) => {
+    // `media_key` names the files on disk. It is random, so it gives nothing away.
+    await make(db, 'media', (t) => { id(t); t.specificType('media_key', 'char(32)').notNullable().unique(); t.string('kind', 10).notNullable(); t.string('name', 200).notNullable(); t.string('ext', 5).notNullable(); t.string('mime', 60).notNullable(); t.bigInteger('size_bytes').unsigned().notNullable(); t.integer('width').unsigned(); t.integer('height').unsigned(); t.string('alt', 300).notNullable().defaultTo(''); t.string('focus', 10).notNullable().defaultTo('center'); times(t, db); });
+    await make(db, 'uploads', (t) => { t.specificType('id', 'char(32)').primary(); ref(t, 'user_id', 'users', 'CASCADE').notNullable(); ref(t, 'book_id', 'books', 'CASCADE'); t.string('name', 200).notNullable(); t.string('purpose', 12).notNullable(); t.bigInteger('size_bytes').unsigned().notNullable(); t.dateTime('created_at').notNullable().index(); });
+    await make(db, 'book_files', (t) => { id(t); ref(t, 'book_id', 'books').notNullable(); t.string('kind', 6).notNullable(); t.string('title', 200).notNullable(); t.integer('position').notNullable().defaultTo(0); t.string('file_key', 80).notNullable().unique(); t.string('mime', 60).notNullable(); t.bigInteger('size_bytes').unsigned().notNullable(); t.integer('seconds').unsigned(); times(t, db); t.index(['book_id', 'kind', 'position']); });
+    await make(db, 'stock_movements', (t) => { id(t); ref(t, 'format_id', 'book_formats', 'CASCADE').notNullable(); ref(t, 'user_id', 'users', 'SET NULL'); t.integer('change_by').notNullable(); t.integer('stock_after').unsigned().notNullable(); t.string('reason', 40).notNullable(); t.string('reference', 60); t.dateTime('created_at').notNullable().defaultTo(db.raw('CURRENT_TIMESTAMP')); t.index(['format_id', 'id']); });
+    await make(db, 'redirects', (t) => { t.string('from_path', 200).primary(); t.string('to_path', 200).notNullable(); t.dateTime('created_at').notNullable().defaultTo(db.raw('CURRENT_TIMESTAMP')); });
+  }],
 ];
 
 /** Runs what is missing. A database lock keeps two starting copies apart, and

@@ -62,7 +62,7 @@ if (hero) {
   const panels = $$('[data-panel]', hero), picks = $$('[data-pick]', hero);
   let scene = null, current = 0;
   const setPoster = (b) => {
-    poster.srcset = `${b.poster}-600.webp 600w, ${b.poster}-1000.webp 1000w`; poster.src = `${b.poster}-1000.webp`;
+    poster.srcset = b.poster ? `${b.poster}-600.webp 600w, ${b.poster}-1000.webp 1000w` : ''; poster.src = b.poster ? `${b.poster}-1000.webp` : b.front; poster.classList.toggle('is-flat', !b.poster);
     poster.alt = `${b.title} by ${b.author}, a hardback book standing at an angle`;
   };
   const show = (i) => {

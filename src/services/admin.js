@@ -1,10 +1,13 @@
-// Read side of the admin area. Phase 2 and 3 replace the arrays with queries.
+// Read side of the admin area.
 import * as demo from '../data/demo/admin.js';
-import { db, iso } from '../db/connection.js';
+import { db, iso, json } from '../db/connection.js';
 import { auditActions, readAudit } from './audit.js';
 import { demoOrders } from '../data/demo/commerce.js';
 import { store } from '../lib/store.js';
-import { getBooksByIds, listTitles } from './catalogue.js';
+import { count, naira } from '../lib/fields.js';
+import { fromRow } from '../db/rows.js';
+import { getBooksByIds, hydrate } from './catalogue.js';
+import { listMedia } from './media.js';
 import { findOrder } from './orders.js';
 
 // With a database, example people, sales and activity must never look real.
@@ -18,10 +21,15 @@ export const listAdminOrders = async ({ q = '', status = '' } = {}) => (await Pr
   .filter((o) => (!status || o.status === status) && (!q || `${o.number} ${o.email}`.toLowerCase().includes(q.toLowerCase())))
   .map((o) => ({ ...o, total_kobo: o.items.reduce((n, i) => n + i.format.current_price_kobo * i.qty, 0) })).sort(newest('placed_at'));
 export const getAdminOrder = async (number) => (await listAdminOrders()).find((o) => o.number === number) || null;
-export const listAdminBooks = async (q = '') => (await listTitles()).filter((b) => !q || `${b.title} ${b.authors[0].name}`.toLowerCase().includes(q.toLowerCase()));
-export const getAdminBook = async (id) => (await getBooksByIds([id]))[0] || null;
+// Staff see every book: drafts, planned ones, and formats that are switched off.
+const everyBook = () => store.books.map((b) => hydrate(b, { hidden: true })).sort((a, b) => a.title.localeCompare(b.title));
+export const listAdminBooks = async (q = '') => everyBook().filter((b) => !q || `${b.title} ${b.authors.map((a) => a?.name).join(' ')}`.toLowerCase().includes(q.toLowerCase()));
+export const listFiles = async (book_id) => store.bookFiles.filter((f) => f.book_id === book_id);
+export const listPictures = async () => (await listMedia()).filter((m) => m.kind === 'image').map((m) => [m.base, m.name]);
+export const getGroups = async () => store.groups;
+export const getAdminBook = async (id) => { const book = everyBook().find((b) => b.id === id); return book ? { ...book, files: await listFiles(id) } : null; };
 export const getTaxonomy = async () => ({ authors: store.authors, categories: store.categories, series: store.series, collections: store.collections });
-export const lowStock = async (limit = 10) => { const rows = store.bookFormats.filter((f) => f.type === 'physical' && f.stock <= limit), books = await getBooksByIds(rows.map((r) => r.book_id)); return rows.map((r) => ({ stock: r.stock, book: books.find((b) => b.id === r.book_id) })); };
+export const lowStock = async (limit = 10) => store.bookFormats.filter((f) => f.type === 'physical' && f.is_active && f.stock <= limit).map((r) => ({ stock: r.stock, book: everyBook().find((b) => b.id === r.book_id) })).filter((r) => r.book.status !== 'archived');
 
 export async function getDashboard() {
   const data = source(), days = data.dailySales, sum = (list, k) => list.reduce((n, d) => n + d[k], 0), week = days.slice(-7), before = days.slice(0, 7);
@@ -58,13 +66,29 @@ export async function listAudit(filters = {}) {
   return demo.auditLogs.filter((l) => (!user || l.actor.includes(user.toLowerCase())) && (!role || l.role === role) && (!action || l.action === action) && (!from || l.created_at >= from) && (!to || l.created_at.slice(0, 10) <= to)).slice(0, limit);
 }
 export const listAuditActions = async () => (db ? auditActions() : [...new Set(demo.auditLogs.map((l) => l.action))].sort());
-export const listAdminEntries = async () => { const books = await listTitles(); return [...store.journalEntries].sort(newest('published_at')).map((e) => ({ ...e, book: books.find((b) => b.id === e.book_id), author: store.authors.find((a) => a.id === e.author_id) })); };
-export const listPages = async () => store.pages;
-export const getAdminPage = async (id) => (await listPages()).find((p) => p.id === id) || null;
-export const listAdminReviews = async () => { const books = await listTitles(); return store.reviews.map((r) => ({ ...r, book: books.find((b) => b.id === r.book_id) })); };
+export const listAdminEntries = async () => { const books = everyBook(); return [...(db ? await rawEntries() : store.journalEntries)].sort(newest('published_at')).map((e) => ({ ...e, book: books.find((b) => b.id === e.book_id), author: store.authors.find((a) => a.id === e.author_id) })); };
+// The public copy marks entries of hidden books as hidden, so ask the table.
+const rawEntries = async () => (await db('journal_entries')).map((r) => fromRow('journal_entries', r));
+export async function listPages() {
+  const drafts = db ? await db('page_versions').whereIn('kind', ['draft', 'scheduled']).select('page_id', 'kind') : [];
+  return store.pages.map((p) => ({ ...p, pending: drafts.find((d) => d.page_id === p.id)?.kind || null }));
+}
+/** What the builder opens: unfinished work if there is any, else the live page. */
+export async function getAdminPage(id) {
+  const page = store.pages.find((p) => p.id === id); if (!page || !db) return page ? { ...page, versions: [] } : null;
+  const rows = (await db('page_versions as v').leftJoin('users as u', 'u.id', 'v.user_id').where('v.page_id', id).orderBy('v.id', 'desc').select('v.*', 'u.name as by')).map((v) => ({ ...v, created_at: iso(v.created_at), content: json(v.content) }));
+  const draft = rows.find((v) => v.kind !== 'published'); return { ...page, ...(draft ? draft.content : {}), pending: draft?.kind || null, versions: rows.filter((v) => v.kind === 'published') };
+}
+export const listAdminReviews = async () => { const books = everyBook(); return [...store.reviews].sort((a, b) => Number(a.status === 'approved') - Number(b.status === 'approved') || b.id - a.id).map((r) => ({ ...r, book: books.find((b) => b.id === r.book_id) })); };
 export const getEmails = async () => { const d = source(); return { sequences: d.sequences, queue: d.emailQueue }; };
 export const getEmailStep = async (id) => source().sequences.flatMap((s) => s.steps.map((step) => ({ ...step, sequence: s }))).find((s) => s.id === id) || null;
 export const getMarketing = async () => ({ coupons: store.coupons, quotes: source().quotes, tiers: store.bulkTiers });
 export const getScripts = async () => source().scripts;
 export const getDelivery = async () => ({ zones: store.deliveryZones.map((z) => ({ ...z, rates: store.deliveryRates.filter((r) => r.zone_id === z.id) })), settings: store.deliverySettings });
-export const listMedia = async () => ['journal-1', 'journal-2', 'journal-3', 'journal-4', 'journal-5', 'journal-6'].map((name, i) => ({ id: i + 1, name: `${name}.webp`, base: `/img/scenes/${name}`, src: `/img/scenes/${name}-480.webp`, alt: '', size: '1200 x 857', used: store.journalEntries.filter((e) => e.cover === name).map((e) => e.title) }));
+/** Delivery prices from the settings form, checked. */
+export async function readDelivery(body) {
+  const errors = {}, get = (name, schema) => { const p = schema.safeParse(body[name]); if (!p.success) { errors[name] = p.error.issues[0].message; return 0; } return p.data; };
+  const free_from_kobo = get('free_from', naira), rates = store.deliveryRates.map((r) => ({ id: r.id, base_kobo: get(`${r.id}-base`, naira), per_kg_kobo: get(`${r.id}-kg`, naira), min_days: get(`${r.id}-min`, count(90)), max_days: get(`${r.id}-max`, count(90)) }));
+  for (const r of rates) if (r.max_days < r.min_days) errors[`${r.id}-max`] = 'The slowest time cannot be shorter than the fastest.';
+  return Object.keys(errors).length ? { errors } : { free_from_kobo, rates };
+}

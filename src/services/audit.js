@@ -3,7 +3,7 @@
 import { db, iso, json, sqlDate } from '../db/connection.js';
 
 const SECRET = /pass|token|secret|code|key|card|cvv|note|body/i;
-const safe = (values) => (values ? JSON.stringify(Object.fromEntries(Object.entries(values).map(([k, v]) => [k, SECRET.test(k) ? '(hidden)' : v]))) : null);
+const safe = (values) => (values ? JSON.stringify(Object.fromEntries(Object.entries(values).map(([k, v]) => [k, SECRET.test(k) ? '(hidden)' : typeof v === 'string' && v.length > 300 ? `${v.slice(0, 300)}…` : v]))) : null);
 /** "Chrome on Android" from a browser's own description. */
 export function deviceName(ua = '') {
   const browser = /Edg/.test(ua) ? 'Edge' : /OPR|Opera/.test(ua) ? 'Opera' : /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /Firefox|FxiOS/.test(ua) ? 'Firefox' : /Chrome|CriOS/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'Unknown browser';

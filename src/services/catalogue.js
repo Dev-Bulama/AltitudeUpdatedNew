@@ -1,14 +1,21 @@
 // Data access for books. Rows come from the store: the database, or the demo
 // shelf when no database is set up.
 import { store } from '../lib/store.js';
+import { NO_IMAGE } from './media.js';
 
 export const FORMAT_LABELS = { physical: 'Print', ebook: 'Ebook', audiobook: 'Audiobook', complete: 'Complete Edition' };
 const priceOf = (f) => f.sale_price_kobo ?? f.price_kobo;
 
 const lowest = (rows) => (rows.length ? Math.min(...rows.map((f) => f.current_price_kobo)) : null);
-function hydrate(book) {
-  const list = store.bookFormats.filter((f) => f.book_id === book.id && f.is_active).map((f) => ({
-    ...f, label: f.type === 'physical' ? f.binding : FORMAT_LABELS[f.type], current_price_kobo: priceOf(f),
+/** Facts read from the uploaded files, once there are any. */
+function fromFiles(f) {
+  const files = store.bookFiles.filter((x) => x.book_id === f.book_id && (f.type === 'ebook' ? x.kind !== 'audio' : x.kind === 'audio')), sum = (k) => files.reduce((n, x) => n + (x[k] || 0), 0);
+  if (f.type === 'ebook') return files.length ? { files: files.map((x) => x.kind.toUpperCase()).sort().reverse(), file_size_kb: Math.round(Math.max(...files.map((x) => x.size_bytes)) / 1024) } : { files: f.files || [] };
+  return f.type === 'audiobook' && files.length ? { chapter_count: files.length, duration_minutes: files.every((x) => x.seconds) ? Math.max(1, Math.round(sum('seconds') / 60)) : f.duration_minutes || null } : {};
+}
+export function hydrate(book, { hidden = false } = {}) {
+  const list = store.bookFormats.filter((f) => f.book_id === book.id && (f.is_active || hidden)).map((f) => ({
+    ...f, ...fromFiles(f), label: f.type === 'physical' ? f.binding || 'Print' : FORMAT_LABELS[f.type], current_price_kobo: priceOf(f),
     is_available: f.type !== 'physical' || f.stock > 0,
   }));
   const parts = list.filter((f) => f.type !== 'complete');
@@ -19,7 +26,9 @@ function hydrate(book) {
     complete.is_available = parts.every((f) => f.is_available);
   }
   const bookReviews = store.reviews.filter((r) => r.book_id === book.id && r.status === 'approved');
-  const image = `/img/covers/${book.slug}`;
+  // The books we came with have a full set of drawn art. An uploaded cover has
+  // three sizes, and the 3D book fills in a plain spine and back.
+  const image = book.cover || (book.art === null ? NO_IMAGE : `/img/covers/${book.art || book.slug}`), drawn = !book.cover && book.art !== null;
   return {
     ...book,
     url: `/books/${book.slug}`,
@@ -30,7 +39,7 @@ function hydrate(book) {
     formats: list,
     from_price_kobo: lowest(parts.filter((f) => f.is_available)) ?? lowest(list),
     rating: bookReviews.length ? bookReviews.reduce((n, r) => n + r.rating, 0) / bookReviews.length : null,
-    images: { small: `${image}-200.webp`, medium: `${image}-400.webp`, large: `${image}-800.webp`, back: `${image}-back.webp`, spine: `${image}-spine.webp`, foil: book.supplied_cover ? null : `${image}-foil.webp`, poster: `/img/scenes/poster-${book.slug}` },
+    images: { small: `${image}-200.webp`, medium: `${image}-400.webp`, large: `${image}-800.webp`, back: book.back_cover ? `${book.back_cover}-800.webp` : drawn ? `${image}-back.webp` : null, spine: drawn ? `${image}-spine.webp` : null, foil: drawn && !book.supplied_cover ? `${image}-foil.webp` : null, poster: drawn ? `/img/scenes/poster-${book.art || book.slug}` : null },
   };
 }
 const published = () => store.books.filter((b) => b.status === 'published' && b.published_at <= new Date().toISOString() && store.bookFormats.some((f) => f.book_id === b.id && f.is_active));

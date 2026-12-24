@@ -85,8 +85,8 @@ export function roomEnvironment(renderer) {
  * @param b {title, author, hook, color, pages, sample, front, back, spine, foil}
  */
 export async function createBook(b) {
-  const [front, back, spine, foil] = await Promise.all([load(b.front), load(b.back), load(b.spine), b.foil ? load(b.foil) : null]);
-  const depth = 0.13 + b.pages * 0.0008, group = new Group(), owned = [front, back, spine];
+  const [front, back, spine, foil] = await Promise.all([load(b.front), b.back ? load(b.back) : null, b.spine ? load(b.spine) : null, b.foil ? load(b.foil) : null]);
+  const depth = 0.13 + b.pages * 0.0008, group = new Group(), owned = [front, back, spine].filter(Boolean);
   const keep = (x) => { owned.push(x); return x; };
   const mat = (o) => keep(new MeshStandardMaterial({ roughness: 0.62, ...o }));
   const edge = mat({ color: new Color(b.color).multiplyScalar(0.62) });
@@ -107,10 +107,10 @@ export async function createBook(b) {
   const hinge = new Group(); hinge.position.set(-W / 2, 0, depth / 2);
   add(hinge, board, [edge, edge, edge, edge, face, end]).position.set(W / 2, 0, BOARD / 2);
   group.add(hinge);
-  add(group, board, [edge, edge, edge, edge, end, mat({ map: back })]).position.z = -(depth / 2 + BOARD / 2);
+  add(group, board, [edge, edge, edge, edge, end, back ? mat({ map: back }) : mat({ color: b.color })]).position.z = -(depth / 2 + BOARD / 2);
 
   const bulge = depth * 0.2, total = depth + BOARD * 2;
-  add(group, keep(spineGeometry(total, bulge)), mat({ map: spine })).position.x = -W / 2;
+  add(group, keep(spineGeometry(total, bulge)), spine ? mat({ map: spine }) : mat({ color: b.color })).position.x = -W / 2;
 
   const bw = W - SQUARE, block = keep(new BoxGeometry(bw, H - SQUARE * 2, depth, 1, 1, 14)), p = block.attributes.position;
   for (let i = 0; i < p.count; i += 1) {

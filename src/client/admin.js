@@ -39,7 +39,7 @@ function previewer(box, frame, first) {
   return { set: (html) => { frame.srcdoc = html; }, fit };
 }
 const debounce = (fn, ms) => { let t; return () => { clearTimeout(t); t = setTimeout(fn, ms); }; };
-const post = (url, data, signal) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': $('input[name=_csrf]')?.value || '' }, body: JSON.stringify(data), signal });
+const post = (url, data, signal) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': document.body.dataset.csrf || '' }, body: JSON.stringify(data), signal });
 
 const email = $('[data-email]');
 if (email) {
@@ -55,6 +55,55 @@ if (email) {
   email.addEventListener('input', debounce(draw, 300)); draw();
   $$('[data-tag]').forEach((b) => b.addEventListener('click', () => { body.setRangeText(b.dataset.tag, body.selectionStart, body.selectionEnd, 'end'); body.focus(); draw(); }));
 }
+
+// Pictures are resized here, on the person's own device: the server never has
+// to open one, and location data inside photos is left behind.
+const WIDTHS = [200, 400, 480, 640, 800, 1200], token = () => ({ 'X-CSRF-Token': document.body.dataset.csrf || '' });
+const answer = async (res) => { const r = await res.json().catch(() => ({})); if (r.problem) throw Object.assign(new Error(r.problem), { said: true }); if (!res.ok && !r.again) throw new Error(String(res.status)); return r; };
+const why = (e) => (e.said ? e.message : 'That did not work. Check your connection and try again.');
+async function sendPicture(file) {
+  let bitmap; try { bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch { throw Object.assign(new Error(`${file.name} is not a picture this browser can open. Use JPG, PNG or WebP.`), { said: true }); }
+  const parts = [], { width, height } = bitmap;
+  for (const w of WIDTHS) {
+    const c = document.createElement('canvas'); c.width = Math.min(w, width); c.height = Math.max(1, Math.round((height * c.width) / width));
+    const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bitmap, 0, 0, c.width, c.height);
+    const make = (type) => new Promise((r) => { c.toBlob(r, type, 0.84); }); let b = await make('image/webp'); if (b?.type !== 'image/webp') b = await make('image/jpeg'); parts.push([w, b]); // Safari cannot write WebP
+  }
+  bitmap.close(); const q = new URLSearchParams({ name: file.name.slice(-200), w: width, h: height, sizes: parts.map(([w, b]) => `${w}:${b.size}`).join() });
+  return answer(await fetch(`/admin/media/images?${q}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', ...token() }, body: new Blob(parts.map(([, b]) => b)) }));
+}
+$$('[data-images]').forEach((box) => $('input', box).addEventListener('change', async (e) => {
+  const files = [...e.target.files], say = $('[data-progress]', box); e.target.disabled = true;
+  try { for (const [i, f] of files.entries()) { say.textContent = `Adding ${i + 1} of ${files.length}`; await sendPicture(f); } location.assign('/admin/media?did=saved'); } catch (err) { say.textContent = why(err); e.target.disabled = false; e.target.value = ''; }
+}));
+$$('[data-picture]').forEach((box) => {
+  const select = $('select', box), img = $('img', box), show = () => { img.src = select.value ? `${select.value}${select.value.startsWith('/media/') ? '-400' : select.value.includes('/journal-') ? '-480' : '-640'}.webp` : img.dataset.now; }; select.addEventListener('change', show);
+  $('[data-image-now]', box)?.addEventListener('change', async (e) => {
+    const file = e.target.files[0], say = $('[data-progress]', box); if (!file) return; say.textContent = 'Adding the picture';
+    try { const { base } = await sendPicture(file); $$('[data-picture] select').forEach((s) => s.append(new Option(file.name, base))); select.value = base; show(); say.textContent = 'Added. Save to use it.'; } catch (err) { say.textContent = why(err); } e.target.value = '';
+  });
+});
+
+/** Sends a large file in pieces, trying again when the connection drops. */
+async function sendFile(file, purpose, book, onmove) {
+  const json = (url, data) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...token() }, body: JSON.stringify(data) }).then(answer), PIECE = 5 * 1024 * 1024;
+  const seconds = purpose === 'audio' ? await new Promise((r) => { const a = new Audio(), end = (v) => { URL.revokeObjectURL(a.src); r(v); }; a.preload = 'metadata'; a.onloadedmetadata = () => end(Number.isFinite(a.duration) ? a.duration : null); a.onerror = () => end(null); setTimeout(end, 5000, null); a.src = URL.createObjectURL(file); }) : null;
+  const start = await json('/admin/media/uploads', { name: file.name.slice(-200), size: file.size, purpose, book_id: book }); let at = start.received, tries = 0;
+  while (at < file.size) {
+    onmove(at / file.size);
+    try { const r = await answer(await fetch(`/admin/media/uploads/${start.id}?offset=${at}`, { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream', ...token() }, body: file.slice(at, at + PIECE) })); if (r.received > at) tries = 0; else if ((tries += 1) > 6) throw Object.assign(new Error(r.message || 'The server did not accept that file.'), { said: true }); if (r.received !== undefined) at = r.received; } catch (err) {
+      if (err.said || (tries += 1) > 6) throw err;
+      await new Promise((r) => { setTimeout(r, 1000 * 2 ** tries); }); at = (await json('/admin/media/uploads', { name: file.name.slice(-200), size: file.size, purpose, book_id: book }).catch(() => ({ received: at }))).received;
+    }
+  }
+  onmove(1); return json(`/admin/media/uploads/${start.id}`, { seconds });
+}
+$$('[data-upload]').forEach((box) => $('input', box).addEventListener('change', async (e) => {
+  const files = [...e.target.files].sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true })), say = $('[data-progress]', box), bar = $('progress', box); if (!files.length) return;
+  const stay = (ev) => ev.preventDefault(); addEventListener('beforeunload', stay); e.target.disabled = true; bar.hidden = false;
+  try { for (const [i, f] of files.entries()) await sendFile(f, box.dataset.upload, Number(box.dataset.book) || null, (part) => { bar.value = (i + part) / files.length; say.textContent = `${f.name}: ${Math.round(part * 100)}%`; }); removeEventListener('beforeunload', stay); location.assign(`${location.pathname}?did=saved`); } catch (err) { removeEventListener('beforeunload', stay); say.textContent = why(err); e.target.disabled = false; e.target.value = ''; bar.hidden = true; }
+}));
+$('[data-csv] input[type=file]')?.addEventListener('change', async (e) => { const form = e.target.form, f = e.target.files[0]; $('input[name=csv]', form).value = f ? await f.text() : ''; $('button', form).disabled = !f; });
 
 const builder = $('[data-builder]');
 if (builder) {
@@ -86,6 +135,7 @@ if (builder) {
     if (f.kind === 'choice') return wrap(select(Object.entries(f.choices), obj[f.name], touch));
     if (f.kind === 'book' || f.kind === 'author') return wrap(select(choices[`${f.kind}s`], obj[f.name], (v) => touch(Number(v)), 'Choose one'));
     if (f.kind === 'image') return wrap(select(choices.images.concat(obj[f.name] && !choices.images.some(([v]) => v === obj[f.name]) ? [[obj[f.name], obj[f.name].split('/').pop()]] : []), obj[f.name], touch, 'No image'));
+    if (f.kind === 'file') return wrap(select(choices.files.concat(obj[f.name] && !choices.files.some(([v]) => v === obj[f.name]) ? [[obj[f.name], obj[f.name].split('/').pop()]] : []), obj[f.name], touch, 'No video'));
     if (['books', 'reviews', 'collections'].includes(f.kind)) {
       const set = el('fieldset', {}, el('legend', { className: 'font-semibold', textContent: f.label })), box = el('div', { className: 'mt-1 max-h-56 overflow-auto border border-border px-3' });
       choices[f.kind].forEach(([v, l]) => { const c = el('input', { type: 'checkbox', checked: (obj[f.name] || []).includes(v) }); c.addEventListener('change', () => { remember(); const now = (obj[f.name] || []).filter((x) => x !== v); touch(c.checked ? [...now, v] : now); }); box.append(el('label', { className: 'check' }, c, l)); });

@@ -1,8 +1,8 @@
 # Altitude Within
 
 Online bookstore selling each title in print, ebook, audiobook, or as a Complete Edition.
-Work goes phase by phase; **the owner has approved continuing from batch to batch without stopping**. Phases 1 (frontend) and 2 (database, accounts, roles, audit) are built.
-Next: Phase 3 (admin saves content, files, settings). Then Phases 4 to 7.
+Work goes phase by phase; **the owner has approved continuing from batch to batch without stopping**. Phases 1 (frontend), 2 (database, accounts, roles, audit) and 3 (admin saves content, files, settings) are built.
+Next: Phase 4 (commerce). Then Phases 5 to 7.
 The full brief is `docs/BRIEF.md`.
 
 ## Stack
@@ -25,12 +25,15 @@ No React, Redis, Docker, WebSockets, second service or CDN assets.
 - Two modes: `db` is null without `DB_*` (preview on demo data, templates see `live` false); with it, tables migrate themselves in `ready()`. Never show example people or sales when `live`
 - `src/db/migrations.js` append only, never edit a shipped step. `src/lib/store.js` holds content in memory: call `refresh()` after changing it
 - `services/auth.js` sessions, tokens, roles (`refuseChange` before touching staff); `services/audit.js` `audit(req, action, item, {before, after})` on every staff change. Posts: `form` or admin `change` middleware checks origin and token; the renderer adds `_csrf` to every form
+- `services/editor.js` every content change: Zod, one transaction, audit, `refresh()`; returns `{ errors }` to redraw the form. `changeStock` is the only way stock moves. `lib/fields.js` parses naira, dates (Lagos) and slugs. Routes in `routes/admin-content.js`
+- Files: `services/storage.js` (public, private, parts under `STORAGE_PATH`), `services/media.js`. A picture is stored as a base address; templates add `-400.webp` and so on (widths in `IMAGE_WIDTHS`). Use `pic()`, `face()`, `crop()`
+- `services/payments.js` `paymentKeys()` is for server calls only; screens use `keyStatus()`
 - `src/data/demo` demo rows, every one `is_demo: true`. The one real title is `src/data/no-excuses.js`: never invent facts, reviews or sales for it
 - `views/layouts|pages|sections|partials`. `views/sections/<type>.ejs` = one page-builder section type
 - Money: `services/cart.js` prices everything on the server; `services/payments.js` lists Paystack and PayPal. PayPal charges a foreign currency at an admin-set rate
-- Phase 1 only: cart, preview order and payment choices live in httpOnly cookies (`src/lib/cookies.js`); `/checkout/pay` stands in for the payment company. Phase 4 replaces both. `/admin/settings/payments` has no sign-in yet and must never read or store a key until it does
+- Phase 1 only: cart, preview order and payment choices live in httpOnly cookies (`src/lib/cookies.js`); `/checkout/pay` stands in for the payment company. Phase 4 replaces both. `/admin/settings/payments` stores keys only with a database, encrypted, after the password
 - Forms with buttons named `action`: read the URL with `getAttribute('action')`
-- Admin: `src/lib/permissions.js` guards every `/admin` route; `src/lib/sections.js` defines page-builder sections; `src/lib/email-template.js` renders emails; `views/pages/admin/*` with `partials/admin/{head,table}`. Only users and customers save so far; the catch-all POST says so
+- Admin: `src/lib/permissions.js` guards every `/admin` route; `src/lib/sections.js` defines page-builder sections; `src/lib/email-template.js` renders emails; `views/pages/admin/*` with `partials/admin/{head,table}`. Orders, emails and scripts do not save yet; the catch-all POST says so
 - `src/client` browser modules; `three/` is shared by the live hero and the poster renderer
 - `src/styles/tokens.css` design tokens. `.tinted` with `--cover` is the only way to tint a page from a cover (contrast is tested)
 

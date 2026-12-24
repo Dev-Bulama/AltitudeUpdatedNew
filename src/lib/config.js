@@ -15,5 +15,6 @@ export const config = {
   mail: env.SMTP_HOST && env.MAIL_FROM ? { host: env.SMTP_HOST, port: Number(env.SMTP_PORT) || 465, user: env.SMTP_USER || '', pass: env.SMTP_PASSWORD || '', from: env.MAIL_FROM } : null,
   encryptionKey: (env.ENCRYPTION_KEY || '').length >= 32 ? env.ENCRYPTION_KEY : '',
   setupToken: (env.SETUP_TOKEN || '').length >= 20 ? env.SETUP_TOKEN : '',
+  storagePath: env.STORAGE_PATH || '',
   appUrl: (env.APP_URL || '').replace(/\/+$/, ''),
 };

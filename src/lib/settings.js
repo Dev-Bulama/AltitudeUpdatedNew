@@ -1,0 +1,19 @@
+// Shop settings: one list draws the form, checks the input and gives defaults.
+import { z } from 'zod';
+import { count, line } from './fields.js';
+
+const email = z.string().trim().max(254).default('').pipe(z.union([z.literal(''), z.email('Enter an email address like name@example.com.')]));
+export const CORE_SETTINGS = [
+  { id: 'brand', group: 'store', label: 'Brand', fields: [
+    { name: 'store_name', label: 'Shop name', max: 60, schema: line(60, 'Enter the shop name.') }, { name: 'tagline', label: 'Tagline', max: 140, schema: line(140) },
+    { name: 'support_email', label: 'Email shown to customers', type: 'email', max: 254, optional: true, schema: email }, { name: 'support_phone', label: 'Phone shown to customers', type: 'tel', max: 40, optional: true, schema: line(40) }] },
+  { id: 'tax', group: 'tax', label: 'Tax', fields: [
+    { name: 'tax_rate', label: 'Rate, percent', inputmode: 'decimal', initial: '0', hint: 'Ask your accountant. Books may be exempt.', schema: z.coerce.number('Enter a percentage, such as 7.5.').min(0, 'Enter zero or more.').max(50, 'That rate looks too high.') }, { name: 'tax_id', label: 'Tax number on invoices', optional: true, max: 40, schema: line(40) }] },
+  { id: 'email', group: 'email', label: 'Email', fields: [
+    { name: 'reply_to', label: 'Replies go to', type: 'email', max: 254, optional: true, hint: 'The sending mailbox is set in the hosting settings.', schema: email }, { name: 'hourly_limit', label: 'Most emails in an hour', inputmode: 'numeric', initial: 100, hint: 'Match your mailbox plan.', schema: count(5000, 'Enter a whole number up to 5000.') }] },
+  { id: 'downloads', group: 'downloads', label: 'Downloads', fields: [
+    { name: 'link_hours', label: 'Links last, hours', inputmode: 'numeric', initial: 72, schema: count(720, 'Enter up to 720 hours.') }, { name: 'link_uses', label: 'Downloads allowed per file', inputmode: 'numeric', initial: 5, schema: count(100, 'Enter up to 100.') }] },
+  { id: 'audit', group: 'audit', label: 'Audit', fields: [{ name: 'retention', label: 'Keep records for, months', inputmode: 'numeric', initial: 24, schema: count(120, 'Enter up to 120 months.') }] },
+];
+/** A setting's value, or its starting value when nobody has set it. */
+export const settingOf = (groups, name) => { for (const g of CORE_SETTINGS) { const f = g.fields.find((x) => x.name === name); if (f) return groups[g.group]?.[name] ?? f.initial ?? ''; } return ''; };

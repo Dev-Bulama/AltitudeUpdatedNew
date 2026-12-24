@@ -6,7 +6,7 @@ import * as catalogue from '../data/demo/catalogue.js';
 import * as commerce from '../data/demo/commerce.js';
 import * as content from '../data/demo/content.js';
 import { sitePages } from '../data/demo/pages.js';
-import { db, json } from '../db/connection.js';
+import { db, json, sqlDate } from '../db/connection.js';
 import { migrate } from '../db/migrations.js';
 import { fromRow } from '../db/rows.js';
 import { seedBase } from '../db/seed.js';
@@ -17,20 +17,33 @@ let loadedAt = 0, loading = null, prepared = false, retryAt = 0;
 
 if (!db) {
   const { authors, bookFormats, books, categories, collections, reviews, salesRank, series } = catalogue, { bulkTiers, coupons, deliveryRates, deliverySettings, deliveryZones, paymentMethods } = commerce, { journalEntries, menus, settings } = content;
-  Object.assign(store, { authors, bookFormats, books, categories, collections, reviews, salesRank, series, bulkTiers, coupons, deliveryRates, deliverySettings, deliveryZones, paymentMethods, journalEntries, menus, settings, pages: [...content.pages, ...sitePages], groups: {} });
+  Object.assign(store, { authors, bookFormats, books, categories, collections, reviews, salesRank, series, bulkTiers, coupons, deliveryRates, deliverySettings, deliveryZones, paymentMethods, journalEntries, menus, settings, pages: [...content.pages, ...sitePages], groups: {}, media: [], bookFiles: [], redirects: [] });
 }
 
+/** A change to a page that was planned for later goes live the first time
+ *  anyone visits after its moment, so it needs no timer. */
+async function publishDue() {
+  for (const v of await db('page_versions').where({ kind: 'scheduled' })) {
+    const { publish_at, ...content } = json(v.content); if (publish_at > new Date().toISOString()) continue;
+    await db.transaction(async (trx) => {
+      if (!(await trx('page_versions').where({ id: v.id, kind: 'scheduled' }).update({ kind: 'published', content: JSON.stringify(content) }))) return;
+      await trx('pages').where({ id: v.page_id }).update({ title: content.title, seo: JSON.stringify(content.seo), sections: JSON.stringify(content.sections), status: 'published', published_at: sqlDate(publish_at) });
+    });
+  }
+}
 async function load() {
   if (!prepared) { await migrate(db); await seedBase(db); prepared = true; }
+  await publishDue();
   const all = async (table, order = 'id') => (await db(table).orderBy(order)).map((r) => fromRow(table, r));
   // In turn, not at once: a refresh must not take every connection in the pool.
   const authors = await all('authors'), categories = await all('categories'), series = await all('series'), shelves = await all('collections'), rows = await all('books'), bookFormats = await all('book_formats');
   const links = await db('book_authors').orderBy('position'), related = await db('related_books').orderBy('position'), shelved = await db('collection_books').orderBy('position');
   const reviews = await all('reviews'), journalEntries = await all('journal_entries'), pages = await all('pages'), deliveryZones = await all('delivery_zones'), deliveryRates = await all('delivery_rates', 'zone_id'), coupons = await all('coupons');
+  const media = (await db('media').orderBy('id', 'desc')).map((m) => ({ ...m, size_bytes: Number(m.size_bytes) })), bookFiles = (await db('book_files').orderBy(['kind', 'position', 'id'])).map((f) => ({ ...f, size_bytes: Number(f.size_bytes) })), redirects = await db('redirects');
   const groups = Object.fromEntries((await db('settings')).map((s) => [s.name, json(s.value)]));
   const of = (list, key, id, take) => list.filter((x) => x[key] === id).map((x) => x[take]);
   Object.assign(store, {
-    authors, categories, series, bookFormats, reviews, deliveryZones, deliveryRates, coupons, groups,
+    authors, categories, series, bookFormats, reviews, deliveryZones, deliveryRates, coupons, groups, media, bookFiles, redirects,
     books: rows.map((b) => ({ ...b, authors: of(links, 'book_id', b.id, 'author_id'), related: of(related, 'book_id', b.id, 'related_id') })),
     collections: shelves.map((c) => ({ ...c, book_ids: of(shelved, 'collection_id', c.id, 'book_id'), notes: Object.fromEntries(shelved.filter((x) => x.collection_id === c.id && x.note).map((x) => [x.book_id, x.note])) })),
     salesRank: [...rows].sort((a, b) => (a.sales_rank ?? 1e9) - (b.sales_rank ?? 1e9) || a.id - b.id).map((b) => b.id),
@@ -41,10 +54,13 @@ async function load() {
   loadedAt = Date.now();
 }
 /** Loads again now. Call after any change to what the site shows. */
-export const refresh = () => { loading ??= load().finally(() => { loading = null; }); return loading; };
+export async function refresh() {
+  if (loading) await loading.catch(() => {}); // that one may have started before the change
+  loading ??= load().finally(() => { loading = null; }); return loading;
+}
 /** Settles when there is something to show. Rejects only if nothing ever loaded. */
 export async function ready() {
   if (!db || Date.now() - loadedAt < MAX_AGE) return;
   if (loadedAt) { if (Date.now() > retryAt) { retryAt = Date.now() + 10_000; refresh().catch((e) => console.error('Showing saved content, the database did not answer:', e.code || e.message)); } return; }
-  await refresh();
+  await (loading ?? refresh());
 }

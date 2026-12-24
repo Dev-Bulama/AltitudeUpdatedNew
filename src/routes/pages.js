@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { face } from '../services/media.js';
 import { z } from 'zod';
 import { fieldErrors, form } from '../lib/forms.js';
 import { getAuthorBySlug, listAuthors } from '../services/catalogue.js';
@@ -26,7 +27,7 @@ pagesRouter.get('/authors', async (req, res) => res.page('pages/authors', { titl
 pagesRouter.get('/authors/:slug', async (req, res, next) => {
   const author = await getAuthorBySlug(req.params.slug);
   if (!author) return next();
-  const { origin } = res.locals, photo = `/img/authors/${author.portrait}-400.webp`;
+  const { origin } = res.locals, photo = `${face(author)}-400.webp`;
   return res.page('pages/author', { title: author.name, description: author.short_bio, author, entries: await listEntries({ author_id: author.id }), ogImage: photo, jsonLd: { '@context': 'https://schema.org', '@type': 'Person', name: author.name, description: author.short_bio, url: origin + author.url, image: origin + photo } });
 });
 pagesRouter.get('/policies', (req, res) => res.redirect(302, '/policies/privacy'));

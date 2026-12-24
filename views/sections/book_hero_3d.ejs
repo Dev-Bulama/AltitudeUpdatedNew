@@ -5,7 +5,7 @@ const payload = books.map((b) => ({ id: b.id, title: b.title, author: b.authors[
   <div class="wrap hero-grid pb-12 pt-3 lg:py-10">
     <div class="hero-visual">
       <div class="stage" data-stage>
-        <img data-poster src="<%= first.images.poster %>-1000.webp" srcset="<%= first.images.poster %>-600.webp 600w, <%= first.images.poster %>-1000.webp 1000w" sizes="(min-width: 1024px) 640px, min(100vw, 400px)" width="1000" height="1000" fetchpriority="high" alt="<%= first.title %> by <%= first.authors[0].name %>, a hardback book standing at an angle">
+        <img data-poster<% if (first.images.poster) { %> src="<%= first.images.poster %>-1000.webp" srcset="<%= first.images.poster %>-600.webp 600w, <%= first.images.poster %>-1000.webp 1000w"<% } else { %> class="is-flat" src="<%= first.images.large %>"<% } %> sizes="(min-width: 1024px) 640px, min(100vw, 400px)" width="1000" height="1000" fetchpriority="high" alt="<%= first.title %> by <%= first.authors[0].name %>, a hardback book standing at an angle">
       </div>
       <div class="flex flex-wrap items-center justify-center gap-x-8 gap-y-3 pb-7 lg:pb-0">
         <% if (books.length > 1) { %><div class="needs-js flex gap-3 pt-2" role="group" aria-label="Choose a featured book">

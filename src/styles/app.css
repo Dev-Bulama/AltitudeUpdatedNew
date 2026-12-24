@@ -95,6 +95,7 @@
   .stage { mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
   .stage img, .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   .stage img { transition: opacity 0.35s; }
+  .stage img.is-flat { inset: 8% 0; height: 84%; object-fit: contain; }
   .stage canvas { opacity: 0; touch-action: pan-y; cursor: grab; transition: opacity 0.35s; }
   .stage canvas:active { cursor: grabbing; }
   .stage.is-live canvas { opacity: 1; }

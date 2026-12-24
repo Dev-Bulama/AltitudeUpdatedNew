@@ -1,30 +1,21 @@
 // Runs against a real MySQL or MariaDB. It wipes that database, so the name
 // must end in _test. Skipped when TEST_DB_NAME is not set.
 import request from 'supertest';
+import { browserFor, emptyDatabase, TEST_DB_NAME } from './database.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-const { TEST_DB_HOST = '127.0.0.1', TEST_DB_PORT = '3306', TEST_DB_NAME = '', TEST_DB_USER = 'root', TEST_DB_PASSWORD = '' } = process.env;
 const PASS = 'a quiet climb upward', SETUP = 'setup-token-for-tests-only';
 let json, app, db, auth, secrets, store, mailer, demo, outbox = [];
 
 const linkIn = (mail) => /https?:\/\/[^\s"]+token=[\w-]+/.exec(mail.text)[0].replace(/^https?:\/\/[^/]+/, '');
-/** A browser: keeps cookies, and sends the hidden form token like a real page. */
-const browser = () => {
-  const agent = request.agent(app); let token = '';
-  const learn = (r) => { token = /name="_csrf" value="(\w+)"/.exec(r.text || '')?.[1] || token; return r; };
-  return { agent, get: async (u) => learn(await agent.get(u)), post: async (u, data = {}) => agent.post(u).type('form').send({ _csrf: token, ...data }), forget: () => { token = ''; }, token: () => token };
-};
+const browser = () => browserFor(app);
 const person = async (email, role = 'customer') => { await db('users').where({ email }).del(); const [id] = await db('users').insert({ email, name: 'Test Person', role, password_hash: await secrets.hashPassword(PASS), verified_at: '2026-01-01 00:00:00' }); return { id, email, role }; };
 const signedIn = async (email, role) => { const user = await person(email, role), b = browser(); const r = await b.post('/sign-in', { email, password: PASS }); expect(r.status).toBe(303); await b.get('/account'); return Object.assign(b, { user }); };
 const logs = (action) => db('audit_logs').where({ action }).orderBy('id', 'desc');
 
 describe.skipIf(!TEST_DB_NAME)('with a database', () => {
   beforeAll(async () => {
-    if (!TEST_DB_NAME.endsWith('_test')) throw new Error('TEST_DB_NAME must end in _test: this suite empties it.');
-    Object.assign(process.env, { DB_HOST: TEST_DB_HOST, DB_PORT: TEST_DB_PORT, DB_NAME: TEST_DB_NAME, DB_USER: TEST_DB_USER, DB_PASSWORD: TEST_DB_PASSWORD, ENCRYPTION_KEY: 'k'.repeat(40), SETUP_TOKEN: SETUP });
-    ({ db, json } = await import('../src/db/connection.js'));
-    const [tables] = await db.raw('SHOW TABLES');
-    const conn = await db.client.acquireConnection(); await db.raw('SET FOREIGN_KEY_CHECKS = 0').connection(conn); for (const t of tables) await db.raw('DROP TABLE ??', [Object.values(t)[0]]).connection(conn); await db.raw('SET FOREIGN_KEY_CHECKS = 1').connection(conn); db.client.releaseConnection(conn);
+    ({ db, json } = await emptyDatabase('', { ENCRYPTION_KEY: 'k'.repeat(40), SETUP_TOKEN: SETUP }));
     ({ app } = await import('../src/app.js')); auth = await import('../src/services/auth.js'); secrets = await import('../src/lib/secrets.js'); store = await import('../src/lib/store.js'); ({ mailer } = await import('../src/services/mail.js')); demo = await import('../src/data/demo/catalogue.js');
     mailer.transport = { sendMail: async (m) => { outbox.push(m); } };
   }, 60000);

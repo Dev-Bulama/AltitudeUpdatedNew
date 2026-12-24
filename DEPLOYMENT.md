@@ -1,6 +1,6 @@
 # Deploying to Hostinger hPanel
 
-Covers the shop, its database and accounts. Storage, cron and payment webhook steps are added as those phases land.
+Covers the shop, its database and accounts. Cron and payment webhook steps are added as those phases land.
 
 ## Before you push
 ```bash
@@ -43,6 +43,16 @@ Without a database the site shows the design preview. To make accounts real:
 3. Open `/health`. `"database":"ok"` means the tables were made. This happens by itself on every update.
 4. Open `/setup`, enter the setup token, and create the first Super Admin. The page then stops working.
 5. Remove `SETUP_TOKEN`. In **Security**, turn on two-step sign-in.
+
+## A folder for uploads
+Covers, ebooks and audio must live outside the app, because Hostinger replaces the app folder at every update.
+
+1. In hPanel's File Manager, make a folder beside `public_html`, not inside it, for example `/home/u123456789/altitude-files`.
+2. Set `STORAGE_PATH` to that full path and redeploy.
+3. In admin, open **Media** and add a picture. If the path is missing or unsafe, that page says so.
+4. After your next deploy, check that the picture still shows. This has been tested here but not yet on Hostinger.
+
+Back up this folder and the database together.
 
 If you have SSH, `npm run db -- super-admin you@example.com "Your Name"` does step 4 instead. `npm run db -- demo` adds the example books and `npm run db -- remove-demo` takes them away.
 

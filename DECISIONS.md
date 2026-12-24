@@ -57,3 +57,12 @@
 | 53 | Sign-in, register and reset answer the same whether or not an account exists | Strangers cannot find out who shops here |
 | 54 | Two-step sign-in is offered to staff, not forced | Forcing it before email works could lock the owner out |
 | 55 | Added `mysql2`, `knex`, `nodemailer` and `qrcode-generator`, all pure JavaScript | Needed for the database, email and two-step sign-in |
+| 56 | Pictures are resized in the browser, in six widths, before upload | No image library to compile on the host, less server memory, and location data in photos is left behind |
+| 57 | Large files upload in 5 MB pieces that can resume | Hostinger ends requests at 120 seconds |
+| 58 | A file's type is read from its contents. Book files are stored where no public address reaches | Names can lie, and paid files must be protected |
+| 59 | Stock edits add or subtract the difference the person typed | A sale made while the form is open is never lost |
+| 60 | Drafts, planned changes and the last 30 published versions sit apart from the live page | Unfinished work cannot leak, and any version can come back |
+| 61 | Changed addresses redirect from the old one | Shared links and search results keep working |
+| 62 | An import runs for real and is undone to make its preview | The preview cannot differ from the result |
+| 63 | Payment keys need the password again, are encrypted, and only their last four characters are shown | They can move money |
+| 64 | Storage is on disk only for now; the S3 option comes with downloads in Phase 4 | Nothing is sent to buyers until then |

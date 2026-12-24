@@ -98,7 +98,7 @@ function bookLd(book, origin) {
       ...(book.rating && !book.is_demo ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: book.rating.toFixed(1), reviewCount: book.review_count } } : {}),
       workExample: book.formats.filter((f) => f.type !== 'complete').map((f) => {
         const kind = SCHEMA_FORMAT[f.type];
-        return { '@type': 'Book', bookFormat: `https://schema.org/${typeof kind === 'string' ? kind : kind[f.binding]}`, ...(f.isbn ? { isbn: f.isbn } : {}), offers: { '@type': 'Offer', price: (f.current_price_kobo / 100).toFixed(2), priceCurrency: 'NGN', availability: `https://schema.org/${f.is_available ? 'InStock' : 'OutOfStock'}`, url: `${origin}${book.url}?format=${f.type}` } };
+        return { '@type': 'Book', bookFormat: `https://schema.org/${typeof kind === 'string' ? kind : kind[f.binding] || 'Paperback'}`, ...(f.isbn ? { isbn: f.isbn } : {}), offers: { '@type': 'Offer', price: (f.current_price_kobo / 100).toFixed(2), priceCurrency: 'NGN', availability: `https://schema.org/${f.is_available ? 'InStock' : 'OutOfStock'}`, url: `${origin}${book.url}?format=${f.type}` } };
       }),
     }],
   };
@@ -109,7 +109,7 @@ shop.get('/books/:slug', async (req, res, next) => {
   if (!book) return next();
   const asked = book.formats.find((f) => f.type === req.query.format);
   return res.page('pages/book', {
-    title: `${book.title} by ${book.authors[0].name}`, description: `${book.hook} In ${book.formats.filter((f) => f.type !== 'complete').map((f) => f.label.toLowerCase()).join(', ')}.`,
+    title: book.seo_title || `${book.title} by ${book.authors[0].name}`, description: book.seo_description || `${book.hook} In ${book.formats.filter((f) => f.type !== 'complete').map((f) => f.label.toLowerCase()).join(', ')}.`,
     ogImage: book.images.large, book, selected: asked || book.formats.find((f) => f.is_available) || book.formats[0],
     entries: await listEntries({ book_id: book.id, limit: 3 }), jsonLd: bookLd(book, res.locals.origin),
   });

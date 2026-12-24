@@ -15,5 +15,5 @@ export const db = config.database && knex({
 /** MariaDB returns JSON columns as text, MySQL as objects. */
 export const json = (v, fallback = null) => { if (typeof v !== 'string') return v ?? fallback; try { return JSON.parse(v); } catch { return fallback; } };
 /** "2026-12-24 08:55:00" from the database, in UTC, as an ISO string. */
-export const iso = (v) => (typeof v === 'string' && /^\d{4}-\d\d-\d\d /.test(v) ? `${v.slice(0, 19).replace(' ', 'T')}Z` : v);
+export const iso = (v) => (typeof v === 'string' && /^\d{4}-\d\d-\d\d /.test(v) ? `${v.slice(0, 19).replace(' ', 'T')}.000Z` : v);
 export const sqlDate = (v = new Date()) => new Date(v).toISOString().slice(0, 19).replace('T', ' ');

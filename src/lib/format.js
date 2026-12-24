@@ -23,3 +23,5 @@ export const dateTime = (value) => dt.format(new Date(value));
 
 const regions = new Intl.DisplayNames('en', { type: 'region' });
 export const countryName = (code) => regions.of(code);
+
+export { STATUS, statusOf, toLocal } from './fields.js';
