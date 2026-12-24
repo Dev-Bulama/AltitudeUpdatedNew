@@ -1,7 +1,7 @@
 // The cart itself holds only ids and quantities. Every price is worked out
 // here, on the server, each time. Phase 4 moves storage to `carts`.
 import { z } from 'zod';
-import { bulkTiers, coupons } from '../data/demo/commerce.js';
+import { store } from '../lib/store.js';
 import { FORMAT_LABELS, getBooksByIds } from './catalogue.js';
 import { defaultWeight, freeDeliveryFrom, getDeliveryOptions } from './delivery.js';
 
@@ -26,12 +26,12 @@ export function setItem(cart, id, type, change) {
 
 export const wholeNaira = (kobo) => Math.floor(kobo / 100) * 100;
 const needsPost = (type) => type === 'physical' || type === 'complete';
-export const tierFor = (count) => bulkTiers.filter((t) => count >= t.from).at(-1) || null;
-export const listTiers = async () => bulkTiers;
+export const tierFor = (count) => store.bulkTiers.filter((t) => count >= t.from).at(-1) || null;
+export const listTiers = async () => store.bulkTiers;
 
 function applyCoupon(code, subtotal, tier, now) {
   if (!code) return null;
-  const c = coupons.find((x) => x.code === code && x.is_active), no = (message) => ({ code, discount_kobo: 0, is_valid: false, message });
+  const c = store.coupons.find((x) => x.code === code && x.is_active), no = (message) => ({ code, discount_kobo: 0, is_valid: false, message });
   if (!c) return no('We do not recognise that code. Check the spelling and try again.');
   if (c.ends_at && now.toISOString().slice(0, 10) > c.ends_at) return no('That code has expired.');
   if (tier) return no('This code cannot be combined with your quantity discount.');
@@ -49,7 +49,7 @@ export async function priceCart(cart, { country = 'NG', state = '', method = '',
     if (!format) return null;
     const print = book.formats.find((f) => f.type === 'physical'), stock = needsPost(type) ? print.stock : Infinity;
     const problem = !format.is_available ? 'This format has sold out. Remove it to carry on.' : needsPost(type) && wanted[id] > stock ? `Only ${stock} printed ${stock === 1 ? 'copy is' : 'copies are'} left. Lower the quantity to carry on.` : '';
-    return { key: `${id}-${type}`, book, format, qty, problem, needs_post: needsPost(type), has_ebook: type === 'ebook' || type === 'complete', has_audio: type === 'audiobook' || type === 'complete', max_qty: Math.min(MAX_QTY, stock), total_kobo: format.current_price_kobo * qty, weight_g: needsPost(type) ? (print.weight_g || defaultWeight) * qty : 0 };
+    return { key: `${id}-${type}`, book, format, qty, problem, needs_post: needsPost(type), has_ebook: type === 'ebook' || type === 'complete', has_audio: type === 'audiobook' || type === 'complete', max_qty: Math.min(MAX_QTY, stock), total_kobo: format.current_price_kobo * qty, weight_g: needsPost(type) ? (print.weight_g || defaultWeight()) * qty : 0 };
   }).filter(Boolean);
   const sum = (k) => lines.reduce((n, l) => n + l[k], 0);
   const count = sum('qty'), subtotal_kobo = sum('total_kobo'), tier = tierFor(count);
@@ -66,6 +66,6 @@ export async function priceCart(cart, { country = 'NG', state = '', method = '',
   }).find(Boolean) || null;
   return {
     lines, count, subtotal_kobo, tier, tier_discount_kobo, coupon, discount_kobo, goods_kobo, has_physical, has_digital, options, delivery, upgrade, gift: has_physical ? cart.g : null,
-    has_problem: lines.some((l) => l.problem), free_from_kobo: freeDeliveryFrom, total_kobo: goods_kobo + (delivery?.price_kobo || 0),
+    has_problem: lines.some((l) => l.problem), free_from_kobo: freeDeliveryFrom(), total_kobo: goods_kobo + (delivery?.price_kobo || 0),
   };
 }

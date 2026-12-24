@@ -1,12 +1,13 @@
-// Data access for books. Async throughout, so Phase 2 can swap the arrays for
-// Knex queries without touching routes or templates.
-import { authors, bookFormats, books, categories, collections, reviews, salesRank, series } from '../data/demo/catalogue.js';
+// Data access for books. Rows come from the store: the database, or the demo
+// shelf when no database is set up.
+import { store } from '../lib/store.js';
 
 export const FORMAT_LABELS = { physical: 'Print', ebook: 'Ebook', audiobook: 'Audiobook', complete: 'Complete Edition' };
 const priceOf = (f) => f.sale_price_kobo ?? f.price_kobo;
 
+const lowest = (rows) => (rows.length ? Math.min(...rows.map((f) => f.current_price_kobo)) : null);
 function hydrate(book) {
-  const list = bookFormats.filter((f) => f.book_id === book.id && f.is_active).map((f) => ({
+  const list = store.bookFormats.filter((f) => f.book_id === book.id && f.is_active).map((f) => ({
     ...f, label: f.type === 'physical' ? f.binding : FORMAT_LABELS[f.type], current_price_kobo: priceOf(f),
     is_available: f.type !== 'physical' || f.stock > 0,
   }));
@@ -17,47 +18,47 @@ function hydrate(book) {
     complete.saving_kobo = complete.parts_total_kobo - complete.current_price_kobo;
     complete.is_available = parts.every((f) => f.is_available);
   }
-  const bookReviews = reviews.filter((r) => r.book_id === book.id && r.status === 'approved');
+  const bookReviews = store.reviews.filter((r) => r.book_id === book.id && r.status === 'approved');
   const image = `/img/covers/${book.slug}`;
   return {
     ...book,
     url: `/books/${book.slug}`,
     review_count: bookReviews.length,
-    series: series.find((s) => s.id === book.series_id) || null,
-    authors: book.authors.map((id) => authors.find((a) => a.id === id)),
-    category: categories.find((c) => c.id === book.category_id),
+    series: store.series.find((s) => s.id === book.series_id) || null,
+    authors: book.authors.map((id) => store.authors.find((a) => a.id === id)),
+    category: store.categories.find((c) => c.id === book.category_id),
     formats: list,
-    from_price_kobo: Math.min(...parts.filter((f) => f.is_available).map((f) => f.current_price_kobo)),
+    from_price_kobo: lowest(parts.filter((f) => f.is_available)) ?? lowest(list),
     rating: bookReviews.length ? bookReviews.reduce((n, r) => n + r.rating, 0) / bookReviews.length : null,
     images: { small: `${image}-200.webp`, medium: `${image}-400.webp`, large: `${image}-800.webp`, back: `${image}-back.webp`, spine: `${image}-spine.webp`, foil: book.supplied_cover ? null : `${image}-foil.webp`, poster: `/img/scenes/poster-${book.slug}` },
   };
 }
-const published = () => books.filter((b) => b.status === 'published');
+const published = () => store.books.filter((b) => b.status === 'published' && b.published_at <= new Date().toISOString() && store.bookFormats.some((f) => f.book_id === b.id && f.is_active));
 const inOrder = (ids) => ids.map((id) => published().find((b) => b.id === id)).filter(Boolean).map(hydrate);
 
 export const getBooksByIds = async (ids) => inOrder(ids);
 export const listTitles = async () => published().map(hydrate).sort((a, b) => a.title.localeCompare(b.title));
 export const getNewArrivals = async (limit) => published().sort((a, b) => b.published_at.localeCompare(a.published_at)).slice(0, limit).map(hydrate);
-export const getBestsellers = async (limit) => inOrder(salesRank).slice(0, limit);
+export const getBestsellers = async (limit) => inOrder(store.salesRank).slice(0, limit);
 export const getAuthor = async (id) => {
-  const author = authors.find((a) => a.id === id);
+  const author = store.authors.find((a) => a.id === id);
   return author && { ...author, url: `/authors/${author.slug}`, books: published().filter((b) => b.authors.includes(id)).map(hydrate) };
 };
-export const listAuthors = async () => Promise.all([...authors].sort((a, b) => Number(a.is_demo) - Number(b.is_demo)).map((a) => getAuthor(a.id)));
-export const getAuthorBySlug = async (slug) => { const a = authors.find((x) => x.slug === slug); return a ? getAuthor(a.id) : null; };
+export const listAuthors = async () => Promise.all([...store.authors].sort((a, b) => Number(a.is_demo) - Number(b.is_demo)).map((a) => getAuthor(a.id)));
+export const getAuthorBySlug = async (slug) => { const a = store.authors.find((x) => x.slug === slug); return a ? getAuthor(a.id) : null; };
 const withBooks = (c) => ({ ...c, url: `/collections/${c.slug}`, books: inOrder(c.book_ids) });
-export const getCollections = async (ids) => ids.map((id) => collections.find((c) => c.id === id)).filter(Boolean)
+export const getCollections = async (ids) => ids.map((id) => store.collections.find((c) => c.id === id)).filter(Boolean)
   .map(withBooks);
-export const getReviews = async (ids) => ids.map((id) => reviews.find((r) => r.id === id)).filter((r) => r?.status === 'approved')
+export const getReviews = async (ids) => ids.map((id) => store.reviews.find((r) => r.id === id)).filter((r) => r?.status === 'approved')
   .map((r) => ({ ...r, book: inOrder([r.book_id])[0] }));
 export const getFormatSummary = async () => ['physical', 'ebook', 'audiobook'].map((type) => {
-  const rows = bookFormats.filter((f) => f.type === type && f.is_active && (type !== 'physical' || f.stock > 0));
-  return { type, count: rows.length, from_price_kobo: Math.min(...rows.map(priceOf)) };
+  const rows = store.bookFormats.filter((f) => f.type === type && published().some((b) => b.id === f.book_id) && f.is_active && (type !== 'physical' || f.stock > 0));
+  return { type, count: rows.length, from_price_kobo: rows.length ? Math.min(...rows.map(priceOf)) : null };
 });
 
-export const listCollections = async () => collections.map(withBooks);
-export const getCollection = async (slug) => collections.filter((c) => c.slug === slug).map(withBooks)[0] || null;
-export const listCategories = async () => categories.map((c) => ({ ...c, url: `/categories/${c.slug}`, book_count: published().filter((b) => b.category_id === c.id).length }));
+export const listCollections = async () => store.collections.map(withBooks);
+export const getCollection = async (slug) => store.collections.filter((c) => c.slug === slug).map(withBooks)[0] || null;
+export const listCategories = async () => store.categories.map((c) => ({ ...c, url: `/categories/${c.slug}`, book_count: published().filter((b) => b.category_id === c.id).length }));
 export const getCategory = async (slug) => (await listCategories()).find((c) => c.slug === slug) || null;
 
 const words = (text) => text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
@@ -74,8 +75,8 @@ export const PAGE_SIZE = 9;
 /** What the filter panel offers. */
 export const getFilterOptions = async () => ({
   formats: Object.entries(FORMAT_LABELS).map(([value, label]) => ({ value, label })),
-  categories: categories.map((c) => ({ value: c.slug, label: c.name })),
-  authors: authors.map((a) => ({ value: a.slug, label: a.name })),
+  categories: store.categories.map((c) => ({ value: c.slug, label: c.name })),
+  authors: store.authors.map((a) => ({ value: a.slug, label: a.name })),
   languages: [...new Set(published().map((b) => b.language))].map((l) => ({ value: l, label: l })),
 });
 
@@ -96,7 +97,7 @@ export async function listBooks({ q = '', format = [], category = [], author = [
     && (!language.length || language.includes(b.language))
     && (rating === null || (b.rating ?? 0) >= rating)
     && (!(available || min !== null || max !== null) || b.usable.length));
-  const rank = (b) => salesRank.indexOf(b.id);
+  const rank = (b) => store.salesRank.indexOf(b.id);
   const by = {
     featured: (a, b) => Number(Boolean(b.is_featured)) - Number(Boolean(a.is_featured)),
     bestselling: (a, b) => rank(a) - rank(b),
@@ -113,7 +114,7 @@ export async function listBooks({ q = '', format = [], category = [], author = [
 
 /** Admin's picks first, then same series, author, category, then bestsellers. */
 function relatedTo(book, limit) {
-  const pool = published().filter((b) => b.id !== book.id).sort((a, b) => salesRank.indexOf(a.id) - salesRank.indexOf(b.id));
+  const pool = published().filter((b) => b.id !== book.id).sort((a, b) => store.salesRank.indexOf(a.id) - store.salesRank.indexOf(b.id));
   const ids = [
     ...(book.related || []),
     ...pool.filter((b) => book.series_id && b.series_id === book.series_id).map((b) => b.id),
@@ -127,7 +128,7 @@ function relatedTo(book, limit) {
 export async function getBook(slug) {
   const row = published().find((b) => b.slug === slug);
   if (!row) return null;
-  const list = reviews.filter((r) => r.book_id === row.id && r.status === 'approved');
+  const list = store.reviews.filter((r) => r.book_id === row.id && r.status === 'approved');
   return {
     ...hydrate(row),
     author_books: published().filter((b) => b.id !== row.id && b.authors[0] === row.authors[0]).length,

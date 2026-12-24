@@ -18,4 +18,7 @@ export function writeCookie(res, name, value, maxAgeSeconds) {
   res.cookie(name, packed, { httpOnly: true, sameSite: 'lax', secure, path: '/', maxAge: maxAgeSeconds * 1000 });
   return true;
 }
+// The session cookie holds a random token and nothing else.
+export const readSessionToken = (req) => /(?:^|;\s*)sid=([\w-]{43})(?:;|$)/.exec(req.headers.cookie || '')?.[1] || '';
+export const writeSessionToken = (res, token) => res.cookie('sid', token, { httpOnly: true, sameSite: 'lax', secure, path: '/', maxAge: 30 * 86400_000 });
 export const clearCookie = (res, name) => res.clearCookie(name, { httpOnly: true, sameSite: 'lax', secure, path: '/' });

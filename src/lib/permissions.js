@@ -26,7 +26,7 @@ export const ADMIN_MENU = [
 /** Doing something can need more than seeing the screen. */
 export function permissionToPost(path, body = {}) {
   if (path.startsWith('/admin/orders')) return ['delivery', 'resend'].includes(body.action) ? 'orders.delivery' : 'orders.manage';
-  if (path.startsWith('/admin/customers')) return 'customers.manage';
+  if (path.startsWith('/admin/customers')) return ['role', 'two-step'].includes(body.action) ? 'users.manage' : 'customers.manage';
   if (path.startsWith('/admin/users') && body.role === 'super_admin') return 'users.super';
   return permissionFor(path);
 }

@@ -8,7 +8,11 @@ import { asset } from './lib/assets.js';
 import * as format from './lib/format.js';
 import { renderer } from './lib/render.js';
 import { getMenus, getSettings } from './services/content.js';
-import { readCookie } from './lib/cookies.js';
+import { readCookie, readSessionToken } from './lib/cookies.js';
+import { digest } from './lib/secrets.js';
+import { ready, store } from './lib/store.js';
+import { db } from './db/connection.js';
+import { readSession } from './services/auth.js';
 import { getViewer } from './services/account.js';
 import { countItems, parseCart } from './services/cart.js';
 import { site } from './routes/site.js';
@@ -36,7 +40,13 @@ app.use(helmet({
 }));
 app.use(compression());
 
-app.get('/health', (req, res) => res.set('Cache-Control', 'no-store').json({ status: 'ok' }));
+// Always 200 while the process answers: the database has its own line, so a
+// monitor can tell the two apart.
+app.get('/health', async (req, res) => {
+  let database = 'not set up';
+  if (db) database = await Promise.race([db.raw('SELECT 1').then(() => 'ok', () => 'down'), new Promise((r) => { setTimeout(r, 4000, 'down').unref(); })]);
+  res.set('Cache-Control', 'no-store').json({ status: database === 'down' ? 'degraded' : 'ok', database });
+});
 
 const statics = (dir, maxAge, immutable = false) => express.static(path.join(root, 'public', dir), { maxAge, immutable, index: false, fallthrough: false });
 app.use('/build', statics('build', '1y', true));
@@ -45,13 +55,20 @@ app.use('/fonts', statics('fonts', '1y', true));
 app.use('/img', (_req, res, next) => { res.set('Cross-Origin-Resource-Policy', 'cross-origin'); next(); }, statics('img', '7d'));
 app.use('/audio', statics('audio', '7d')); // express.static answers Range requests
 
-if (config.maintenance) app.use(renderer(path.join(root, 'views')), (req, res) => res.status(503).set('Retry-After', '1800').fragment('pages/maintenance', { asset }));
 app.use(renderer(path.join(root, 'views')));
+const closed = (res) => res.status(503).set('Retry-After', '1800').fragment('pages/maintenance', { asset });
+if (config.maintenance) app.use((req, res) => closed(res));
+app.use(async (req, res, next) => {
+  try { await ready(); } catch (err) { console.error('The database is not answering:', err.code || err.message); return closed(res); }
+  return next();
+});
+// If the database blinks, the shop stays open and people are simply signed out for a moment.
+const viewerFor = (req) => readSession(readSessionToken(req)).catch((err) => { console.error('Could not read a session:', err.code || err.message); return null; });
 app.use(async (req, res, next) => {
   const cookie = /(?:^|;\s*)theme=(light|dark)\b/.exec(req.headers.cookie || '');
-  const [settings, menus, viewer] = await Promise.all([getSettings(), getMenus(), getViewer(readCookie(req, 'viewer'))]);
+  const [settings, menus, viewer] = await Promise.all([getSettings(), getMenus(), db ? viewerFor(req) : getViewer(readCookie(req, 'viewer'))]);
   const origin = config.appUrl || `${req.protocol}://${req.get('host')}`;
-  Object.assign(res.locals, { ...format, asset, settings, menus, viewer, cartCount: countItems(parseCart(readCookie(req, 'cart'))), themeScript, theme: cookie?.[1] || '', path: req.path, origin, canonical: origin + (req.path === '/' ? '/' : req.path.replace(/\/$/, '')) });
+  Object.assign(res.locals, { ...format, asset, settings, menus, viewer, live: Boolean(db), hasDemo: store.books.some((b) => b.is_demo), csrf: viewer?.session ? digest(`csrf:${readSessionToken(req)}`) : '', cartCount: countItems(parseCart(readCookie(req, 'cart'))), themeScript, theme: cookie?.[1] || '', path: req.path, origin, canonical: origin + (req.path === '/' ? '/' : req.path.replace(/\/$/, '')) });
   // Pages with someone's cart in them must not be stored by shared caches.
   res.set('Cache-Control', 'private, no-cache');
   next();

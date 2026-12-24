@@ -39,7 +39,7 @@ function previewer(box, frame, first) {
   return { set: (html) => { frame.srcdoc = html; }, fit };
 }
 const debounce = (fn, ms) => { let t; return () => { clearTimeout(t); t = setTimeout(fn, ms); }; };
-const post = (url, data, signal) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data), signal });
+const post = (url, data, signal) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': $('input[name=_csrf]')?.value || '' }, body: JSON.stringify(data), signal });
 
 const email = $('[data-email]');
 if (email) {

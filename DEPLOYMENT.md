@@ -1,6 +1,6 @@
 # Deploying to Hostinger hPanel
 
-Covers the Phase 1 preview. Database, storage, cron, email and webhook steps are added as those phases land.
+Covers the shop, its database and accounts. Storage, cron and payment webhook steps are added as those phases land.
 
 ## Before you push
 ```bash
@@ -26,14 +26,35 @@ npm run check:deploy
 
 Do **not** set `PORT`. Hostinger supplies it. Do not add PM2 or cluster mode: Hostinger manages the process.
 
+## Database and first sign-in
+Without a database the site shows the design preview. To make accounts real:
+
+1. In hPanel, open **Databases**, create a MySQL database and user, and note the names and password.
+2. Add these to the Web App's environment variables, then redeploy:
+
+| Variable | Value |
+|---|---|
+| `DB_HOST` | `127.0.0.1` (not `localhost`) |
+| `DB_NAME`, `DB_USER`, `DB_PASSWORD` | from step 1 |
+| `ENCRYPTION_KEY` | 32 or more random characters. Keep a copy: secrets saved with it cannot be read without it |
+| `SETUP_TOKEN` | 20 or more random characters |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | your mailbox settings. Optional for now, but without them password links cannot be sent |
+
+3. Open `/health`. `"database":"ok"` means the tables were made. This happens by itself on every update.
+4. Open `/setup`, enter the setup token, and create the first Super Admin. The page then stops working.
+5. Remove `SETUP_TOKEN`. In **Security**, turn on two-step sign-in.
+
+If you have SSH, `npm run db -- super-admin you@example.com "Your Name"` does step 4 instead. `npm run db -- demo` adds the example books and `npm run db -- remove-demo` takes them away.
+
 ## Check it
-Open `/health`. It should show `{"status":"ok"}`. Then open the home page.
+Open `/health`. It should show `"status":"ok"`, and `"database"` as `ok`, or `not set up` for the preview. For uptime monitoring, look for the text `"status":"ok"`: the address answers 200 even when the database is down. Then open the home page.
 
 ## If something goes wrong
 
 | You see | Likely cause | Do this |
 |---|---|---|
 | 503 | The app is not running, or the plan reached its process or memory limit | Read the runtime log in the dashboard. Confirm the entry file is `server.js` and Node is 22. Check resource usage. Restart |
+| Friendly "closed" page with 503 | The app runs but has never reached its database | Check the `DB_*` values and use `127.0.0.1`. The runtime log says `The database is not answering`. No restart is needed once the database is back |
 | 403 | The domain points at an empty folder, not at the Web App | Check that the domain is attached to the Node.js app and that no old `public_html` site or `.htaccess` is in the way |
 | Build failed | Wrong root directory, or `package-lock.json` missing | Point the root at the folder holding `package.json`. Commit the lock file |
 | Page has no styling | `public/build` was not committed | Run `npm run build`, commit, push |

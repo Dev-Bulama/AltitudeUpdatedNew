@@ -6,5 +6,5 @@
       <img src="/img/scenes/format-<%= f.type %>-640.webp" width="640" height="498" alt="" loading="lazy" decoding="async" class="w-[42%] shrink-0 transition-transform duration-500 group-hover:-translate-y-1.5 md:h-64 md:w-full md:object-contain">
       <span class="min-w-0"><span class="block font-serif text-[1.85rem] leading-tight lg:text-[2.3rem]"><%= copy[f.type][0] %></span>
       <span class="mt-2 block text-muted"><%= copy[f.type][1] %></span>
-      <span class="link mt-1"><%= f.count %> titles, from <%= money(f.from_price_kobo) %></span></span></a></li><% }) %>
+      <span class="link mt-1"><%= f.count %> <%= f.count === 1 ? 'title' : 'titles' %>, from <%= money(f.from_price_kobo) %></span></span></a></li><% }) %>
   </ul></div></section>

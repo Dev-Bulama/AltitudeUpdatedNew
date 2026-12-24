@@ -1,3 +1,4 @@
 <%- include('../../partials/admin/head', { heading: 'Customers' }) %>
 <%- include('../../partials/admin/search', { q, label: 'Name or email' }) %>
-<%- include('../../partials/admin/table', { label: 'Customers', empty: 'No customers match.', cols: ['Name', 'Joined', 'Orders', 'Spent', 'Status'], rows: customers.map((c) => [{ href: `/admin/customers/${c.id}`, text: c.name, sub: c.email }, date(c.joined_at), c.orders, money(c.spent_kobo), { status: c.status === 'active' ? 'Active' : 'Closed', tone: c.status === 'active' ? 'good' : 'plain' }]) }) %>
+<%- include('../../partials/admin/table', { label: 'Customers', empty: 'No customers match.', cols: ['Name', 'Joined', 'Orders', 'Spent', 'Status'], rows: customers.map((c) => [{ href: `/admin/customers/${c.id}`, text: c.name, sub: c.email }, date(c.joined_at), c.orders, money(c.spent_kobo || 0), { status: c.status === 'active' ? 'Active' : 'Closed', tone: c.status === 'active' ? 'good' : 'plain' }]) }) %>
+<% if (locals.more) { %><a class="btn btn-line mt-5" href="/admin/customers?<%= more %>">Older accounts</a><% } %>

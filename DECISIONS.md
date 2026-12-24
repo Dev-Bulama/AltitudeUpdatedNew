@@ -48,3 +48,12 @@
 | 44 | Added `sanitize-html` (pure JavaScript) for rich text | Hand-written HTML cleaning is unsafe |
 | 45 | Page previews render on the server into a sandboxed frame with scripts off | The preview is the real page, and unsaved content cannot run code in admin |
 | 46 | `/img` may be loaded by other sites; everything else stays same-origin | Webmail shows our email pictures only if allowed |
+| 47 | With no `DB_*` values the site stays the design preview; with them, accounts are real | A missing setting must never stop the site starting |
+| 48 | The app updates its own tables on start, under a database lock | hPanel has no reliable step for this, and two processes may start together |
+| 49 | Content is kept in memory, refreshed every minute and after changes | Fewer queries on shared hosting, and the shop stays open if the database blinks |
+| 50 | A new database holds only the real book. Example books are added by command | Invented titles must not reach a live shop by accident |
+| 51 | Each person has one role; what a role may do lives in code | The brief's roles are fixed, and code is reviewed and tested |
+| 52 | Passwords use scrypt from Node itself | Strong, and nothing to compile on the host |
+| 53 | Sign-in, register and reset answer the same whether or not an account exists | Strangers cannot find out who shops here |
+| 54 | Two-step sign-in is offered to staff, not forced | Forcing it before email works could lock the owner out |
+| 55 | Added `mysql2`, `knex`, `nodemailer` and `qrcode-generator`, all pure JavaScript | Needed for the database, email and two-step sign-in |

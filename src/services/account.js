@@ -1,13 +1,16 @@
-// The signed-in reader. Phase 2 swaps the demo cookie for real sessions.
+// The signed-in reader. With no database, the demo account stands in.
 import * as demo from '../data/demo/account.js';
 import { demoOrders } from '../data/demo/commerce.js';
+import { db, iso } from '../db/connection.js';
+import * as auth from './auth.js';
 import { getBooksByIds } from './catalogue.js';
 import { findOrder } from './orders.js';
 
 export const getViewer = async (cookie) => (cookie?.demo === 1 ? demo.demoUser : null);
-const withBooks = async (rows) => { const books = await getBooksByIds([...new Set(rows.map((r) => r.book_id))]); return rows.map((r) => ({ ...r, book: books.find((b) => b.id === r.book_id) })); };
+const withBooks = async (rows) => { const books = await getBooksByIds([...new Set(rows.map((r) => r.book_id))]); return rows.map((r) => ({ ...r, book: books.find((b) => b.id === r.book_id) })).filter((r) => r.book); };
 
-export const listOrders = async (user) => (await Promise.all(demoOrders.filter((o) => o.email === user.email).map((o) => findOrder(o.number, o.email)))).sort((a, b) => b.placed_at.localeCompare(a.placed_at));
+// Real orders arrive with Phase 4. Until then a real account has none.
+export const listOrders = async (user) => (db ? [] : (await Promise.all(demoOrders.filter((o) => o.email === user.email).map((o) => findOrder(o.number, o.email)))).sort((a, b) => b.placed_at.localeCompare(a.placed_at)));
 export const getOrder = async (user, number) => (await listOrders(user)).find((o) => o.number === number) || null;
 
 /** One row per title owned digitally, with where the reader got to. */
@@ -20,11 +23,36 @@ export async function getLibrary(user) {
     if (['physical', 'complete'].includes(format.type)) row.has_print = true;
     owned.set(book.id, row);
   }
-  return [...owned.values()].map((r) => ({ ...r, progress: demo.demoProgress.find((p) => p.book_id === r.book.id) || null }));
+  return [...owned.values()].map((r) => ({ ...r, progress: (db ? [] : demo.demoProgress).find((p) => p.book_id === r.book.id) || null }));
 }
 export const ownsBook = async (user, book_id, kind = null) => Boolean(user && (await getLibrary(user)).some((r) => r.book.id === book_id && (!kind || r[kind === 'audio' ? 'has_audio' : 'has_ebook'])));
-export const getWishlist = async () => (await withBooks(demo.demoWishlist)).map((w) => ({ ...w, format: w.book.formats.find((f) => f.type === w.format) }));
-export const getAddresses = async () => demo.demoAddresses;
-export const getNotes = async () => withBooks(demo.demoNotes);
-export const getSessions = async () => demo.demoSessions;
-export const getPreferences = async () => demo.demoPreferences;
+
+// Every query below names the owner, so no id from a form can reach someone else's row.
+export const getWishlist = async (user) => (await withBooks(db ? await db('wishlists').where({ user_id: user.id }).orderBy('created_at', 'desc') : demo.demoWishlist)).map((w) => ({ ...w, format: w.book.formats.find((f) => f.type === w.format) || w.book.formats[0] }));
+export const saveToWishlist = async (user, book_id, format) => db('wishlists').insert({ user_id: user.id, book_id, format }).onConflict(['user_id', 'book_id']).merge(['format']);
+export const removeFromWishlist = async (user, book_id) => db('wishlists').where({ user_id: user.id, book_id }).del();
+
+export const MAX_ADDRESSES = 20;
+export const getAddresses = async (user) => (db ? db('addresses').where({ user_id: user.id }).orderBy([{ column: 'is_default', order: 'desc' }, 'id']) : demo.demoAddresses);
+export async function addAddress(user, address) {
+  const [{ n }] = await db('addresses').where({ user_id: user.id }).count('* as n'); if (n >= MAX_ADDRESSES) return false;
+  await db('addresses').insert({ ...address, user_id: user.id, is_default: !n }); return true;
+}
+export const useAddressFirst = async (user, id) => (await db('addresses').where({ user_id: user.id, id }).first('id')) && db('addresses').where({ user_id: user.id }).update({ is_default: db.raw('(id = ?)', [id]) });
+export async function removeAddress(user, id) {
+  await db('addresses').where({ user_id: user.id, id }).del();
+  const left = await getAddresses(user); if (left.length && !left[0].is_default) await useAddressFirst(user, left[0].id);
+}
+
+export const getNotes = async (user) => withBooks(db ? (await db('reader_notes').where({ user_id: user.id }).orderBy('id', 'desc').limit(200)).map((n) => ({ ...n, created_at: iso(n.created_at) })) : demo.demoNotes);
+export const addNote = async (user, note) => db('reader_notes').insert({ ...note, user_id: user.id });
+export const removeNote = async (user, id) => db('reader_notes').where({ user_id: user.id, id }).del();
+
+export const getSessions = async (user) => (db ? auth.listSessions(user) : demo.demoSessions);
+export const TOPICS = ['recommendations', 'new_books', 'journal'];
+export const getPreferences = async (user) => (db ? auth.latestConsents(user.email) : demo.demoPreferences);
+/** Writes a new line only for choices that changed. */
+export async function setPreferences(req, user, wanted, source) {
+  const now = await getPreferences(user);
+  for (const t of TOPICS) if (Boolean(now[t]) !== Boolean(wanted[t])) await auth.saveConsent(req, user, t, Boolean(wanted[t]), source);
+}

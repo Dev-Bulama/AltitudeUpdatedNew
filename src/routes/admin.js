@@ -8,20 +8,30 @@ import { blankProps, SECTION_TYPES, Sections } from '../lib/sections.js';
 import * as admin from '../services/admin.js';
 import { getBooksByIds, listCollections, listTitles } from '../services/catalogue.js';
 import { attachData } from '../services/content.js';
+import { db } from '../db/connection.js';
+import { audit } from '../services/audit.js';
+import * as auth from '../services/auth.js';
+import { canSend } from '../services/mail.js';
 import { adminPayments } from './admin-payments.js';
 
+const { isStaff } = auth;
+
 export const adminRouter = Router();
+const DONE = { signout: 'Signed out everywhere.', close: 'Account closed.', reopen: 'Account reopened.', role: 'Role changed. They need to sign in again.', 'two-step': 'Two-step sign-in is off for this person.', invited: 'Invitation sent.' };
 const str = (v, max = 100) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
-// Phase 1: no accounts, so the role comes from a chooser and every row is demo
-// data. Phase 2 takes the role from the signed-in session instead.
+// The role comes from the signed-in person. With no database there are no
+// accounts: a chooser sets the role and every row is example data.
 adminRouter.use('/admin', (req, res, next) => {
-  const saved = readCookie(req, 'admin_role'), role = Object.hasOwn(ROLES, saved?.role || '') && saved.role !== 'customer' ? saved.role : 'super_admin';
+  const viewer = res.locals.viewer, saved = readCookie(req, 'admin_role');
+  if (db && !viewer) return res.redirect(303, `/sign-in?next=${encodeURIComponent(req.method === 'GET' ? `/admin${req.path === '/' ? '' : req.path}` : '/admin')}`);
+  if (db && !isStaff(viewer)) return next('router'); // customers are not told it exists
+  const role = db ? viewer.role : Object.hasOwn(ROLES, saved?.role || '') && saved.role !== 'customer' ? saved.role : 'super_admin';
   // Express matches addresses loosely (case, trailing slash), so compare a tidied one.
   let path; try { path = `/admin${decodeURIComponent(req.path)}`.toLowerCase().replace(/\/+/g, '/').replace(/\/$/, ''); } catch { return next('router'); }
   const needed = permissionFor(path);
-  Object.assign(res.locals, { layout: 'admin', role, roles: ROLES, allowed: (p) => can(role, p), adminMenu: ADMIN_MENU.filter(([, , p]) => can(role, p)), saved: req.query.saved === '1' });
-  if (path === '/admin/role') return next();
+  Object.assign(res.locals, { layout: 'admin', role, roles: ROLES, allowed: (p) => can(role, p), adminMenu: ADMIN_MENU.filter(([, , p]) => can(role, p)), saved: req.query.saved === '1', did: DONE[req.query.did] || '' });
+  if (path === '/admin/role') return db ? next('router') : next();
   if (!needed) return next('router');
   if (path === '/admin' && !can(role, needed)) return res.redirect(303, res.locals.adminMenu[0][1]);
   if (needed && !can(role, needed)) return res.status(403).page('pages/admin/refused', { title: 'Not open to you', layout: 'admin', needed: PERMISSIONS[needed] });
@@ -42,7 +52,7 @@ adminRouter.get('/admin/orders/:number/:kind', async (req, res, next) => {
   const order = await admin.getAdminOrder(req.params.number), kind = { 'packing-slip': 'Packing slip', invoice: 'Invoice' }[req.params.kind];
   return order && kind && (order.delivery || req.params.kind === 'invoice') ? res.page('pages/admin/print', { title: `${kind} ${order.number}`, layout: 'print', kind, order }) : next();
 });
-get('/customers', 'customers', 'Customers', async (req) => ({ q: str(req.query.q), customers: await admin.listCustomers(str(req.query.q)) }));
+get('/customers', 'customers', 'Customers', async (req) => { const q = str(req.query.q), customers = await admin.listCustomers(q, Number(req.query.before) || null); return { q, customers, more: db && customers.length === admin.PER_PAGE ? new URLSearchParams({ q, before: customers.at(-1).id }) : '' }; });
 get('/customers/:id', 'customer', (d) => d.person.name, async (req) => { const person = await admin.getCustomer(Number(req.params.id)); return person && { person }; });
 get('/books', 'books', 'Books', async (req) => ({ q: str(req.query.q), books: await admin.listAdminBooks(str(req.query.q)), taxonomy: await admin.getTaxonomy() }));
 get('/books/:id', 'book', (d) => d.book?.title || 'Add a book', async (req) => { const book = req.params.id === 'new' ? undefined : await admin.getAdminBook(Number(req.params.id)); return book === null ? null : { book, taxonomy: await admin.getTaxonomy(), titles: await listTitles() }; });
@@ -78,18 +88,47 @@ get('/reviews', 'reviews', 'Reviews', async () => ({ reviews: await admin.listAd
 get('/scripts', 'scripts', 'Chatbot and scripts', async () => ({ scripts: await admin.getScripts() }));
 get('/users', 'users', 'Users and roles', async () => ({ staff: await admin.listStaff(), permissions: PERMISSIONS, rolePermissions: ROLE_PERMISSIONS }));
 const auditFilters = (q) => ({ user: str(q.user), role: Object.hasOwn(ROLES, str(q.role)) ? q.role : '', action: str(q.action), from: /^\d{4}-\d\d-\d\d$/.test(q.from) ? q.from : '', to: /^\d{4}-\d\d-\d\d$/.test(q.to) ? q.to : '' });
-get('/audit', 'audit', 'Audit', async (req) => { const filters = auditFilters(req.query); return { filters, logs: await admin.listAudit(filters), actions: await admin.listAuditActions(), exportUrl: `/admin/audit/export.csv?${new URLSearchParams(filters)}` }; });
+get('/audit', 'audit', 'Audit', async (req) => { const filters = auditFilters(req.query), logs = await admin.listAudit({ ...filters, before_id: Number(req.query.before) || null }); return { filters, logs, more: db && logs.length === 100 ? new URLSearchParams({ ...filters, before: logs.at(-1).id }) : '', actions: await admin.listAuditActions(), exportUrl: `/admin/audit/export.csv?${new URLSearchParams(filters)}` }; });
 // A leading = + - or @ would run as a formula in a spreadsheet.
 const csv = (v) => { const s = v === null || v === undefined ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v); return `"${(/^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`; };
 adminRouter.get('/admin/audit/export.csv', requires('audit.export'), async (req, res) => {
-  const cols = ['created_at', 'actor', 'role', 'action', 'item', 'before', 'after', 'ip', 'device'], rows = await admin.listAudit(auditFilters(req.query));
-  res.attachment('audit.csv').type('text/csv').send(`\ufeff${[cols.join(','), ...rows.map((r) => cols.map((c) => csv(r[c])).join(','))].join('\r\n')}`);
+  const cols = ['created_at', 'actor', 'role', 'action', 'item', 'before', 'after', 'ip', 'device'], filters = auditFilters(req.query);
+  await audit(req, 'Exported audit log', Object.values(filters).filter(Boolean).join(', '));
+  res.attachment('audit.csv').type('text/csv'); res.write(`\ufeff${cols.join(',')}`);
+  for (let before_id = null; ;) { // in pieces, so a long history never fills the memory
+    const rows = await admin.listAudit({ ...filters, before_id, limit: 1000 });
+    if (rows.length) res.write(`\r\n${rows.map((r) => cols.map((c) => csv(r[c])).join(',')).join('\r\n')}`);
+    if (!db || rows.length < 1000) break; before_id = rows.at(-1).id;
+  }
+  res.end();
 });
 get('/settings', 'settings', 'Settings', async () => ({ delivery: await admin.getDelivery() }));
 
-// Writing starts in Phase 2 and 3. Until then every form says so.
-adminRouter.post('/admin/*path', express.urlencoded({ extended: false, limit: '200kb', parameterLimit: 500 }), (req, res) => {
-  if (!sameOrigin(req)) return res.status(403).type('text').send('Refused');
-  if (!res.locals.allowed(permissionToPost(req.path.toLowerCase(), req.body))) return res.status(403).page('pages/admin/refused', { title: 'Not open to you', layout: 'admin', needed: 'That change' });
-  return res.redirect(303, `${req.path}?saved=1`);
-});
+const body = express.urlencoded({ extended: false, limit: '200kb', parameterLimit: 500 });
+/** Every admin change passes here: from our own page, by someone allowed to. */
+const change = [body, (req, res, next) => {
+  if (!sameOrigin(req)) return res.status(403).type('text').send('That page was too old. Go back, reload it and try again.');
+  return res.locals.allowed(permissionToPost(req.path.toLowerCase(), req.body)) ? next() : res.status(403).page('pages/admin/refused', { title: 'Not open to you', layout: 'admin', needed: 'That change' });
+}];
+if (db) {
+  adminRouter.post('/admin/users', change, async (req, res) => {
+    const parsed = z.object({ email: z.email().max(254), name: z.string().trim().max(80).default(''), role: z.enum(['support', 'manager', 'admin', 'super_admin']) }).safeParse(req.body);
+    const show = async (data) => res.page('pages/admin/users', { title: 'Users and roles', layout: 'admin', staff: await admin.listStaff(), permissions: PERMISSIONS, rolePermissions: ROLE_PERMISSIONS, ...data });
+    if (!parsed.success) return show({ problem: 'Enter an email address like name@example.com, and choose a role.' });
+    const old = await auth.findUser({ email: auth.cleanEmail(parsed.data.email) }), no = old && await auth.refuseChange(res.locals.viewer, old, parsed.data.role);
+    if (no) return show({ problem: no });
+    const { link, sent } = await auth.grantRole(req, parsed.data, res.locals.origin);
+    return sent ? res.redirect(303, '/admin/users?did=invited') : show({ link, problem: canSend() ? 'The invitation email could not be sent.' : '' });
+  });
+  adminRouter.post('/admin/customers/:id', change, async (req, res, next) => {
+    const target = await auth.findUser({ id: Number(req.params.id) || 0 }), { action } = req.body; if (!target) return next();
+    const role = action === 'role' ? req.body.role : action === 'close' ? 'customer' : target.role;
+    const no = !Object.hasOwn(ROLES, role || '') ? 'Choose a role.' : await auth.refuseChange(res.locals.viewer, target, role);
+    if (no) { const person = await admin.getCustomer(target.id); return res.status(422).page('pages/admin/customer', { title: person.name, layout: 'admin', person, problem: no }); }
+    const run = { signout: async () => { await auth.endSessions(target.id); await audit(req, 'Signed out everywhere', target.email); }, close: () => auth.setStatus(req, target, 'closed'), reopen: () => auth.setStatus(req, target, 'active'), role: () => auth.changeRole(req, target, role), 'two-step': () => auth.disableTwoFactor(req, res.locals.viewer, target) };
+    if (!Object.hasOwn(run, action || '')) return next();
+    await run[action](); return res.redirect(303, `/admin/customers/${target.id}?did=${action}`);
+  });
+}
+// Not connected yet: say so, and save nothing.
+adminRouter.post('/admin/*path', change, (req, res) => res.redirect(303, `${req.path}?saved=1`));

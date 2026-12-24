@@ -32,7 +32,7 @@ describe('pages', () => {
   it('returns a branded 404 and a health check', async () => {
     const res = await request(app).get('/no-such-page');
     expect(res.status).toBe(404); expect(res.text).toContain('not on our shelves');
-    expect((await request(app).get('/health')).body).toEqual({ status: 'ok' });
+    expect((await request(app).get('/health')).body).toEqual({ status: 'ok', database: 'not set up' });
   });
   it('survives malformed URLs', async () => {
     expect((await request(app).get('/%E0%A4%A')).status).toBeLessThan(500);
