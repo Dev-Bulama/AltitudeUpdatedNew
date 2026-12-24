@@ -2,7 +2,7 @@
 // here and nowhere else, and one row lock decides who fulfils an order, so a
 // webhook and a returning customer can arrive together, in any order, often.
 import crypto from 'node:crypto';
-import { db, json, sqlDate } from '../db/connection.js';
+import { db, locked, json, sqlDate } from '../db/connection.js';
 import { naira } from '../lib/fields.js';
 import { digest } from '../lib/secrets.js';
 import { settingOf } from '../lib/settings.js';
@@ -23,7 +23,7 @@ const bySystem = { id: null, email: 'system', role: '' };
 
 /** Saves an order from a priced cart. Nothing is taken from stock until it is paid. */
 export async function createOrder({ totals, details = {}, email, name, user = null, kind = 'order', parent_id = null }) {
-  return db.transaction(async (trx) => {
+  return locked(async (trx) => {
     const { delivery: d } = totals, row = {
       kind, parent_id, user_id: user?.id ?? null, email, name: name || '', status: 'pending', placed_at: sqlDate(),
       subtotal_kobo: totals.subtotal_kobo, tier_percent: totals.tier?.percent ?? null, tier_discount_kobo: totals.tier_discount_kobo || 0, coupon_code: totals.coupon?.is_valid ? totals.coupon.code : null, coupon_discount_kobo: totals.coupon?.discount_kobo || 0,
@@ -64,7 +64,7 @@ export async function settle(reference, { origin = '', req = null } = {}) {
     if (await db('payments').where({ id: payment.id }).whereNot({ status: 'mismatch' }).update({ status: 'mismatch', capture_id: r.capture_id })) { await flag(db, payment.order_id, `${payment.provider} reports a different amount or currency from the order. Check it before sending anything.`); await audit(req, 'Payment did not match', reference, { who: bySystem }); }
     return 'mismatch';
   }
-  const status = await db.transaction(async (trx) => {
+  const status = await locked(async (trx) => {
     const order = await trx('orders').where({ id: payment.order_id }).forUpdate().first(), now = await trx('payments').where({ id: payment.id }).forUpdate().first();
     if (now.status === 'paid') return 'paid'; // someone else just did it
     await trx('payments').where({ id: payment.id }).update({ status: 'paid', paid_at: sqlDate(), capture_id: r.capture_id });
@@ -75,7 +75,7 @@ export async function settle(reference, { origin = '', req = null } = {}) {
 }
 /** For an order with nothing to pay, such as a full discount. */
 export async function settleFree(id, origin) {
-  await db.transaction(async (trx) => { const order = await trx('orders').where({ id }).forUpdate().first(); if (order.status === 'pending' && Number(order.total_kobo) === 0) await fulfil(trx, order, origin); });
+  await locked(async (trx) => { const order = await trx('orders').where({ id }).forUpdate().first(); if (order.status === 'pending' && Number(order.total_kobo) === 0) await fulfil(trx, order, origin); });
   await refresh().catch(() => {}); sendSoon();
 }
 
@@ -109,7 +109,7 @@ async function fulfil(trx, order, origin) {
 /** Turns one code into one order that costs nothing and owns the digital copy. */
 export async function redeemCode(input, user) {
   const code = String(input).toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/(.{4})(?=.)/g, '$1-');
-  return db.transaction(async (trx) => {
+  return locked(async (trx) => {
     const row = await trx('codes').where({ code }).forUpdate().first(); if (!row) return { problem: 'We do not recognise that code. Check for mixed-up letters and numbers.' };
     if (row.used_at) return { problem: 'That code has already been used. Each one opens a single copy.' };
     const source = await trx('orders').where({ id: row.order_id }).first(); if (isClosed(source)) return { problem: 'That code is no longer open. Ask the person who sent it.' };
@@ -125,7 +125,7 @@ export const isClosed = (o) => o.status === 'pending' || o.status === 'cancelled
 
 /** Writes a list of people against unused codes and emails each one. */
 export async function sendCodes(order, book_id, type, people, origin, req) {
-  const r = await db.transaction(async (trx) => {
+  const r = await locked(async (trx) => {
     const free = await trx('codes').where({ order_id: order.id, book_id, type }).whereNull('used_at').whereNull('sent_to').orderBy('id').limit(people.length).forUpdate(); if (free.length < people.length) return { problem: `That list has ${people.length} people, and ${free.length} ${free.length === 1 ? 'code is' : 'codes are'} left to send.` };
     const item = await trx('order_items').where({ order_id: order.id, book_id, type }).first();
     for (const [n, p] of people.entries()) { await trx('codes').where({ id: free[n].id }).update({ sent_to: p.email, sent_at: sqlDate() }); await queueEmail('code', { key: `code:${free[n].code}`, to: p.email, order_id: order.id, data: { origin, code: free[n].code, title: item.title, label: item.label, name: p.name, from: order.name } }, trx); }
@@ -147,7 +147,7 @@ const putBack = async (trx, order, req) => {
 };
 export async function changeDelivery(req, number, { status, courier = '', tracking_number = '', tell, restock, origin }) {
   if (!Object.hasOwn(STATUS, status || '')) return { problem: 'Choose a status.' };
-  const r = await db.transaction(async (trx) => {
+  const r = await locked(async (trx) => {
     const o = await trx('orders').where({ number }).forUpdate().first(); if (o.status === 'pending' && status !== 'cancelled') return { problem: 'This order has not been paid.' };
     if (!o.delivery && status !== 'cancelled') return { problem: 'There is nothing to deliver in this order.' };
     const after = { status, courier: courier || null, tracking_number: tracking_number || null }, before = { status: o.status, courier: o.courier, tracking_number: o.tracking_number };
@@ -167,7 +167,7 @@ export async function clearProblem(req, order) { await db('orders').where({ id: 
  *  clicks, or a lost answer, can never refund more than was paid. */
 export async function refundOrder(req, number, { amount, reason, origin }) {
   const kobo = naira.safeParse(amount); if (!kobo.success || !kobo.data) return { problem: kobo.success ? 'Enter an amount above zero.' : kobo.error.issues[0].message }; if (!reason) return { problem: 'Write a reason. It stays in the record.' };
-  const begun = await db.transaction(async (trx) => {
+  const begun = await locked(async (trx) => {
     const o = await trx('orders').where({ number }).forUpdate().first(), payment = await trx('payments').where({ order_id: o.id, status: 'paid' }).orderBy('id').first(), left = Number(o.total_kobo) - Number(o.refunded_kobo);
     if (!payment) return { problem: 'No payment was made through the shop for this order.' }; if (kobo.data > left) return { problem: `Only ₦${(left / 100).toLocaleString('en-NG')} is left to refund.` };
     const [{ sent }] = await trx('refunds').where({ payment_id: payment.id }).whereNot({ status: 'failed' }).sum('amount_minor as sent'), paid = Number(payment.amount_minor), full = kobo.data === left;
@@ -184,7 +184,8 @@ export async function refundOrder(req, number, { amount, reason, origin }) {
     if (!err.sure) { await flag(db, o.id, 'A refund was sent but no answer came back. Check with the payment company before trying again.'); return { problem: 'No answer came back, so we cannot tell if the money moved. Check with the payment company before trying again.' }; }
     await undoRefund(id); return { problem: `The payment company refused the refund. ${err.message}` };
   }
-  await db.transaction(async (trx) => {
+  await locked(async (trx) => {
+    await trx('orders').where({ id: o.id }).forUpdate().first('id'); // first, as every other change does
     await event(trx, o.id, 'refund', `Refunded ₦${(kobo.data / 100).toLocaleString('en-NG')}. ${reason}`, req.res.locals.viewer.id); await audit(req, 'Refunded an order', o.number, { after: { amount: kobo.data / 100, full, reason }, trx });
     if (full) await stopForOrder(o.id, trx);
     if (full && o.status === 'complete') await trx('orders').where({ id: o.id }).update({ status: 'cancelled' });
@@ -193,7 +194,8 @@ export async function refundOrder(req, number, { amount, reason, origin }) {
   sendSoon(); return {};
 }
 /** Takes a refund that did not happen off the total, once. */
-const undoRefund = async (id) => db.transaction(async (trx) => {
+const undoRefund = async (id) => locked(async (trx) => {
+  const { order_id } = await trx('refunds').where({ id }).first('order_id'); await trx('orders').where({ id: order_id }).forUpdate().first('id');
   const r = await trx('refunds').where({ id }).forUpdate().first(); if (r.status === 'failed') return;
   await trx('refunds').where({ id }).update({ status: 'failed' }); await trx('orders').where({ id: r.order_id }).update({ refunded_kobo: trx.raw('refunded_kobo - ?', [r.amount_kobo]) });
 });

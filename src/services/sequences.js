@@ -2,7 +2,7 @@
 // planned email is a row in email_queue. Consent is checked when an email is
 // planned and again at the moment it is sent.
 import { z } from 'zod';
-import { db, iso, sqlDate } from '../db/connection.js';
+import { db, iso, locked, sqlDate } from '../db/connection.js';
 import { EMAIL_TEXTS } from '../data/emails.js';
 import { checkTemplate, tagsFor } from '../lib/email-template.js';
 import { flag, line } from '../lib/fields.js';
@@ -140,7 +140,7 @@ export async function removeStep(req, id) { const s = await db('email_steps').wh
 export async function sendLetter(req, id, origin) {
   const s = await db('email_steps').where({ id }).whereNull('sequence_id').first(); if (!s) return null; const problem = !s.subject || !s.body ? 'Write and save the letter first.' : broken(s); if (problem) return { problem };
   if (!(await countList(s.topic))) return { problem: 'Nobody is on this list yet.' };
-  return db.transaction(async (trx) => {
+  return locked(async (trx) => {
     if (!(await trx('email_steps').where({ id }).whereNull('sent_at').update({ sent_at: sqlDate() }))) return { problem: 'This letter has already been sent.' };
     const now = sqlDate(), [r] = await trx.raw("INSERT IGNORE INTO email_queue (dedupe_key, kind, step_id, to_address, data, send_at, created_at) SELECT CONCAT('letter:', ?, ':', SHA2(c.email, 256)), 'step', ?, c.email, ?, ?, ? FROM consents c WHERE c.id IN (SELECT m.id FROM (SELECT MAX(id) AS id FROM consents WHERE topic = ? GROUP BY email) m) AND c.is_granted = 1", [id, id, JSON.stringify({ origin }), now, now, s.topic]);
     await audit(req, 'Sent a letter', s.name, { after: { people: r.affectedRows }, trx }); return { people: r.affectedRows };

@@ -17,3 +17,11 @@ export const json = (v, fallback = null) => { if (typeof v !== 'string') return 
 /** "2026-12-24 08:55:00" from the database, in UTC, as an ISO string. */
 export const iso = (v) => (typeof v === 'string' && /^\d{4}-\d\d-\d\d /.test(v) ? `${v.slice(0, 19).replace(' ', 'T')}.000Z` : v);
 export const sqlDate = (v = new Date()) => new Date(v).toISOString().slice(0, 19).replace('T', ' ');
+
+/** A transaction that starts over when the database breaks a tie between two
+ *  that wait for each other. Only for work that stays inside the database. */
+export async function locked(work, tries = 4) {
+  for (let n = 1; ; n += 1) {
+    try { return await db.transaction(work); } catch (e) { if (n >= tries || !['ER_LOCK_DEADLOCK', 'ER_LOCK_WAIT_TIMEOUT'].includes(e.code)) throw e; await new Promise((r) => { setTimeout(r, 20 * n + Math.random() * 40); }); }
+  }
+}
