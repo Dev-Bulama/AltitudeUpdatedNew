@@ -2,6 +2,7 @@ import express, { Router } from 'express';
 import { z } from 'zod';
 import { readCookie, writeCookie } from '../lib/cookies.js';
 import { checkTemplate, MERGE_TAGS, renderEmail } from '../lib/email-template.js';
+import { settingOf } from '../lib/settings.js';
 import { form, sameOrigin } from '../lib/forms.js';
 import { ADMIN_MENU, can, PERMISSIONS, permissionFor, permissionToPost, ROLE_PERMISSIONS, ROLES } from '../lib/permissions.js';
 import * as admin from '../services/admin.js';
@@ -9,6 +10,7 @@ import { getBooksByIds } from '../services/catalogue.js';
 import { db } from '../db/connection.js';
 import { audit } from '../services/audit.js';
 import * as auth from '../services/auth.js';
+import * as sell from '../services/commerce.js';
 import { canSend } from '../services/mail.js';
 import { contentRoutes } from './admin-content.js';
 import { adminPayments } from './admin-payments.js';
@@ -16,7 +18,7 @@ import { adminPayments } from './admin-payments.js';
 const { isStaff } = auth;
 
 export const adminRouter = Router();
-const DONE = { signout: 'Signed out everywhere.', close: 'Account closed.', reopen: 'Account reopened.', role: 'Role changed. They need to sign in again.', 'two-step': 'Two-step sign-in is off for this person.', invited: 'Invitation sent.', saved: 'Saved. The site shows it now.', added: 'Added. Fill in the rest here.', deleted: 'Deleted.', imported: 'Import finished. New books are drafts.', draft: 'Draft saved. Visitors still see the published page.', published: 'Published. The site shows it now.', scheduled: 'Scheduled. It goes live by itself.', hidden: 'Hidden from visitors.', restored: 'The older version is back as a draft. Publish it to make it live.' };
+const DONE = { done: 'Saved.', resent: 'New links are on their way to the customer.', refunded: 'Refund sent. The customer gets an email.', quoted: 'The price and payment link are on their way.', signout: 'Signed out everywhere.', close: 'Account closed.', reopen: 'Account reopened.', role: 'Role changed. They need to sign in again.', 'two-step': 'Two-step sign-in is off for this person.', invited: 'Invitation sent.', saved: 'Saved. The site shows it now.', added: 'Added. Fill in the rest here.', deleted: 'Deleted.', imported: 'Import finished. New books are drafts.', draft: 'Draft saved. Visitors still see the published page.', published: 'Published. The site shows it now.', scheduled: 'Scheduled. It goes live by itself.', hidden: 'Hidden from visitors.', restored: 'The older version is back as a draft. Publish it to make it live.' };
 const str = (v, max = 100) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
 // The role comes from the signed-in person. With no database there are no
@@ -45,11 +47,12 @@ adminRouter.post('/admin/role', form, (req, res) => { if (Object.hasOwn(ROLE_PER
 adminRouter.use(adminPayments);
 
 get('', 'dashboard', 'Dashboard', async () => admin.getDashboard());
-get('/orders', 'orders', 'Orders', async (req) => { const filters = { q: str(req.query.q), status: str(req.query.status, 20) }; return { filters, orders: await admin.listAdminOrders(filters) }; });
-get('/orders/:number', 'order', (d) => `Order ${d.order.number}`, async (req) => { const order = await admin.getAdminOrder(req.params.number); return order && { order }; });
+get('/orders', 'orders', 'Orders', async (req) => { const filters = { q: str(req.query.q), status: str(req.query.status, 20) }, orders = await admin.listAdminOrders({ ...filters, before: Number(req.query.before) || null }); return { filters, orders, more: db && orders.length === admin.ORDERS_PER_PAGE ? new URLSearchParams({ ...filters, before: orders.at(-1).id }) : '' }; });
+get('/orders/:number', 'order', (d) => `Order ${d.order.number}`, async (req) => { const order = await admin.getAdminOrder(req.params.number); return order && { order, problem: '', posted: {} }; });
+get('/quotes/:id', 'quote', (d) => `Quote for ${d.quote.organisation}`, async (req) => { const quote = await admin.getQuote(Number(req.params.id) || 0); return quote && { quote, problem: '', posted: {} }; });
 adminRouter.get('/admin/orders/:number/:kind', async (req, res, next) => {
   const order = await admin.getAdminOrder(req.params.number), kind = { 'packing-slip': 'Packing slip', invoice: 'Invoice' }[req.params.kind];
-  return order && kind && (order.delivery || req.params.kind === 'invoice') ? res.page('pages/admin/print', { title: `${kind} ${order.number}`, layout: 'print', kind, order }) : next();
+  return order && kind && (order.delivery || req.params.kind === 'invoice') ? res.page('pages/admin/print', { title: `${kind} ${order.number}`, layout: 'print', kind, order, taxId: settingOf(await admin.getGroups(), 'tax_id') }) : next();
 });
 get('/customers', 'customers', 'Customers', async (req) => { const q = str(req.query.q), customers = await admin.listCustomers(q, Number(req.query.before) || null); return { q, customers, more: db && customers.length === admin.PER_PAGE ? new URLSearchParams({ q, before: customers.at(-1).id }) : '' }; });
 get('/customers/:id', 'customer', (d) => d.person.name, async (req) => { const person = await admin.getCustomer(Number(req.params.id)); return person && { person }; });
@@ -89,6 +92,24 @@ const change = [body, (req, res, next) => {
 }];
 contentRoutes(adminRouter, get, change);
 if (db) {
+  adminRouter.post('/admin/orders/:number', change, async (req, res, next) => {
+    const order = await admin.getAdminOrder(req.params.number), b = req.body, origin = res.locals.origin; if (!order) return next();
+    const run = {
+      delivery: () => sell.changeDelivery(req, order.number, { status: str(b.status, 20), courier: str(b.courier, 80), tracking_number: str(b.tracking_number, 80), tell: b.tell === '1', restock: b.restock === '1', origin }),
+      resend: async () => (order.has_digital && order.email && !order.is_closed ? sell.emailLinks(order, origin, req) : { problem: 'There is nothing digital to send in this order.' }),
+      note: async () => (str(b.note, 1000) ? sell.addStaffNote(req, order, str(b.note, 1000)) : { problem: 'Write the note first.' }),
+      refund: () => sell.refundOrder(req, order.number, { amount: b.amount, reason: str(b.reason, 300), origin }),
+      sorted: () => sell.clearProblem(req, order),
+    };
+    if (!Object.hasOwn(run, b.action || '')) return next();
+    const r = await run[b.action](); if (r?.problem) return res.status(422).page('pages/admin/order', { title: `Order ${order.number}`, layout: 'admin', order: await admin.getAdminOrder(order.number), problem: r.problem, posted: b });
+    return res.redirect(303, `/admin/orders/${order.number}?did=${{ resend: 'resent', refund: 'refunded' }[b.action] || 'done'}`);
+  });
+  adminRouter.post('/admin/quotes/:id', change, async (req, res, next) => {
+    const id = Number(req.params.id) || 0, r = await sell.answerQuote(req, id, { total: req.body.total, delivery: str(req.body.delivery), note: str(req.body.note, 400), action: req.body.action, origin: res.locals.origin }); if (!r) return next();
+    if (r.problem) { const quote = await admin.getQuote(id); return res.status(422).page('pages/admin/quote', { title: quote.organisation, layout: 'admin', quote, problem: r.problem, posted: req.body }); }
+    return res.redirect(303, `/admin/quotes/${id}?did=${r.number ? 'quoted' : 'done'}`);
+  });
   adminRouter.post('/admin/users', change, async (req, res) => {
     const parsed = z.object({ email: z.email().max(254), name: z.string().trim().max(80).default(''), role: z.enum(['support', 'manager', 'admin', 'super_admin']) }).safeParse(req.body);
     const show = async (data) => res.page('pages/admin/users', { title: 'Users and roles', layout: 'admin', staff: await admin.listStaff(), permissions: PERMISSIONS, rolePermissions: ROLE_PERMISSIONS, ...data });

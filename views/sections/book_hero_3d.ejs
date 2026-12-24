@@ -26,7 +26,7 @@ const payload = books.map((b) => ({ id: b.id, title: b.title, author: b.authors[
             <div class="formats"><% for (const f of b.formats) { %>
               <label class="format"><input type="radio" name="format" value="<%= f.type %>"<% if (f === dflt) { %> checked<% } %><% if (!f.is_available) { %> disabled<% } %>>
                 <span class="font-semibold"><%= f.label %></span>
-                <span class="text-[0.95rem] text-muted"><% if (!f.is_available) { %>Out of stock<% } else { %><%= money(f.current_price_kobo) %><% if (f.saving_kobo > 0) { %>, <span class="text-accent">save <%= money(f.saving_kobo) %></span><% } %><% } %></span></label><% } %>
+                <span class="text-[0.95rem] text-muted"><% if (!f.is_available) { %><%= f.why_not %><% } else { %><%= money(f.current_price_kobo) %><% if (f.saving_kobo > 0) { %>, <span class="text-accent">save <%= money(f.saving_kobo) %></span><% } %><% } %></span></label><% } %>
             </div></fieldset>
           <div class="mt-5 flex flex-wrap gap-3">
             <button class="btn max-sm:w-full">Get this book <%- include('../partials/icon', { name: 'arrow', cls: 'go', size: 20 }) %></button>

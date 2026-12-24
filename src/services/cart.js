@@ -1,5 +1,5 @@
 // The cart itself holds only ids and quantities. Every price is worked out
-// here, on the server, each time. Phase 4 moves storage to `carts`.
+// here, on the server, each time. The cart itself stays in the browser's cookie.
 import { z } from 'zod';
 import { store } from '../lib/store.js';
 import { FORMAT_LABELS, getBooksByIds } from './catalogue.js';
@@ -9,7 +9,7 @@ export const MAX_LINES = 12, MAX_QTY = 500;
 const Cart = z.object({
   i: z.array(z.tuple([z.number().int(), z.enum(Object.keys(FORMAT_LABELS)), z.number().int().min(1).max(MAX_QTY)])).max(MAX_LINES),
   c: z.string().max(30).default(''),
-  g: z.object({ to: z.string().max(60), msg: z.string().max(200) }).nullable().default(null),
+  g: z.object({ to: z.string().max(60), msg: z.string().max(200), email: z.string().max(254).default(''), on: z.string().max(10).default('') }).nullable().default(null),
 });
 export const emptyCart = () => ({ i: [], c: '', g: null });
 export const parseCart = (value) => Cart.safeParse(value).data || emptyCart();
@@ -48,7 +48,7 @@ export async function priceCart(cart, { country = 'NG', state = '', method = '',
     const book = books.find((b) => b.id === id), format = book?.formats.find((f) => f.type === type);
     if (!format) return null;
     const print = book.formats.find((f) => f.type === 'physical'), stock = needsPost(type) ? print.stock : Infinity;
-    const problem = !format.is_available ? 'This format has sold out. Remove it to carry on.' : needsPost(type) && wanted[id] > stock ? `Only ${stock} printed ${stock === 1 ? 'copy is' : 'copies are'} left. Lower the quantity to carry on.` : '';
+    const problem = !format.is_available ? (format.why_not === 'Coming soon' ? 'This format is not on sale yet. Remove it to carry on.' : 'This format has sold out. Remove it to carry on.') : needsPost(type) && wanted[id] > stock ? `Only ${stock} printed ${stock === 1 ? 'copy is' : 'copies are'} left. Lower the quantity to carry on.` : '';
     return { key: `${id}-${type}`, book, format, qty, problem, needs_post: needsPost(type), has_ebook: type === 'ebook' || type === 'complete', has_audio: type === 'audiobook' || type === 'complete', max_qty: Math.min(MAX_QTY, stock), total_kobo: format.current_price_kobo * qty, weight_g: needsPost(type) ? (print.weight_g || defaultWeight()) * qty : 0 };
   }).filter(Boolean);
   const sum = (k) => lines.reduce((n, l) => n + l[k], 0);
@@ -65,7 +65,7 @@ export async function priceCart(cart, { country = 'NG', state = '', method = '',
     return complete?.saving_kobo > 0 && ['physical', 'ebook', 'audiobook'].every((t) => cart.i.some(([id, type]) => id === book.id && type === t)) ? { book, saving_kobo: complete.saving_kobo } : null;
   }).find(Boolean) || null;
   return {
-    lines, count, subtotal_kobo, tier, tier_discount_kobo, coupon, discount_kobo, goods_kobo, has_physical, has_digital, options, delivery, upgrade, gift: has_physical ? cart.g : null,
+    lines, count, subtotal_kobo, tier, tier_discount_kobo, coupon, discount_kobo, goods_kobo, has_physical, has_digital, options, delivery, upgrade, gift: cart.g && (has_physical || cart.g.email) ? { ...cart.g, email: has_digital ? cart.g.email : '' } : null,
     has_problem: lines.some((l) => l.problem), free_from_kobo: freeDeliveryFrom(), total_kobo: goods_kobo + (delivery?.price_kobo || 0),
   };
 }

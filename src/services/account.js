@@ -4,25 +4,29 @@ import { demoOrders } from '../data/demo/commerce.js';
 import { db, iso } from '../db/connection.js';
 import * as auth from './auth.js';
 import { getBooksByIds } from './catalogue.js';
-import { findOrder } from './orders.js';
+import { digitalFor, findOrder, presentMany } from './orders.js';
 
 export const getViewer = async (cookie) => (cookie?.demo === 1 ? demo.demoUser : null);
 const withBooks = async (rows) => { const books = await getBooksByIds([...new Set(rows.map((r) => r.book_id))]); return rows.map((r) => ({ ...r, book: books.find((b) => b.id === r.book_id) })).filter((r) => r.book); };
 
-// Real orders arrive with Phase 4. Until then a real account has none.
-export const listOrders = async (user) => (db ? [] : (await Promise.all(demoOrders.filter((o) => o.email === user.email).map((o) => findOrder(o.number, o.email)))).sort((a, b) => b.placed_at.localeCompare(a.placed_at)));
+/** Orders made while signed in, and those made as a guest with the same address
+ *  once that address is confirmed to be theirs. */
+const ordersOf = async (user) => presentMany(await db('orders').where((q) => { q.where({ user_id: user.id }); if (user.is_verified) q.orWhere({ email: user.email }); }).whereNot({ status: 'pending' }).orderBy('id', 'desc').limit(500));
+export const listOrders = async (user) => (db ? ordersOf(user) : (await Promise.all(demoOrders.filter((o) => o.email === user.email).map((o) => findOrder(o.number, o.email)))).sort((a, b) => b.placed_at.localeCompare(a.placed_at)));
 export const getOrder = async (user, number) => (await listOrders(user)).find((o) => o.number === number) || null;
 
 /** One row per title owned digitally, with where the reader got to. */
 export async function getLibrary(user) {
   const owned = new Map();
-  for (const order of await listOrders(user)) for (const { book, format } of order.items) {
+  for (const order of await listOrders(user)) for (const { book, format, ...line } of order.items) {
+    if (db && !line.has_ebook && !line.has_audio && (!line.needs_post || order.is_closed)) continue;
     const row = owned.get(book.id) || { book, has_ebook: false, has_audio: false, has_print: false, bought_at: order.placed_at };
-    if (['ebook', 'complete'].includes(format.type)) row.has_ebook = true;
-    if (['audiobook', 'complete'].includes(format.type)) row.has_audio = true;
-    if (['physical', 'complete'].includes(format.type)) row.has_print = true;
+    if (db ? line.has_ebook : ['ebook', 'complete'].includes(format.type)) row.has_ebook = true;
+    if (db ? line.has_audio : ['audiobook', 'complete'].includes(format.type)) row.has_audio = true;
+    if (db ? line.needs_post : ['physical', 'complete'].includes(format.type)) row.has_print = true;
     owned.set(book.id, row);
   }
+  for (const r of owned.values()) r.digital = await digitalFor(r.book, r);
   return [...owned.values()].map((r) => ({ ...r, progress: (db ? [] : demo.demoProgress).find((p) => p.book_id === r.book.id) || null }));
 }
 export const ownsBook = async (user, book_id, kind = null) => Boolean(user && (await getLibrary(user)).some((r) => r.book.id === book_id && (!kind || r[kind === 'audio' ? 'has_audio' : 'has_ebook'])));

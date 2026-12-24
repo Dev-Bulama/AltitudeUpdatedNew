@@ -8,6 +8,7 @@ import { sameOrigin } from '../lib/forms.js';
 import { cart } from './cart.js';
 import { checkout } from './checkout.js';
 import { orders } from './orders.js';
+import { filesRouter } from './files.js';
 import { accountRouter } from './account.js';
 import { pagesRouter } from './pages.js';
 import { adminRouter } from './admin.js';
@@ -46,6 +47,7 @@ site.use(journal);
 site.use(cart);
 site.use(checkout);
 site.use(orders);
+site.use(filesRouter);
 site.use(adminRouter);
 site.use(accountRouter);
 site.use(pagesRouter); // last: answers any address made in the page builder

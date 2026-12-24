@@ -205,14 +205,18 @@ export async function saveFiles(req, book_id, form) {
 }
 
 // ---- Spreadsheet import: one row per format.
-export function parseCsv(text) {
+/** Rows of cells, with quotes and either kind of line ending understood. */
+export function csvRows(text) {
   const rows = [[]]; let cell = '', quoted = false; const src = text.replace(/^\uFEFF/, '');
   for (let i = 0; i < src.length; i += 1) {
     const c = src[i];
     if (quoted) { if (c === '"' && src[i + 1] === '"') { cell += '"'; i += 1; } else if (c === '"') quoted = false; else cell += c; }
     else if (c === '"') quoted = true; else if (c === ',') { rows.at(-1).push(cell); cell = ''; } else if (c === '\n') { rows.at(-1).push(cell.replace(/\r$/, '')); cell = ''; rows.push([]); } else cell += c;
   }
-  rows.at(-1).push(cell.replace(/\r$/, '')); const [head, ...body] = rows.filter((r) => r.some((c) => c.trim())), keys = (head || []).map((h) => h.trim().toLowerCase().replace(/\s+/g, '_'));
+  rows.at(-1).push(cell.replace(/\r$/, '')); return rows.filter((r) => r.some((c) => c.trim()));
+}
+export function parseCsv(text) {
+  const [head, ...body] = csvRows(text), keys = (head || []).map((h) => h.trim().toLowerCase().replace(/\s+/g, '_'));
   return { keys, rows: body.map((r) => Object.fromEntries(keys.map((k, i) => [k, (r[i] ?? '').trim()]))) };
 }
 export const CSV_COLUMNS = ['title', 'author', 'subject', 'hook', 'format', 'price', 'sale_price', 'stock', 'weight_g', 'isbn'];

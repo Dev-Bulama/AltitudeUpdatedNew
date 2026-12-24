@@ -22,7 +22,7 @@ cart.post('/cart/add', form, async (req, res) => {
   const book = (await listTitles()).find((b) => b.slug === req.body.book), format = book?.formats.find((f) => f.type === type);
   const fail = (status, message) => (req.get('x-fragment') ? res.status(status).fragment('partials/cart-added', { problem: message, book: null }) : res.status(status).page('pages/message', { title: 'That did not go in', message, noindex: true }));
   if (!format) return fail(404, 'We could not find that book. Go back and try again.');
-  if (!format.is_available) return fail(409, `The ${format.label.toLowerCase()} of ${book.title} has just sold out. Other formats may still be available.`);
+  if (!format.is_available) return fail(409, `The ${format.label.toLowerCase()} of ${book.title} ${format.why_not === 'Coming soon' ? 'is not on sale yet' : 'has just sold out'}. Other formats may be available.`);
   const next = setItem(readCart(req), book.id, type, (n) => n + qty);
   if (!next) return fail(409, 'Your cart is full. Check out, or remove something first.');
   saveCart(res, next);
@@ -49,6 +49,8 @@ cart.post('/cart/upgrade', form, async (req, res) => {
 });
 cart.post('/cart/coupon', form, (req, res) => { saveCart(res, { ...readCart(req), c: text(30).parse(req.body.code).toUpperCase() }); res.redirect(303, '/cart'); });
 cart.post('/cart/gift', form, (req, res) => {
-  saveCart(res, { ...readCart(req), g: req.body.is_gift ? { to: text(60).parse(req.body.to), msg: text(200).parse(req.body.msg) } : null });
+  const email = z.email().max(254).safeParse(text(254).parse(req.body.email).toLowerCase()).data || '', day = String(req.body.on || ''), today = new Date(Date.now() + 3600_000).toISOString().slice(0, 10);
+  const on = z.iso.date().safeParse(day).success && day > today && day < `${Number(today.slice(0, 4)) + 1}${today.slice(4)}` ? day : '';
+  saveCart(res, { ...readCart(req), g: req.body.is_gift ? { to: text(60).parse(req.body.to), msg: text(200).parse(req.body.msg), email, on } : null });
   res.redirect(303, '/cart');
 });

@@ -13,7 +13,7 @@ const Preview = z.object({ paystack: z.object({ is_enabled: z.boolean() }), payp
  * design preview: with a database, a browser can never change what is offered.
  */
 export const listPaymentMethods = async (preview = null) => { const choices = db ? null : Preview.safeParse(preview).data; return store.paymentMethods.map((m) => ({ ...m, ...choices?.[m.id] })); };
-export const getPaymentMethods = async (preview) => (await listPaymentMethods(preview)).filter((m) => m.is_enabled);
+export const getPaymentMethods = async (preview) => (await listPaymentMethods(preview)).filter((m) => m.is_enabled && (!db || keyStatus(m.id).ready)); // never offer one that cannot work
 
 /** What a method charges, in the smallest unit of its currency. Rounds up. */
 export function chargeFor(method, total_kobo) {

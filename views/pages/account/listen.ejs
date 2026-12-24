@@ -1,0 +1,2 @@
+<%- include('../../partials/account-nav', { heading: row.book.title }) %>
+<div class="wrap section max-w-[52rem]!"><a class="link" href="/account/library"><%- include('../../partials/icon', { name: 'back', size: 19 }) %>My Library</a><%- include('../../partials/downloads', { d: row.digital, hasEbook: row.has_ebook, hasAudio: row.has_audio, player: true, auto: '' }) %></div>

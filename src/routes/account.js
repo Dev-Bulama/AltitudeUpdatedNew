@@ -12,6 +12,7 @@ import * as auth from '../services/auth.js';
 import { getBook, getBooksByIds } from '../services/catalogue.js';
 import { COUNTRIES } from '../services/delivery.js';
 import { allow } from '../services/limits.js';
+import { listCodes } from '../services/orders.js';
 import { canSend } from '../services/mail.js';
 
 export const accountRouter = Router();
@@ -116,9 +117,10 @@ const TABS = {
 };
 const showTab = async (req, res, path, data = {}) => { const [view, title, load] = TABS[path]; return res.page(`pages/account/${view}`, { title, noindex: true, saved: req.query.saved === '1', values: {}, errors: {}, ...(await load(res.locals.viewer)), ...data }); };
 for (const path of Object.keys(TABS)) accountRouter.get(`/account${path}`, (req, res) => showTab(req, res, path));
+accountRouter.get('/account/library/:id', async (req, res, next) => { const row = db && (await account.getLibrary(res.locals.viewer)).find((r) => String(r.book.id) === req.params.id && (r.has_audio || r.has_ebook)); return row ? res.page('pages/account/listen', { title: row.book.title, noindex: true, row }) : next(); });
 accountRouter.get('/account/orders/:number', async (req, res, next) => {
   const order = await account.getOrder(res.locals.viewer, req.params.number);
-  return order ? res.page('pages/account/order', { title: `Order ${order.number}`, noindex: true, order, countries: COUNTRIES }) : next();
+  return order ? res.page('pages/account/order', { title: `Order ${order.number}`, noindex: true, order, hasCodes: Boolean(db && !order.is_redeemed && (await listCodes(order)).length), countries: COUNTRIES }) : next();
 });
 
 accountRouter.get('/account/confirm-email', async (req, res) => {

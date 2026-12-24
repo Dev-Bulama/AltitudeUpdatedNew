@@ -1,7 +1,8 @@
 // Pictures and files staff add. Pictures arrive already resized by the
 // browser, so the server never has to decode one.
 import crypto from 'node:crypto';
-import { createWriteStream } from 'node:fs';
+import { createReadStream, createWriteStream } from 'node:fs';
+import zlib from 'node:zlib';
 import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { db, sqlDate } from '../db/connection.js';
@@ -63,6 +64,7 @@ export async function addPiece(upload, offset, stream) {
   await pipeline(stream, meter, createWriteStream(await storage.place('parts', upload.id), { flags: 'a' }));
   return { received: await storage.sizeOf('parts', upload.id) };
 }
+const checksum = async (area, name) => { let crc = 0; for await (const chunk of createReadStream(storage.locate(area, name))) crc = zlib.crc32(chunk, crc); return crc; };
 export async function finishUpload(req, upload, { title = '', seconds = null }) {
   if (await storage.sizeOf('parts', upload.id) !== Number(upload.size_bytes)) return { problem: 'Part of that file is missing. Choose it again to carry on.' };
   const type = sniff(await storage.firstBytes('parts', upload.id)), wanted = PURPOSES[upload.purpose];
@@ -71,6 +73,7 @@ export async function finishUpload(req, upload, { title = '', seconds = null }) 
   // Taking the row first means two finishes at once cannot both add the file.
   if (!(await db('uploads').where({ id: upload.id }).del())) return { problem: 'That file was already added.' };
   const key = newKey(), size_bytes = upload.size_bytes, shared = ['video', 'sample'].includes(upload.purpose), file = `${key}.${type.ext}`;
+  const crc32 = shared ? null : await checksum('parts', upload.id);
   await storage.move(['parts', upload.id], [shared ? 'public' : 'private', file]);
   if (shared) await db('media').insert({ media_key: key, kind: type.group, name: upload.name, ext: type.ext, mime: type.mime, size_bytes });
   if (upload.purpose === 'sample') {
@@ -79,7 +82,7 @@ export async function finishUpload(req, upload, { title = '', seconds = null }) 
     const kind = type.group === 'audio' ? 'audio' : type.ext;
     const replaced = kind === 'audio' ? [] : await db('book_files').where({ book_id: upload.book_id, kind });
     const [{ last }] = await db('book_files').where({ book_id: upload.book_id, kind }).max('position as last');
-    await db('book_files').insert({ book_id: upload.book_id, kind, title: (title || upload.name.replace(/\.\w+$/, '')).slice(0, 200), position: (last ?? 0) + 1, file_key: file, mime: type.mime, size_bytes, seconds });
+    await db('book_files').insert({ book_id: upload.book_id, kind, title: (title || upload.name.replace(/\.\w+$/, '')).slice(0, 200), position: (last ?? 0) + 1, file_key: file, mime: type.mime, size_bytes, seconds, crc32 });
     for (const old of replaced) { await db('book_files').where({ id: old.id }).del(); await storage.remove('private', old.file_key); } // a new edition takes the old one's place
   }
   await audit(req, 'Uploaded a file', upload.name, { after: { size_bytes: Number(size_bytes), for_book: upload.book_id } }); await refresh(); return { ok: true, url: shared ? `/media/${file}` : null };

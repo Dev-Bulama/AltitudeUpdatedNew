@@ -1,5 +1,6 @@
 // Data access for books. Rows come from the store: the database, or the demo
 // shelf when no database is set up.
+import { db } from '../db/connection.js';
 import { store } from '../lib/store.js';
 import { NO_IMAGE } from './media.js';
 
@@ -13,17 +14,23 @@ function fromFiles(f) {
   if (f.type === 'ebook') return files.length ? { files: files.map((x) => x.kind.toUpperCase()).sort().reverse(), file_size_kb: Math.round(Math.max(...files.map((x) => x.size_bytes)) / 1024) } : { files: f.files || [] };
   return f.type === 'audiobook' && files.length ? { chapter_count: files.length, duration_minutes: files.every((x) => x.seconds) ? Math.max(1, Math.round(sum('seconds') / 60)) : f.duration_minutes || null } : {};
 }
+/** In print while there is stock. A digital format opens once its files are
+ *  uploaded, so nobody can pay for something we cannot send. */
+function sellable(f) {
+  const ready = f.type === 'physical' ? f.stock > 0 : !db || f.type === 'complete' || store.bookFiles.some((x) => x.book_id === f.book_id && (x.kind === 'audio') === (f.type === 'audiobook'));
+  return { is_available: ready, why_not: ready ? '' : f.type === 'physical' ? 'Out of stock' : 'Coming soon' };
+}
 export function hydrate(book, { hidden = false } = {}) {
   const list = store.bookFormats.filter((f) => f.book_id === book.id && (f.is_active || hidden)).map((f) => ({
     ...f, ...fromFiles(f), label: f.type === 'physical' ? f.binding || 'Print' : FORMAT_LABELS[f.type], current_price_kobo: priceOf(f),
-    is_available: f.type !== 'physical' || f.stock > 0,
+    ...sellable(f),
   }));
   const parts = list.filter((f) => f.type !== 'complete');
   const complete = list.find((f) => f.type === 'complete');
   if (complete) {
     complete.parts_total_kobo = parts.reduce((n, f) => n + f.current_price_kobo, 0);
     complete.saving_kobo = complete.parts_total_kobo - complete.current_price_kobo;
-    complete.is_available = parts.every((f) => f.is_available);
+    const missing = parts.find((f) => f.why_not === 'Coming soon') || parts.find((f) => !f.is_available); complete.is_available = !missing; complete.why_not = missing?.why_not || '';
   }
   const bookReviews = store.reviews.filter((r) => r.book_id === book.id && r.status === 'approved');
   // The books we came with have a full set of drawn art. An uploaded cover has

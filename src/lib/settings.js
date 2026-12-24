@@ -8,7 +8,7 @@ export const CORE_SETTINGS = [
     { name: 'store_name', label: 'Shop name', max: 60, schema: line(60, 'Enter the shop name.') }, { name: 'tagline', label: 'Tagline', max: 140, schema: line(140) },
     { name: 'support_email', label: 'Email shown to customers', type: 'email', max: 254, optional: true, schema: email }, { name: 'support_phone', label: 'Phone shown to customers', type: 'tel', max: 40, optional: true, schema: line(40) }] },
   { id: 'tax', group: 'tax', label: 'Tax', fields: [
-    { name: 'tax_rate', label: 'Rate, percent', inputmode: 'decimal', initial: '0', hint: 'Ask your accountant. Books may be exempt.', schema: z.coerce.number('Enter a percentage, such as 7.5.').min(0, 'Enter zero or more.').max(50, 'That rate looks too high.') }, { name: 'tax_id', label: 'Tax number on invoices', optional: true, max: 40, schema: line(40) }] },
+    { name: 'tax_rate', label: 'Rate, percent', inputmode: 'decimal', initial: '0', hint: 'Counted as part of your prices, and shown on invoices. Ask your accountant: books may be exempt.', schema: z.coerce.number('Enter a percentage, such as 7.5.').min(0, 'Enter zero or more.').max(50, 'That rate looks too high.') }, { name: 'tax_id', label: 'Tax number on invoices', optional: true, max: 40, schema: line(40) }] },
   { id: 'email', group: 'email', label: 'Email', fields: [
     { name: 'reply_to', label: 'Replies go to', type: 'email', max: 254, optional: true, hint: 'The sending mailbox is set in the hosting settings.', schema: email }, { name: 'hourly_limit', label: 'Most emails in an hour', inputmode: 'numeric', initial: 100, hint: 'Match your mailbox plan.', schema: count(5000, 'Enter a whole number up to 5000.') }] },
   { id: 'downloads', group: 'downloads', label: 'Downloads', fields: [

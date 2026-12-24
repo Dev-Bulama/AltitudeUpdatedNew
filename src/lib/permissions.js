@@ -25,10 +25,10 @@ export const ADMIN_MENU = [
 ];
 /** Doing something can need more than seeing the screen. */
 export function permissionToPost(path, body = {}) {
-  if (path.startsWith('/admin/orders')) return ['delivery', 'resend'].includes(body.action) ? 'orders.delivery' : 'orders.manage';
+  if (path.startsWith('/admin/orders')) return ['resend', 'delivery'].includes(body.action) && body.status !== 'cancelled' ? 'orders.delivery' : 'orders.manage';
   if (path.startsWith('/admin/customers')) return ['role', 'two-step'].includes(body.action) ? 'users.manage' : 'customers.manage';
   if (path.startsWith('/admin/users') && body.role === 'super_admin') return 'users.super';
   return permissionFor(path);
 }
 /** The permission an admin address needs: the longest matching entry wins. */
-export const permissionFor = (path) => ADMIN_MENU.filter(([, url]) => path === url || (url !== '/admin' && path.startsWith(`${url}/`))).sort((a, b) => b[1].length - a[1].length)[0]?.[2] || null;
+export const permissionFor = (path) => (path.startsWith('/admin/quotes/') ? 'marketing.manage' : ADMIN_MENU.filter(([, url]) => path === url || (url !== '/admin' && path.startsWith(`${url}/`))).sort((a, b) => b[1].length - a[1].length)[0]?.[2] || null);

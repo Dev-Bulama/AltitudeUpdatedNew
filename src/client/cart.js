@@ -32,17 +32,25 @@ function swap(form, submitter) {
   }
   queue = queue.then(() => send(form, submitter, body));
 }
+// What someone typed while the answer was on its way is newer than the answer.
+function keepTyping(form, next) {
+  for (const el of form.querySelectorAll('[data-part] :is(input, textarea, select)[id]:not([data-reprice])')) {
+    const to = next.getElementById(el.id); if (to?.tagName !== el.tagName || to.type !== el.type) continue;
+    if (['checkbox', 'radio'].includes(el.type)) to.checked = el.checked; else if (el.type !== 'file') to.value = el.value;
+  }
+}
 async function send(form, submitter, body, signal) {
   const parts = [...document.querySelectorAll('[data-part]')]; parts.forEach((p) => p.setAttribute('aria-busy', 'true'));
-  const focus = document.activeElement?.id || submitter?.id;
   try {
     const res = await fetch(form.getAttribute('action'), { method: 'POST', body, signal });
     if (res.status >= 500) throw new Error(String(res.status));
     const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
     if (!doc.querySelector('[data-part]') || (form.dataset.live === 'checkout' && !doc.querySelector('[data-live=checkout]'))) { location.assign(res.url); return; }
+    if (form.dataset.live) keepTyping(form, doc);
+    const at = document.activeElement, focus = at?.id || submitter?.id, caret = at?.tagName === 'INPUT' && ['text', 'search', 'tel'].includes(at.type) ? at.selectionStart : null;
     for (const p of parts) { const next = doc.getElementById(p.id); if (next) p.replaceWith(next); }
     const shown = doc.querySelector('[data-cart-badge]'); if (shown) badge(shown.hidden ? 0 : Number.parseInt(shown.textContent, 10));
-    if (focus) document.getElementById(focus)?.focus({ preventScroll: true });
+    if (focus) { const el = document.getElementById(focus); el?.focus({ preventScroll: true }); if (caret !== null) el?.setSelectionRange?.(caret, caret); }
     if (doc.querySelector('[data-errors]')) document.querySelector('[data-errors]')?.focus();
     watchBar();
   } catch (err) { if (err.name !== 'AbortError') { parts.forEach((p) => p.removeAttribute('aria-busy')); form.submit(); } }
@@ -67,6 +75,9 @@ function watchBar() {
 }
 watchBar();
 document.querySelector('[data-errors]')?.focus();
+
+// A list of people from a file goes into the box, where it can be checked first.
+document.querySelector('[data-people]')?.addEventListener('change', async (e) => { const f = e.target.files[0]; if (f) document.getElementById(e.target.dataset.people).value = (await f.text()).replace(/^\uFEFF/, ''); });
 
 const chapters = document.querySelector('[data-chapters]');
 if (chapters) import('./player.js').then((m) => m.initPlayer(chapters.querySelector('[data-player]')));

@@ -1,8 +1,8 @@
 # Altitude Within
 
 Online bookstore selling each title in print, ebook, audiobook, or as a Complete Edition.
-Work goes phase by phase; **the owner has approved continuing from batch to batch without stopping**. Phases 1 (frontend), 2 (database, accounts, roles, audit) and 3 (admin saves content, files, settings) are built.
-Next: Phase 4 (commerce). Then Phases 5 to 7.
+Work goes phase by phase; **the owner has approved continuing from batch to batch without stopping**. Phases 1 (frontend), 2 (database, accounts, roles, audit), 3 (admin saves content, files, settings) and 4 (commerce) are built.
+Next: Phase 5 (email). Then Phases 6 and 7.
 The full brief is `docs/BRIEF.md`.
 
 ## Stack
@@ -31,9 +31,10 @@ No React, Redis, Docker, WebSockets, second service or CDN assets.
 - `src/data/demo` demo rows, every one `is_demo: true`. The one real title is `src/data/no-excuses.js`: never invent facts, reviews or sales for it
 - `views/layouts|pages|sections|partials`. `views/sections/<type>.ejs` = one page-builder section type
 - Money: `services/cart.js` prices everything on the server; `services/payments.js` lists Paystack and PayPal. PayPal charges a foreign currency at an admin-set rate
-- Phase 1 only: cart, preview order and payment choices live in httpOnly cookies (`src/lib/cookies.js`); `/checkout/pay` stands in for the payment company. Phase 4 replaces both. `/admin/settings/payments` stores keys only with a database, encrypted, after the password
+- Orders: `services/commerce.js` writes (create, `settle`, refund, delivery, codes, quotes), `services/orders.js` reads (`present()` gives every screen one shape), `services/providers.js` talks to Paystack and PayPal (tests replace `net.fetch`), `services/outbox.js` queues emails. Only `settle()` marks an order paid, after asking the company. `routes/files.js` checks rights on every download
+- Cart lives in an httpOnly cookie (`src/lib/cookies.js`). The `order` cookie holds a private link to the last order. Without a database, `/checkout/pay` stands in for the payment company. `/admin/settings/payments` stores keys only with a database, encrypted, after the password
 - Forms with buttons named `action`: read the URL with `getAttribute('action')`
-- Admin: `src/lib/permissions.js` guards every `/admin` route; `src/lib/sections.js` defines page-builder sections; `src/lib/email-template.js` renders emails; `views/pages/admin/*` with `partials/admin/{head,table}`. Orders, emails and scripts do not save yet; the catch-all POST says so
+- Admin: `src/lib/permissions.js` guards every `/admin` route; `src/lib/sections.js` defines page-builder sections; `src/lib/email-template.js` renders emails; `views/pages/admin/*` with `partials/admin/{head,table}`. Email sequences and scripts do not save yet; the catch-all POST says so
 - `src/client` browser modules; `three/` is shared by the live hero and the poster renderer
 - `src/styles/tokens.css` design tokens. `.tinted` with `--cover` is the only way to tint a page from a cover (contrast is tested)
 

@@ -65,4 +65,17 @@
 | 61 | Changed addresses redirect from the old one | Shared links and search results keep working |
 | 62 | An import runs for real and is undone to make its preview | The preview cannot differ from the result |
 | 63 | Payment keys need the password again, are encrypted, and only their last four characters are shown | They can move money |
-| 64 | Storage is on disk only for now; the S3 option comes with downloads in Phase 4 | Nothing is sent to buyers until then |
+| 64 | Storage is on disk only for now; the S3 option comes in Phase 7 | Downloads work from disk, and the host's disk is large enough to launch with |
+| 65 | The cart stays in the browser's cookie, not a `carts` table | Prices are worked out on the server every time, so a table would add cleanup and no safety. Cart reminders for signed-in buyers can add one in Phase 5 |
+| 66 | The payment company's own answer marks an order paid; a webhook or a returning customer only prompts the question | A forged or repeated message can do no harm |
+| 67 | Paying locks the order row, then fulfils once | Three webhooks and a returning customer at the same moment give one stock change and one email |
+| 68 | Stock is taken at payment, not when checkout starts | Abandoned payments never hold copies. If two people pay for the last one, the second order is flagged for staff |
+| 69 | A private email link becomes a cookie at once and leaves the address bar | It cannot leak through history or a shared screenshot |
+| 70 | A resumed download is free; a fresh start counts as one use | Large files on slow connections still finish inside the limit |
+| 71 | The all-chapters ZIP is worked out as it is sent, from checksums saved at upload | It can resume, and needs no disk space or second copy |
+| 72 | Share codes are stored readable | Buyers must be able to see and copy them. Each one opens a single copy, and closes when its order is refunded |
+| 73 | Extra digital copies in an order become codes; the first one is the buyer's | One person rarely needs two of the same file |
+| 74 | A refund with no clear answer counts as sent until staff check | Sending the money twice is worse than a wait |
+| 75 | Tax is treated as part of the price and shown on the invoice | Shop prices then match what is charged |
+| 76 | A payment method without keys is not offered | A customer never meets a button that cannot work |
+| 77 | Custom bundles of several titles are not built yet | Complete Editions and quantity discounts cover the launch. They need the owner's pricing rules |

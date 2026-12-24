@@ -35,7 +35,7 @@ app.use(helmet({
     directives: {
       defaultSrc: ["'self'"], scriptSrc: ["'self'", themeHash], styleSrc: ["'self'"], styleSrcAttr: ["'unsafe-inline'"],
       mediaSrc: ["'self'", 'blob:'], imgSrc: ["'self'", 'data:'], fontSrc: ["'self'"], connectSrc: ["'self'"], objectSrc: ["'none'"], baseUri: ["'self'"],
-      formAction: ["'self'"], frameAncestors: ["'self'"], ...(https ? { upgradeInsecureRequests: [] } : {}),
+      formAction: ["'self'", 'https://checkout.paystack.com', 'https://www.paypal.com', 'https://www.sandbox.paypal.com'], frameAncestors: ["'self'"], ...(https ? { upgradeInsecureRequests: [] } : {}),
     },
   },
   strictTransportSecurity: https ? { maxAge: 15552000 } : false,
