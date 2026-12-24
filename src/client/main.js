@@ -1,3 +1,4 @@
+import { can3d } from './can-3d.js';
 const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
 const root = document.documentElement;
 
@@ -78,6 +79,7 @@ if (hero) {
   const force = new URLSearchParams(location.search).get('scene') === 'force';
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData;
   const start = async () => {
+    if (!force && !can3d()) return;
     try {
       const { startHero } = await import('./hero.js');
       scene = await startHero({ hero, book: books[current], force, onFail: () => { scene = null; } });

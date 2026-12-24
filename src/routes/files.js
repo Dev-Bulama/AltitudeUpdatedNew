@@ -12,7 +12,7 @@ import { Progress, saveProgress, spotOf } from '../services/progress.js';
 import { getBooksByIds, hydrate } from '../services/catalogue.js';
 import { audit } from '../services/audit.js';
 import { openLink } from '../services/orders.js';
-import { locate, storageProblem } from '../services/storage.js';
+import { readPart, send, storageProblem } from '../services/storage.js';
 import { planZip } from '../services/zip.js';
 
 export const filesRouter = Router();
@@ -54,13 +54,12 @@ async function open(req, res, next, files, counted) {
   }
   res.set('Cache-Control', 'private, no-store'); return access;
 }
-const gone = (next) => (err) => { if (err && err.code !== 'ECONNABORTED') next(err.status === 404 || err.code === 'ENOENT' ? undefined : err); };
 const one = (req) => store.bookFiles.filter((f) => String(f.id) === req.params.id);
 
 if (db) {
   filesRouter.get('/files/all/:id', async (req, res, next) => {
     const files = store.bookFiles.filter((f) => String(f.book_id) === req.params.id && f.kind === 'audio' && f.crc32 !== null); if (!(await open(req, res, next, files, true))) return;
-    const zip = planZip(files.map((f, i) => ({ name: `${String(i + 1).padStart(2, '0')} ${plain(f.title)}.${extension(f)}`, size: f.size_bytes, crc32: f.crc32, path: locate('private', f.file_key) })));
+    const zip = planZip(files.map((f, i) => ({ name: `${String(i + 1).padStart(2, '0')} ${plain(f.title)}.${extension(f)}`, size: f.size_bytes, crc32: f.crc32, read: (start, end) => readPart('private', f.file_key, start, end) })));
     const range = req.range(zip.size), part = Array.isArray(range) && range.type === 'bytes' && range.length === 1 ? range[0] : null;
     res.attachment(`${plain(store.books.find((b) => b.id === files[0].book_id).title)}.zip`).set({ 'Accept-Ranges': 'bytes', 'Content-Length': part ? part.end - part.start + 1 : zip.size });
     if (range === -1) { res.removeHeader('Content-Length'); res.status(416).set('Content-Range', `bytes */${zip.size}`).end(); return; }
@@ -71,16 +70,16 @@ if (db) {
   filesRouter.get('/files/:id', async (req, res, next) => {
     const [f] = one(req), got = await open(req, res, next, f ? [f] : [], true); if (!got) return;
     const book = store.books.find((b) => b.id === f.book_id); res.type(f.mime).attachment(`${plain(f.kind === 'audio' ? `${book.title} - ${f.title}` : book.title)}.${extension(f)}`).type(f.mime);
-    res.sendFile(locate('private', got.copy?.file_key || f.file_key), { cacheControl: false, lastModified: false }, gone(next)); // answers Range, so it can resume
+    await send(req, res, 'private', got.copy?.file_key || f.file_key, next); // answers Range, so it can resume
   });
   // What the reader opens. Reading here does not use up a download.
   filesRouter.get('/files/:id/read', async (req, res, next) => {
     const [f] = one(req); if (!f || f.kind === 'audio') return next(); const got = await open(req, res, next, [f], false); if (!got) return undefined;
-    res.type(f.mime).set('Content-Disposition', 'inline'); return res.sendFile(locate('private', got.copy?.file_key || f.file_key), { cacheControl: false, lastModified: false }, gone(next));
+    res.type(f.mime).set('Content-Disposition', 'inline'); return send(req, res, 'private', got.copy?.file_key || f.file_key, next);
   });
   filesRouter.get('/files/:id/play', async (req, res, next) => {
     const [f] = one(req); if (!f || f.kind !== 'audio') return next(); if (!(await open(req, res, next, [f], false))) return undefined;
-    res.type(f.mime); return res.sendFile(locate('private', f.file_key), { cacheControl: false, lastModified: false }, gone(next));
+    res.type(f.mime); return send(req, res, 'private', f.file_key, next);
   });
 }
 

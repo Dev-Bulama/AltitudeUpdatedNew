@@ -62,7 +62,7 @@ describe.skipIf(!TEST_DB_NAME)('buying', () => {
     ({ app } = await import('../src/app.js')); ({ settle } = await import('../src/services/commerce.js')); ({ sendDue } = await import('../src/services/outbox.js')); ({ net } = await import('../src/services/providers.js')); ({ refresh } = await import('../src/lib/store.js'));
     const { mailer } = await import('../src/services/mail.js'); mailer.transport = { sendMail: async (m) => { sent.push(m); } }; sent = []; bank = makeBank(); net.fetch = (...a) => bank.fetch(...a);
     await request(app).get('/'); await fs.mkdir(path.join(folder, 'private'));
-    for (const [kind, title, body, mime] of [['epub', 'Ebook', 'EPUB CONTENT', 'application/epub+zip'], ['pdf', 'Ebook', '%PDF-1.7 CONTENT', 'application/pdf'], ['audio', 'Chapter one', `ID3${'a'.repeat(997)}`, 'audio/mpeg'], ['audio', 'Chapter: two', `ID3${'b'.repeat(1997)}`, 'audio/mpeg']]) { const file_key = `${crypto.randomBytes(16).toString('hex')}.${kind === 'audio' ? 'mp3' : kind}`; await fs.writeFile(path.join(folder, 'private', file_key), body); await db('book_files').insert({ book_id: 13, kind, title, file_key, mime, size_bytes: body.length, crc32: kind === 'audio' ? zlib.crc32(body) : null, position: 1 }); }
+    for (const [kind, title, body, mime] of [['epub', 'Ebook', 'EPUB CONTENT', 'application/epub+zip'], ['pdf', 'Ebook', '%PDF-1.7 CONTENT', 'application/pdf'], ['audio', 'Chapter one', `ID3${'a'.repeat(997)}`, 'audio/mpeg'], ['audio', 'Chapter: two', `ID3${'b'.repeat(1997)}`, 'audio/mpeg']]) { const file_key = `${crypto.randomBytes(16).toString('hex')}.${kind === 'audio' ? 'mp3' : kind}`; await (await import('../src/services/storage.js')).save('private', file_key, body); await db('book_files').insert({ book_id: 13, kind, title, file_key, mime, size_bytes: body.length, crc32: kind === 'audio' ? zlib.crc32(body) : null, position: 1 }); }
     await refresh(); staff = await signIn('manager@example.com', 'manager'); support = await signIn('support@example.com', 'support');
   }, 60000);
   beforeEach(async () => { bank.silent = false; bank.refuse = false; await db?.('rate_limits').del(); });
@@ -75,6 +75,10 @@ describe.skipIf(!TEST_DB_NAME)('buying', () => {
     bank.pay(p); expect((await b.get(`/checkout/return/${p.reference}`)).headers.location).toBe('/order/complete'); const done = (await b.get('/order/complete')).text;
     for (const t of ['data-autostart', 'Download EPUB', 'Download PDF', 'ada@example.com', '₦6,500', 'Paid with Paystack']) expect(done).toContain(t); expect(done).not.toMatch(/This is a preview|undefined|NaN/); expect((await b.get('/cart')).text).toContain('Your cart is empty');
     const f = await b.get('/files/1'); expect(f.status).toBe(200); expect(f.headers['content-disposition']).toContain('No Excuses. No Miracles.epub'); expect((await b.get('/files/3')).status).toBe(403); // bought no audiobook
+  });
+  it('a mixed order opens the ebook at once and posts the rest', async () => {
+    const b = browserFor(app), before = await stock(), o = await buy(b, [['ebook', 1], ['physical', 1]], { ...address, email: 'mixed@example.com' }); expect(o.status).toBe('paid'); expect(await stock()).toBe(before - 1); expect((await b.get('/files/1')).status).toBe(200);
+    const page = (await b.get('/order/complete')).text; expect(page).toContain('Download EPUB'); expect(page).toContain('Coming by post'); await db('book_formats').where({ book_id: 13, type: 'physical' }).update({ stock: before }); await refresh();
   });
   it('a print order needs an address, charges delivery once, and takes one copy', async () => {
     const b = browserFor(app), before = await stock(); await add(b, 'physical'); const bad = await b.post('/checkout', { name: 'A', email: 'ada@example.com', payment: 'paystack', action: 'pay' }); expect(bad.status).toBe(422); expect(await db('orders').where({ name: 'A' }).first()).toBeUndefined();

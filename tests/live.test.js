@@ -34,6 +34,18 @@ describe.skipIf(!TEST_DB_NAME)('with a database', () => {
       const r = await b.post('/setup', { ...form, setup: SETUP }); expect(r.headers.location).toBe('/admin'); expect((await b.get('/admin')).status).toBe(200); expect((await b.get('/admin/customers?q=own%25er_')).status).toBe(200);
       expect((await request(app).get('/setup')).status).toBe(404); expect((await request(app).post('/setup').type('form').send({ ...form, setup: SETUP })).status).toBe(404);
     });
+    it('emailed links never use a host name a stranger sent', async () => {
+      const own = (await db('settings').where({ name: 'address' }).first()).value; expect(json(own).origin).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/); await person('target@example.com'); outbox = [];
+      await request(app).post('/forgot-password').set('Host', 'evil.example').type('form').send({ email: 'target@example.com' }); await expect.poll(() => outbox.length).toBe(1); expect(JSON.stringify(outbox)).not.toContain('evil.example'); expect(outbox[0].text).toContain(`${json(own).origin}/`);
+      const r = await request(app).get('/').set('X-Forwarded-Proto', 'https').set('Host', 'evil.example'); expect(r.text).not.toContain('evil.example');
+    });
+    it('launch checks say plainly what is missing', async () => {
+      const s = await signedIn('checks@example.com', 'super_admin'), r = await s.get('/admin/checks'); expect(r.status).toBe(200); for (const t of ['Set APP_URL', 'Remove SETUP_TOKEN', 'Privacy', 'It has never run|Add CRON_SECRET']) expect(r.text).toMatch(new RegExp(t)); expect(r.text).not.toContain('k'.repeat(40));
+      const m = await signedIn('checks-manager@example.com', 'manager'); expect((await m.get('/admin/checks')).status).toBe(403);
+    });
+    it('marks the session cookie secure whenever the visitor came over https', async () => {
+      const u = await person('cookie@example.com'), go = (h) => request(app).post('/sign-in').set(h).type('form').send({ email: u.email, password: PASS }); expect(String((await go({ 'X-Forwarded-Proto': 'https' })).headers['set-cookie'])).toMatch(/sid=.*HttpOnly; Secure/); expect(String((await go({ 'X-Forwarded-Proto': 'http' })).headers['set-cookie'])).not.toContain('Secure');
+    });
     it('demo rows come back from the tables exactly as they went in', async () => {
       const { seedDemo } = await import('../src/db/seed.js'); await seedDemo(db); await seedDemo(db); await store.refresh();
       const plain = (v) => JSON.parse(JSON.stringify(v, (k, x) => (x === null || k === 'updated_at' || k === 'sales_rank' ? undefined : k === 'published_at' ? String(x).slice(0, 10) : x)));

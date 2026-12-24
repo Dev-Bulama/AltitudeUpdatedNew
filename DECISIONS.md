@@ -65,7 +65,7 @@
 | 61 | Changed addresses redirect from the old one | Shared links and search results keep working |
 | 62 | An import runs for real and is undone to make its preview | The preview cannot differ from the result |
 | 63 | Payment keys need the password again, are encrypted, and only their last four characters are shown | They can move money |
-| 64 | Storage is on disk only for now; the S3 option comes in Phase 7 | Downloads work from disk, and the host's disk is large enough to launch with |
+| 64 | Storage is on disk by default. A bucket is an option since Phase 7 | Downloads work from disk, and the host's disk is large enough to launch with |
 | 65 | The cart stays in the browser's cookie, not a `carts` table | Prices are worked out on the server every time, so a table would add cleanup and no safety. Cart reminders for signed-in buyers can add one in Phase 5 |
 | 66 | The payment company's own answer marks an order paid; a webhook or a returning customer only prompts the question | A forged or repeated message can do no harm |
 | 67 | Paying locks the order row, then fulfils once | Three webhooks and a returning customer at the same moment give one stock change and one email |
@@ -105,3 +105,9 @@
 | 101 | Account, order, reader and private-link pages never run outside scripts | Their addresses or contents are private |
 | 102 | Rain sound is made in the browser and is always off at first | Nothing to download, and no surprise noise |
 | 103 | The book finder shows once a published book has a mood | Moods are for you to choose, so none are set for the real book |
+| 104 | The 3D book stays off on devices without a graphics chip | The processor would have to draw it, and the page froze for a minute in testing. They see the still picture |
+| 105 | With files in a bucket, downloads still pass through the shop | Every download is checked and counted, and the bucket stays private |
+| 106 | Bucket requests are signed by our own short code, checked against Amazon's published example and a real S3 server | The official package is larger than the whole shop |
+| 107 | With no `APP_URL`, email links use the address the Super Admin last signed in at | A stranger can put any host name in a request, and a password link must never follow it |
+| 108 | There is no `SESSION_SECRET` | Sessions are random tokens kept in the database, so there is nothing to sign |
+| 109 | Launch checks is a screen in admin, not a document | It tests the live setup, so it cannot go out of date |

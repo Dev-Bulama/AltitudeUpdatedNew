@@ -16,6 +16,9 @@ export const config = {
   encryptionKey: (env.ENCRYPTION_KEY || '').length >= 32 ? env.ENCRYPTION_KEY : '',
   cronSecret: (env.CRON_SECRET || '').length >= 20 ? env.CRON_SECRET : '',
   setupToken: (env.SETUP_TOKEN || '').length >= 20 ? env.SETUP_TOKEN : '',
+  proxies: /^[0-5]$/.test(env.TRUST_PROXY || '') ? Number(env.TRUST_PROXY) : 1,
   storagePath: env.STORAGE_PATH || '',
+  storageDriver: (env.STORAGE_DRIVER || '').trim().toLowerCase(),
+  s3: /^https?:\/\/[^/]+/.test(env.S3_ENDPOINT || '') && env.S3_BUCKET && env.S3_ACCESS_KEY && env.S3_SECRET_KEY ? { endpoint: env.S3_ENDPOINT.trim().replace(/\/+$/, ''), region: env.S3_REGION || 'us-east-1', bucket: env.S3_BUCKET, key: env.S3_ACCESS_KEY, secret: env.S3_SECRET_KEY } : null,
   appUrl: (env.APP_URL || '').replace(/\/+$/, ''),
 };

@@ -21,7 +21,7 @@ export const ADMIN_MENU = [
   ['Dashboard', '/admin', 'dashboard.view'], ['Orders', '/admin/orders', 'orders.view'], ['Customers', '/admin/customers', 'customers.view'], ['Books', '/admin/books', 'books.manage'],
   ['Journal', '/admin/journal', 'journal.manage'], ['Pages', '/admin/pages', 'pages.manage'], ['Media', '/admin/media', 'media.manage'], ['Emails', '/admin/emails', 'emails.manage'], ['Marketing', '/admin/marketing', 'marketing.manage'],
   ['Reviews', '/admin/reviews', 'reviews.manage'], ['Chatbot and scripts', '/admin/scripts', 'scripts.manage'], ['Users and roles', '/admin/users', 'users.manage'], ['Audit', '/admin/audit', 'audit.view'],
-  ['Settings', '/admin/settings', 'settings.manage'], ['Payments', '/admin/settings/payments', 'settings.payments'],
+  ['Settings', '/admin/settings', 'settings.manage'], ['Launch checks', '/admin/checks', 'settings.manage'], ['Payments', '/admin/settings/payments', 'settings.payments'],
 ];
 /** Doing something can need more than seeing the screen. */
 export function permissionToPost(path, body = {}) {

@@ -61,10 +61,10 @@ export async function addPiece(upload, offset, stream) {
   const have = await storage.sizeOf('parts', upload.id); if (offset !== have) return { received: have, again: true };
   let room = Math.min(MAX_PIECE, Number(upload.size_bytes) - have);
   const meter = new Transform({ transform(chunk, _e, done) { room -= chunk.length; done(room < 0 ? new Error('Too much data') : null, chunk); } });
-  await pipeline(stream, meter, createWriteStream(await storage.place('parts', upload.id), { flags: 'a' }));
+  await pipeline(stream, meter, createWriteStream(await storage.partPath(upload.id), { flags: 'a' }));
   return { received: await storage.sizeOf('parts', upload.id) };
 }
-const checksum = async (area, name) => { let crc = 0; for await (const chunk of createReadStream(storage.locate(area, name))) crc = zlib.crc32(chunk, crc); return crc; };
+const checksum = async (part) => { let crc = 0; for await (const chunk of createReadStream(await storage.partPath(part))) crc = zlib.crc32(chunk, crc); return crc; };
 export async function finishUpload(req, upload, { title = '', seconds = null }) {
   if (await storage.sizeOf('parts', upload.id) !== Number(upload.size_bytes)) return { problem: 'Part of that file is missing. Choose it again to carry on.' };
   const type = sniff(await storage.firstBytes('parts', upload.id)), wanted = PURPOSES[upload.purpose];
@@ -73,8 +73,8 @@ export async function finishUpload(req, upload, { title = '', seconds = null }) 
   // Taking the row first means two finishes at once cannot both add the file.
   if (!(await db('uploads').where({ id: upload.id }).del())) return { problem: 'That file was already added.' };
   const key = newKey(), size_bytes = upload.size_bytes, shared = ['video', 'sample'].includes(upload.purpose), file = `${key}.${type.ext}`;
-  const crc32 = shared ? null : await checksum('parts', upload.id);
-  await storage.move(['parts', upload.id], [shared ? 'public' : 'private', file]);
+  const crc32 = shared ? null : await checksum(upload.id);
+  await storage.keepPart(upload.id, shared ? 'public' : 'private', file);
   if (shared) await db('media').insert({ media_key: key, kind: type.group, name: upload.name, ext: type.ext, mime: type.mime, size_bytes });
   if (upload.purpose === 'sample') {
     const f = await db('book_formats').where({ book_id: upload.book_id, type: 'audiobook' }).first(); if (f) await db('book_formats').where({ id: f.id }).update({ details: JSON.stringify({ ...(typeof f.details === 'string' ? JSON.parse(f.details) : f.details), sample_url: `/media/${file}` }) });

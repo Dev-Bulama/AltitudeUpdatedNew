@@ -2,6 +2,8 @@
 import { db, iso, json, sqlDate } from '../db/connection.js';
 import { can } from '../lib/permissions.js';
 import { canEncrypt, checkPassword, checkTotp, decrypt, digest, encrypt, hashPassword, newRecoveryCodes, newToken } from '../lib/secrets.js';
+import { config } from '../lib/config.js';
+import { refresh, store } from '../lib/store.js';
 import { audit, deviceName } from './audit.js';
 import { allow, forget } from './limits.js';
 import { sendNow } from './mail.js';
@@ -18,6 +20,10 @@ export async function startSession(req, user) {
   const token = newToken(), now = Date.now();
   await db('sessions').insert({ id: digest(token), user_id: user.id, ip: req.ip?.slice(0, 45), device: deviceName(req.get('user-agent')), created_at: sqlDate(now), last_seen_at: sqlDate(now), expires_at: sqlDate(now + idle(user)) });
   await db('users').where({ id: user.id }).update({ last_seen_at: sqlDate(now) });
+  // With no APP_URL, links in emails use the address a Super Admin last signed in at,
+  // never the one in the request: a stranger can put any host name in that.
+  const at = `${req.protocol}://${req.get('host')}`;
+  if (!config.appUrl && user.role === 'super_admin' && store.groups?.address?.origin !== at) { const value = JSON.stringify({ origin: at }); await db('settings').insert({ name: 'address', value }).onConflict('name').merge({ value }); await refresh(); }
   // Tidied here because nothing runs in the background.
   await db('sessions').where('expires_at', '<', sqlDate(now)).limit(200).del(); await db('auth_tokens').where('expires_at', '<', sqlDate(now - 7 * DAY)).limit(200).del(); await db('rate_limits').where('resets_at', '<', sqlDate(now - DAY)).limit(200).del();
   return token;

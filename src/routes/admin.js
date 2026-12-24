@@ -14,6 +14,7 @@ import { canSend, sendNow } from '../services/mail.js';
 import { sendSoon } from '../services/outbox.js';
 import * as mails from '../services/sequences.js';
 import { changeScript } from '../services/scripts.js';
+import { runChecks } from '../services/checks.js';
 import { contentRoutes } from './admin-content.js';
 import { adminPayments } from './admin-payments.js';
 
@@ -49,6 +50,7 @@ adminRouter.post('/admin/role', form, (req, res) => { if (Object.hasOwn(ROLE_PER
 adminRouter.use(adminPayments);
 
 get('', 'dashboard', 'Dashboard', async () => admin.getDashboard());
+get('/checks', 'checks', 'Launch checks', (req) => runChecks(req));
 get('/orders', 'orders', 'Orders', async (req) => { const filters = { q: str(req.query.q), status: str(req.query.status, 20) }, orders = await admin.listAdminOrders({ ...filters, before: Number(req.query.before) || null }); return { filters, orders, more: db && orders.length === admin.ORDERS_PER_PAGE ? new URLSearchParams({ ...filters, before: orders.at(-1).id }) : '' }; });
 get('/orders/:number', 'order', (d) => `Order ${d.order.number}`, async (req) => { const order = await admin.getAdminOrder(req.params.number); return order && { order, problem: '', posted: {} }; });
 get('/quotes/:id', 'quote', (d) => `Quote for ${d.quote.organisation}`, async (req) => { const quote = await admin.getQuote(Number(req.params.id) || 0); return quote && { quote, problem: '', posted: {} }; });

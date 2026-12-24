@@ -8,7 +8,7 @@ export async function startHero({ hero, book, force, calm = false, scrollOpens =
   const stageEl = hero.querySelector('[data-stage]'), openBtn = hero.querySelector('[data-book-open]');
   const canvas = document.createElement('canvas'); canvas.setAttribute('aria-hidden', 'true');
   let stage;
-  try { stage = createStage(canvas); } catch { return null; }
+  try { stage = createStage(canvas, force ? {} : { failIfMajorPerformanceCaveat: true }); } catch { return null; }
   const { renderer, scene, camera, shadow } = stage;
   await document.fonts.load('500 40px Newsreader').catch(() => {});
 
@@ -46,13 +46,14 @@ export async function startHero({ hero, book, force, calm = false, scrollOpens =
     renderer.render(scene, camera);
   }
 
-  let raf = 0, last = 0, onScreen = true, frames = 0, slow = 0, dead = false;
+  let raf = 0, last = 0, onScreen = true, frames = 0, slow = 0, heavy = 0, dead = false;
   const loop = (now) => {
     raf = requestAnimationFrame(loop);
     if (force && now - last < 300) return; // software rendering in the screenshot script
     const dt = (now - last) / 1000; last = now;
-    // Phones that cannot keep up go back to the still image.
-    if (!force && frames < 60) { frames += 1; if (frames > 15 && dt > 0.075) slow += 1; if (slow > 22) { fail(); return; } }
+    // Phones that cannot keep up go back to the still image: after 22 slow
+    // frames, or sooner when a few very slow ones add up to two seconds.
+    if (!force && frames < 60) { frames += 1; if (frames > 3 && dt < 2) heavy += Math.max(0, dt - 0.15); if (frames > 15 && dt > 0.075) slow += 1; if (slow > 22 || heavy > 2 || (frames > 3 && dt >= 2)) { fail(); return; } }
     frame(Math.min(dt, force ? 0.4 : 0.05));
   };
   const play = () => { const run = !dead && onScreen && !document.hidden; if (run && !raf) { last = performance.now(); raf = requestAnimationFrame(loop); } else if (!run && raf) { cancelAnimationFrame(raf); raf = 0; } };

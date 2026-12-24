@@ -1,6 +1,8 @@
 # Deploying to Hostinger hPanel
 
-Covers the shop, its database and accounts. Cron and payment webhook steps are added as those phases land.
+Work through this once, top to bottom. Then open **Launch checks** in admin: it tests each part and says what is missing.
+
+Order of work: Web App, SSL, database, `APP_URL`, first sign-in, uploads folder, email, cron job, payments, your own content, launch.
 
 ## Before you push
 ```bash
@@ -22,7 +24,9 @@ npm run check:deploy
 | Entry file | `server.js` |
 | Start command | `npm start` |
 | `NODE_ENV` | `production` |
-| `APP_URL` | `https://your-domain`, once SSL is active |
+| `APP_URL` | `https://your-domain`, once SSL is active. Emails, payments and secure browsing depend on it |
+
+Attach your domain to the Web App in hPanel, then open **Security, SSL** and install the free certificate before setting `APP_URL`.
 
 Do **not** set `PORT`. Hostinger supplies it. Do not add PM2 or cluster mode: Hostinger manages the process.
 
@@ -44,17 +48,19 @@ Without a database the site shows the design preview. To make accounts real:
 4. Open `/setup`, enter the setup token, and create the first Super Admin. The page then stops working.
 5. Remove `SETUP_TOKEN`. In **Security**, turn on two-step sign-in.
 
+If you have SSH, `npm run db -- super-admin you@example.com "Your Name"` does step 4 instead. `npm run db -- demo` adds the example books and `npm run db -- remove-demo` takes them away.
+
 ## A folder for uploads
 Covers, ebooks and audio must live outside the app, because Hostinger replaces the app folder at every update.
 
 1. In hPanel's File Manager, make a folder beside `public_html`, not inside it, for example `/home/u123456789/altitude-files`.
 2. Set `STORAGE_PATH` to that full path and redeploy.
 3. In admin, open **Media** and add a picture. If the path is missing or unsafe, that page says so.
-4. After your next deploy, check that the picture still shows. This has been tested here but not yet on Hostinger.
+4. After your next deploy, check that the picture still shows. This was rehearsed with a fresh copy of the app, but not yet on Hostinger itself.
 
-Back up this folder and the database together.
+### Using a bucket instead
+If the disk ever runs short, files can live with any company that offers S3-compatible storage. Make a **private** bucket and a key that can read, write and delete in it. Set `STORAGE_DRIVER` to `s3` and fill in the `S3_` settings listed in `.env.example`. Copy the `public` and `private` folders into the bucket first, keeping those two folder names. Keep `STORAGE_PATH` set: unfinished uploads still wait there.
 
-If you have SSH, `npm run db -- super-admin you@example.com "Your Name"` does step 4 instead. `npm run db -- demo` adds the example books and `npm run db -- remove-demo` takes them away.
 
 ## Check it
 Open `/health`. It should show `"status":"ok"`, and `"database"` as `ok`, or `not set up` for the preview. For uptime monitoring, look for the text `"status":"ok"`: the address answers 200 even when the database is down. Then open the home page.
@@ -101,3 +107,43 @@ So that emails reach the inbox, add three DNS records for your domain. hPanel sh
 - **SPF** says which servers may send for you. Keep one SPF record only.
 - **DKIM** signs each email. Turn it on for the domain.
 - **DMARC** says what to do with fakes. Start with `v=DMARC1; p=none; rua=mailto:you@your-domain`, and move to `p=quarantine` once your own emails pass.
+
+The cron job also makes the PDFs that carry the buyer's name.
+
+## Backups
+
+Back up three things together. One without the others is not enough.
+
+1. **The database.** In hPanel open phpMyAdmin, choose the database, then Export, Quick, SQL. With SSH, this does the same:
+
+```bash
+mysqldump --single-transaction -u DB_USER -p DB_NAME | gzip > shop-$(date +%F).sql.gz
+```
+
+2. **The uploads folder** at `STORAGE_PATH`. In File Manager, compress it and download the file. With a bucket, turn on versioning there instead.
+3. **`ENCRYPTION_KEY`.** Keep it in a password manager. Without it, saved payment keys and two-step sign-in cannot be read.
+
+Do this every week, and before every update. Keep one copy away from Hostinger. Your hosting plan may also make its own backups. Check in hPanel how often, and for how long they are kept.
+
+### Restoring
+
+1. Make a new empty database and user in hPanel.
+2. In phpMyAdmin, open it, choose Import, and pick the `.sql.gz` file.
+3. Unpack the uploads into a folder outside the app. It must hold `public` and `private` directly.
+4. Set `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `STORAGE_PATH` and the **same** `ENCRYPTION_KEY`, then redeploy.
+5. Open `/health`, sign in, open Launch checks, and download one book.
+
+Do one practice restore before launch. These steps were rehearsed on MariaDB: everything was deleted, restored into a new database and folder, and served by a fresh copy of the app.
+
+## Updating the shop
+
+Back up, then push to the branch Hostinger deploys. New tables and columns are added by themselves on the first visit. To undo a bad update, redeploy the version before it in hPanel. Table changes only ever add, so the older version still runs.
+
+## On launch day
+
+1. Launch checks shows everything ready, with live payment keys.
+2. Buy the cheapest item with a real card. Check the order, the email and the download, then refund it.
+3. Read every policy page and publish it in your own words. The word "Draft" at the top then goes away.
+4. Remove the example books if you loaded them: `npm run db -- remove-demo`.
+5. Add `https://your-domain/sitemap.xml` in Google Search Console.
+6. Set an uptime monitor to look for `"status":"ok"` at `/health`.

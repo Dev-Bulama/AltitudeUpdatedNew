@@ -1,12 +1,11 @@
 // PDFs with the buyer's name on them. Each is made once for an order and a
 // file, by whoever gets there first: the sale, the cron job or the download.
 import crypto from 'node:crypto';
-import fs from 'node:fs/promises';
 import { db, sqlDate } from '../db/connection.js';
 import { markPdf } from '../lib/pdf-mark.js';
 import { settingOf } from '../lib/settings.js';
 import { store } from '../lib/store.js';
-import { locate, remove, save, sizeOf, storageProblem } from './storage.js';
+import { readAll, remove, save, sizeOf, storageProblem } from './storage.js';
 
 const MINUTE = 60_000, TRIES = 3, LARGEST = 60 * 1024 * 1024, KEEP_DAYS = 30;
 export const marksPdfs = () => settingOf(store.groups, 'mark_pdfs') !== 'no';
@@ -21,7 +20,7 @@ async function makeOne(row) {
   const file = store.bookFiles.find((f) => f.id === row.file_id), order = await db('orders').where({ id: row.order_id }).first('name', 'email', 'number'); if (!file || !order) { await db('pdf_copies').where({ id: row.id }).del(); return; }
   try {
     if (file.size_bytes > LARGEST) throw Object.assign(new Error('too large to mark'), { final: true });
-    const key = `copy-${row.id}-${crypto.randomBytes(9).toString('hex')}.pdf`; await save('private', key, await markPdf(await fs.readFile(locate('private', file.file_key)), { name: order.name || order.email, number: order.number }));
+    const key = `copy-${row.id}-${crypto.randomBytes(9).toString('hex')}.pdf`; await save('private', key, await markPdf(await readAll('private', file.file_key), { name: order.name || order.email, number: order.number }));
     await db('pdf_copies').where({ id: row.id }).update({ status: 'ready', file_key: key });
   } catch (err) {
     // A locked or damaged PDF cannot be marked. The buyer still gets the book.
