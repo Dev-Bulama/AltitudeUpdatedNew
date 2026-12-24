@@ -29,7 +29,7 @@ function hydrate(book) {
     formats: list,
     from_price_kobo: Math.min(...parts.filter((f) => f.is_available).map((f) => f.current_price_kobo)),
     rating: bookReviews.length ? bookReviews.reduce((n, r) => n + r.rating, 0) / bookReviews.length : null,
-    images: { small: `${image}-200.webp`, medium: `${image}-400.webp`, large: `${image}-800.webp`, back: `${image}-back.webp`, spine: `${image}-spine.webp`, foil: `${image}-foil.webp`, poster: `/img/scenes/poster-${book.slug}` },
+    images: { small: `${image}-200.webp`, medium: `${image}-400.webp`, large: `${image}-800.webp`, back: `${image}-back.webp`, spine: `${image}-spine.webp`, foil: book.supplied_cover ? null : `${image}-foil.webp`, poster: `/img/scenes/poster-${book.slug}` },
   };
 }
 const published = () => books.filter((b) => b.status === 'published');
@@ -65,7 +65,7 @@ function matches(book, query) {
 /** Title, author and category match for the header search. */
 export const searchBooks = async (query, limit = 5) => (words(query).length ? published().map(hydrate).filter((b) => matches(b, query)).slice(0, limit) : []);
 
-export const SORTS = { bestselling: 'Bestselling', newest: 'Newest', 'price-low': 'Price, low to high', 'price-high': 'Price, high to low', rating: 'Highest rated', title: 'Title, A to Z' };
+export const SORTS = { featured: 'Featured', bestselling: 'Bestselling', newest: 'Newest', 'price-low': 'Price, low to high', 'price-high': 'Price, high to low', rating: 'Highest rated', title: 'Title, A to Z' };
 export const PAGE_SIZE = 9;
 
 /** What the filter panel offers. */
@@ -80,7 +80,7 @@ export const getFilterOptions = async () => ({
  * One page of the shop. Prices follow the chosen formats: filtering by ebook
  * and sorting by price compares ebook prices, and that is the price shown.
  */
-export async function listBooks({ q = '', format = [], category = [], author = [], language = [], min = null, max = null, rating = null, available = false, sort = 'bestselling', page = 1 } = {}) {
+export async function listBooks({ q = '', format = [], category = [], author = [], language = [], min = null, max = null, rating = null, available = false, sort = 'featured', page = 1 } = {}) {
   const found = published().map(hydrate).map((book) => {
     const offers = book.formats.filter((f) => (format.length ? format.includes(f.type) : f.type !== 'complete'));
     const usable = offers.filter((f) => f.is_available && (min === null || f.current_price_kobo >= min) && (max === null || f.current_price_kobo <= max));
@@ -95,6 +95,7 @@ export async function listBooks({ q = '', format = [], category = [], author = [
     && (!(available || min !== null || max !== null) || b.usable.length));
   const rank = (b) => salesRank.indexOf(b.id);
   const by = {
+    featured: (a, b) => Number(Boolean(b.is_featured)) - Number(Boolean(a.is_featured)),
     bestselling: (a, b) => rank(a) - rank(b),
     newest: (a, b) => b.published_at.localeCompare(a.published_at),
     'price-low': (a, b) => a.list_price_kobo - b.list_price_kobo,

@@ -1,13 +1,13 @@
 <% const author = book.authors[0], stock = (f) => f.type === 'physical' && f.stock > 0 && f.stock <= 5;
 const info = (f) => ({
   physical: { head: !f.is_available ? 'Out of stock in print' : stock(f) ? `Only ${f.stock} left` : 'In stock', text: f.is_available ? 'Posted to your address with tracking. You will see the delivery cost and dates at checkout.' : 'The other formats are ready to read or hear now.', cta: `Add ${(f.label || '').toLowerCase()} to cart` },
-  ebook: { head: 'Ready as soon as you pay', text: `${(f.files || []).join(' and ')}, ${fileSize(f.file_size_kb || 0)}. Download it, or read it in My Library.`, cta: 'Add ebook to cart' },
-  audiobook: { head: 'Ready as soon as you pay', text: `${duration(f.duration_minutes || 0)} in ${f.chapter_count} chapters. Stream it here, or download the chapters.`, cta: 'Add audiobook to cart' },
+  ebook: { head: 'Ready as soon as you pay', text: `${(f.files || []).join(' and ')}${f.file_size_kb ? `, ${fileSize(f.file_size_kb)}` : ''}. Download it, or read it in My Library.`, cta: 'Add ebook to cart' },
+  audiobook: { head: 'Ready as soon as you pay', text: `${f.duration_minutes ? `${duration(f.duration_minutes)} in ${f.chapter_count} chapters. ` : ''}Stream it here, or download the chapters.`, cta: 'Add audiobook to cart' },
   complete: { head: f.is_available ? 'All three formats together' : 'Not available while print is out of stock', text: `The printed book by post, with the ebook and audiobook straight away. Bought separately: ${money(f.parts_total_kobo || 0)}.`, cta: 'Add Complete Edition to cart' },
 }[f.type]);
 const audio = book.formats.find((f) => f.type === 'audiobook'), print = book.formats.find((f) => f.type === 'physical'), ebook = book.formats.find((f) => f.type === 'ebook');
 const now = info(selected);
-const model = { id: book.id, title: book.title, author: author.name, hook: book.hook, color: book.cover_color, sample: book.sample, pages: print?.pages || 240, front: book.images.large, back: book.images.back, spine: book.images.spine, foil: book.images.foil }; -%>
+const model = { id: book.id, title: book.title, author: author.name, hook: book.hook, color: book.cover_color, sample: book.sample || book.inside, pages: print?.pages || 240, front: book.images.large, back: book.images.back, spine: book.images.spine, foil: book.images.foil }; -%>
 <article class="book-page" style="--cover:<%= book.cover_color %>">
 <div class="tinted"><div class="wrap pb-12 pt-4 lg:pb-20">
   <%- include('../partials/breadcrumbs', { trail: [['Shop', '/shop'], [book.category.name, `/categories/${book.category.slug}`]] }) %>
@@ -46,15 +46,15 @@ const model = { id: book.id, title: book.title, author: author.name, hook: book.
 
 <div class="wrap section grid gap-14 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-20">
   <div><h2>About the book</h2><div class="rich mt-6"><%- book.description %></div>
-    <h2 class="mt-14 text-4xl!">Who this is for</h2><ul class="mt-5 max-w-[60ch]"><% for (const w of book.who_for) { %><li class="flex gap-4 border-t border-border py-4 text-lg"><%- include('../partials/icon', { name: 'check', cls: 'mt-1 text-accent' }) %><%= w %></li><% } %></ul></div>
-  <div class="lg:pt-3"><h2 class="text-3xl!">Contents</h2><ol class="mt-4"><% book.toc.forEach((t, i) => { %><li class="flex gap-4 border-t border-border py-2.5"><span class="w-6 text-muted tabular-nums"><%= i + 1 %></span><%= t %></li><% }) %></ol>
-    <h2 class="mt-12 text-3xl!">Details</h2><dl class="mt-4"><% const rows = [['Published', date(book.published_at)], ['Language', book.language], ['Subject', book.category.name]];
-      if (print) rows.push(['Print', `${print.binding}, ${print.pages} pages`], ['Size and weight', `${print.dimensions}, ${print.weight_g} g`], ['ISBN', print.isbn || 'Demo title, none assigned']);
-      if (ebook) rows.push(['Ebook', `${ebook.files.join(' and ')}, ${fileSize(ebook.file_size_kb)}`]);
-      if (audio) rows.push(['Audiobook', `${duration(audio.duration_minutes)}, ${audio.chapter_count} chapters`], ['Read by', audio.narrator]);
+    <% if (book.who_for.length) { %><h2 class="mt-14 text-4xl!">Who this is for</h2><ul class="mt-5 max-w-[60ch]"><% for (const w of book.who_for) { %><li class="flex gap-4 border-t border-border py-4 text-lg"><%- include('../partials/icon', { name: 'check', cls: 'mt-1 text-accent' }) %><%= w %></li><% } %></ul><% } %></div>
+  <div class="lg:pt-3"><% if (book.toc.length) { %><h2 class="text-3xl!">Contents</h2><ol class="mt-4"><% book.toc.forEach((t, i) => { %><li class="flex gap-4 border-t border-border py-2.5"><span class="w-6 text-muted tabular-nums"><%= i + 1 %></span><%= t %></li><% }) %></ol><% } %>
+    <h2 class="<%= book.toc.length ? 'mt-12' : '' %> text-3xl!">Details</h2><dl class="mt-4"><% const rows = [...(book.details_pending ? [] : [['Published', date(book.published_at)]]), ['Language', book.language], ['Subject', book.category.name]];
+      if (print) { rows.push(['Print', print.pages ? `${print.binding}, ${print.pages} pages` : print.binding]); if (print.dimensions) rows.push(['Size and weight', `${print.dimensions}, ${print.weight_g} g`]); if (print.isbn || book.is_demo) rows.push(['ISBN', print.isbn || 'Demo title, none assigned']); }
+      if (ebook) rows.push(['Ebook', `${ebook.files.join(' and ')}${ebook.file_size_kb ? `, ${fileSize(ebook.file_size_kb)}` : ''}`]);
+      if (audio?.duration_minutes) rows.push(['Audiobook', `${duration(audio.duration_minutes)}, ${audio.chapter_count} chapters`], ['Read by', audio.narrator]);
       for (const [k, v] of rows) { %><div class="grid grid-cols-[8.5rem_1fr] gap-4 border-t border-border py-2.5"><dt class="text-muted"><%= k %></dt><dd><%= v %></dd></div><% } %></dl></div></div>
 
-<section class="bg-sunken"><div class="wrap grid items-center gap-8 py-14 sm:grid-cols-[12rem_1fr] sm:gap-12 lg:py-20"><img src="/img/authors/<%= author.portrait %>-400.webp" width="400" height="500" loading="lazy" alt="Illustrated portrait of <%= author.name %>" class="w-40 sm:w-full">
+<section class="bg-sunken"><div class="wrap grid items-center gap-8 py-14 sm:grid-cols-[12rem_1fr] sm:gap-12 lg:py-20"><img src="/img/authors/<%= author.portrait %>-400.webp" width="400" height="500" loading="lazy" alt="<%= author.is_photo ? 'Photograph' : 'Illustrated portrait' %> of <%= author.name %>" class="w-40 sm:w-full">
   <div><h2><%= author.name %></h2><p class="mt-1 text-muted"><%= author.role %></p><p class="prose mt-4 text-lg"><%= author.short_bio %></p><a class="link mt-3" href="/authors/<%= author.slug %>"><%= book.author_books ? `About ${author.name.split(' ')[0]} and ${book.author_books} more ${book.author_books === 1 ? 'book' : 'books'}` : `About ${author.name.split(' ')[0]}` %><%- include('../partials/icon', { name: 'arrow', cls: 'go', size: 19 }) %></a></div></div></section>
 
 <% if (entries.length) { %><section class="wrap section"><div class="section-head"><h2>From this book’s journal</h2><a class="link" href="<%= book.url %>/journal">Open the journal <%- include('../partials/icon', { name: 'arrow', cls: 'go', size: 19 }) %></a></div>

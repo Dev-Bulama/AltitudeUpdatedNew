@@ -12,8 +12,8 @@ const font = await fs.readFile(path.join(root, 'src/fonts/newsreader-display-lat
 const data = listBooksForArt();
 
 const jobs = [
-  ...[1, 2, 3, 7].map((id) => ({ name: 'poster', args: [id], w: 1000, h: 1000, out: (b) => [{ file: `scenes/poster-${b}-1000.webp`, w: 1000 }, { file: `scenes/poster-${b}-600.webp`, w: 600 }] })),
-  { name: 'complete', args: [7], w: 1500, h: 1100, out: () => [{ file: 'scenes/complete-1200.webp', w: 1200 }, { file: 'scenes/complete-640.webp', w: 640 }] },
+  ...[1, 2, 3, 7, 13].map((id) => ({ name: 'poster', args: [id], w: 1000, h: 1000, out: (b) => [{ file: `scenes/poster-${b}-1000.webp`, w: 1000 }, { file: `scenes/poster-${b}-600.webp`, w: 600 }] })),
+  { name: 'complete', args: [13], w: 1500, h: 1100, out: () => [{ file: 'scenes/complete-1200.webp', w: 1200 }, { file: 'scenes/complete-640.webp', w: 640 }] },
   ...['physical', 'ebook', 'audiobook'].map((k) => ({ name: 'format', args: [k], w: 900, h: 700, out: () => [{ file: `scenes/format-${k}-640.webp`, w: 640 }] })),
   ...[1, 2, 3, 4, 5, 6].map((n) => ({ name: 'still', args: [n], w: 1400, h: 1000, out: () => [{ file: `scenes/journal-${n}-1200.webp`, w: 1200 }, { file: `scenes/journal-${n}-480.webp`, w: 480 }] })),
   { name: 'room', args: [], w: 1920, h: 1000, out: () => [{ file: 'scenes/room-1920.webp', w: 1920 }, { file: 'scenes/room-900.webp', w: 900, h: 1000, crop: { x: 900, y: 0, w: 900, h: 1000 } }] },

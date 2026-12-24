@@ -6,7 +6,7 @@ let request, timer;
 
 function formUrl() {
   const data = new FormData(form), qs = new URLSearchParams();
-  for (const [k, v] of data) if (v !== '' && !(k === 'sort' && v === 'bestselling')) qs.append(k, v);
+  for (const [k, v] of data) if (v !== '' && !(k === 'sort' && v === 'featured')) qs.append(k, v);
   return form.getAttribute('action') + (qs.size ? `?${qs}` : '');
 }
 function syncForm(doc) {

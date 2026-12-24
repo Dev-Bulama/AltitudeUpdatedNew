@@ -1,8 +1,10 @@
-// DEMO DATA. Every author, book, price and review below is invented.
+// DEMO DATA, apart from the one real title imported from ../no-excuses.js.
+// Every other author, book, price and review below is invented.
 // Arrays mirror the final MySQL tables (section 13 of the brief): snake_case
 // columns, integer ids, money as integer kobo. Phase 2 swaps these arrays for
 // Knex queries inside src/services; templates do not change.
 
+import { dukeOfotare, noExcuses, noExcusesFormats } from '../no-excuses.js';
 import { bookDetails, physicalSpecs } from './book-details.js';
 
 export { series } from './book-details.js';
@@ -32,6 +34,7 @@ export const authors = [
     short_bio: 'Obiora walks for a living, more or less, and writes about weather, maps and the patience of rivers.',
     quote: 'A map is only somebody else’s memory, folded.',
   },
+  dukeOfotare,
 ];
 
 export const categories = [
@@ -39,6 +42,7 @@ export const categories = [
   { id: 2, slug: 'fiction', name: 'Fiction', description: 'Long novels, locked carriages and families who are not saying something.' },
   { id: 3, slug: 'work-and-leadership', name: 'Work and leadership', description: 'Short, useful books for people who look after other people’s working days.' },
   { id: 4, slug: 'nature-and-travel', name: 'Nature and travel', description: 'Weather, rivers, roads and what happens when you go and look.' },
+  { id: 5, slug: 'mind-and-society', name: 'Mind and society', description: 'Arguments about belief, responsibility and the standards people live by.' },
 ];
 
 const b = (id, slug, title, author_id, category_id, cover_color, published_at, hook, extra = {}) => ({
@@ -92,6 +96,7 @@ export const books = [
     'The case for smaller rooms, longer lunches and leaders who wash up.'),
   b(12, 'night-train-to-zungeru', 'Night Train to Zungeru', 2, 2, '#14182b', '2026-07-14',
     'Eleven passengers board. The conductor has twelve tickets.'),
+  noExcuses,
 ];
 
 const naira = (n) => n * 100;
@@ -121,10 +126,11 @@ export const bookFormats = [
   ...formats(10, { pages: 216, print: 9800, stock: 75, ebook: 4800, audio: 7000, minutes: 366, narrator: 'Demo narrator', bundle: 17500 }),
   ...formats(11, { pages: 176, print: 8800, stock: 49, ebook: 4200, audio: 5800, minutes: 270, narrator: 'Demo narrator', bundle: 15000 }),
   ...formats(12, { pages: 304, print: 11000, stock: 88, ebook: 5000, audio: 8500, minutes: 590, narrator: 'Demo narrator', bundle: 19500 }),
+  ...noExcusesFormats,
 ];
 
 // Phase 2 derives this from order_items. Fixed here so the list is stable.
-export const salesRank = [12, 1, 7, 5, 3, 2, 10, 6, 11, 4, 9, 8];
+export const salesRank = [12, 1, 7, 5, 3, 2, 10, 6, 11, 4, 9, 8, 13];
 
 export const collections = [
   { id: 1, slug: 'for-the-long-evening', name: 'For the long evening', description: 'Novels that ask for a lamp, a chair and nowhere to be.', book_ids: [3, 12, 7], notes: { 3: 'Read one part a night and put a lamp out each time. You will regret it by the sixth.', 12: 'One carriage, one question, one sitting. Start after dinner.', 7: 'The slow one. Leave it by the chair and let it take a month.' } },

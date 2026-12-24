@@ -63,7 +63,7 @@ window.scenes = {
   },
   async format(data, w, h, kind) {
     const s = stageFor(w, h); s.shadow.visible = false; s.camera.position.set(0, 0.9, 9.2); s.camera.lookAt(0, -0.05, 0);
-    if (kind === 'physical') { const [a, c] = await Promise.all([1, 7].map((i) => createBook(data.find((x) => x.id === i)))); a.group.rotation.y = 0.62; a.group.position.set(-0.75, 0.05, 0.3); c.group.rotation.y = 0.5; c.group.position.set(1.05, 0.05, -0.7); s.scene.add(a.group, c.group); warmShadow(s, 5.6, 2, 0.1, -1.47, 0, 0.8); }
+    if (kind === 'physical') { const [a, c] = await Promise.all([13, 7].map((i) => createBook(data.find((x) => x.id === i)))); a.group.rotation.y = 0.62; a.group.position.set(-0.75, 0.05, 0.3); c.group.rotation.y = 0.5; c.group.position.set(1.05, 0.05, -0.7); s.scene.add(a.group, c.group); warmShadow(s, 5.6, 2, 0.1, -1.47, 0, 0.8); }
     if (kind === 'ebook') { const r = await reader(data.find((x) => x.id === 3)); r.rotation.set(-0.1, -0.42, 0.03); r.scale.setScalar(1.2); s.scene.add(r); warmShadow(s, 3.6, 1.2, 0, -1.55, 0.1, 0.8); }
     if (kind === 'audiobook') { const p = await player(data.find((x) => x.id === 12)), hp = headphones(); p.rotation.set(-0.08, 0.32, 0.04); p.scale.setScalar(1.25); p.position.set(0.75, 0, 0); hp.rotation.set(0.1, 0.6, 0.12); hp.scale.setScalar(1.12); hp.position.set(-1.2, -0.62, 0.3); s.scene.add(p, hp); warmShadow(s, 5, 1.6, 0, -1.5, 0.1, 0.75); }
     return finish(s);

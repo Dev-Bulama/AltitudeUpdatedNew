@@ -1,5 +1,5 @@
 <% if (books.length) { const first = books[0];
-const payload = books.map((b) => ({ id: b.id, title: b.title, author: b.authors[0].name, hook: b.hook, color: b.cover_color, sample: b.sample, pages: b.formats.find((f) => f.type === 'physical')?.pages || 240, front: b.images.large, back: b.images.back, spine: b.images.spine, foil: b.images.foil, poster: b.images.poster })); -%>
+const payload = books.map((b) => ({ id: b.id, title: b.title, author: b.authors[0].name, hook: b.hook, color: b.cover_color, sample: b.sample || b.inside, pages: b.formats.find((f) => f.type === 'physical')?.pages || 240, front: b.images.large, back: b.images.back, spine: b.images.spine, foil: b.images.foil, poster: b.images.poster })); -%>
 <section class="hero night" id="<%= id %>" aria-label="Featured books" data-hero="<%= JSON.stringify(payload) %>" style="--cover:<%= first.cover_color %>">
   <picture class="hero-room"><source media="(max-width: 767px)" srcset="/img/scenes/room-900.webp"><img src="/img/scenes/room-1920.webp" alt="" width="1920" height="1000" decoding="async"></picture>
   <div class="wrap hero-grid pb-12 pt-3 lg:py-10">
@@ -18,6 +18,7 @@ const payload = books.map((b) => ({ id: b.id, title: b.title, author: b.authors[
       <% books.forEach((b, i) => { const dflt = b.formats.find((f) => f.is_available); %>
       <article data-panel="<%= i %>"<% if (i) { %> hidden<% } %>>
         <h2 class="hero-title"><%= b.title %></h2>
+        <% if (b.subtitle) { %><p class="mt-3 max-w-[30ch] font-serif text-[1.55rem] leading-snug text-accent"><%= b.subtitle %></p><% } %>
         <p class="mt-4 text-lg text-muted">by <a class="text-ink underline decoration-1 underline-offset-4 hover:text-accent" href="/authors/<%= b.authors[0].slug %>"><%= b.authors[0].name %></a></p>
         <p class="mt-4 max-w-[36ch] font-serif text-[1.4rem] leading-snug"><%= b.hook %></p>
         <form action="<%= b.url %>" method="get" class="mt-7 max-w-[34rem]" data-buy>

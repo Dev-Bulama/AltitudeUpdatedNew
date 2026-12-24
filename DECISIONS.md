@@ -25,3 +25,6 @@
 | 21 | Demo reviews are left out of structured data | Search engines must only be given real ratings |
 | 22 | Audio samples are one placeholder tune, labelled as such | No narrator exists yet. Clips are uploaded per book in Phase 3 |
 | 23 | `/categories` redirects to `/shop` | The shop already lists every subject |
+| 24 | *No Excuses. No Miracles.* leads the hero, shop, Complete Edition and author sections | Owner's choice. It is a real title, so its wording comes only from the jacket, unknown facts are left out, and it has no demo reviews or sales rank |
+| 25 | The shop sorts by "Featured" first | Puts the chosen title on top without calling it a bestseller |
+| 26 | Its covers are flattened from the supplied mock-ups by `scripts/art/no-excuses.py` | No print file yet. Replace when it arrives |

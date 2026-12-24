@@ -25,7 +25,7 @@ export const settings = {
   currency: 'NGN',
   locale: 'en-NG',
   timezone: 'Africa/Lagos',
-  announcement: { is_active: true, text: 'Preview store. Every book, author and review here is demo data.' },
+  announcement: { is_active: true, text: 'Preview store. Prices are examples, and other titles are demos.' },
 };
 
 export const menus = {
@@ -58,13 +58,13 @@ export const pages = [
     id: 1, slug: 'home', title: 'Home', status: 'published',
     seo: { title: 'Altitude Within: books in print, ebook and audio', description: 'A bookshop for unhurried readers. Buy each title in print, as an ebook, as an audiobook, or as a Complete Edition with all three.' },
     sections: [
-      { id: 'hero', type: 'book_hero_3d', is_hidden: false, props: { book_ids: [2, 3, 7, 1] } },
+      { id: 'hero', type: 'book_hero_3d', is_hidden: false, props: { book_ids: [13, 2, 3, 7] } },
       { id: 'new', type: 'new_arrivals', is_hidden: false, props: { heading: 'New on the shelf', limit: 6 } },
       { id: 'formats', type: 'browse_formats', is_hidden: false, props: { heading: 'Hold it, load it, or hear it' } },
       { id: 'best', type: 'bestsellers', is_hidden: false, props: { heading: 'What people are buying', limit: 5 } },
       { id: 'collections', type: 'collections', is_hidden: false, props: { heading: 'Shelves for a mood', collection_ids: [1, 2, 3] } },
-      { id: 'complete', type: 'complete_edition', is_hidden: false, props: { heading: 'One book, all three ways', book_id: 7, body: 'The Complete Edition puts the printed book in the post, the ebook on your phone and the audiobook in your ears. You pay once, for less than the three cost apart.' } },
-      { id: 'author', type: 'featured_author', is_hidden: false, props: { author_id: 1 } },
+      { id: 'complete', type: 'complete_edition', is_hidden: false, props: { heading: 'One book, all three ways', book_id: 13, body: 'The Complete Edition puts the printed book in the post, the ebook on your phone and the audiobook in your ears. You pay once, for less than the three cost apart.' } },
+      { id: 'author', type: 'featured_author', is_hidden: false, props: { author_id: 5 } },
       { id: 'journal', type: 'journal_latest', is_hidden: false, props: { heading: 'From the journal', limit: 4 } },
       { id: 'reviews', type: 'reviews', is_hidden: false, props: { heading: 'Readers, in their own words', review_ids: [4, 1, 2, 3] } },
       { id: 'newsletter', type: 'newsletter', is_hidden: false, props: { heading: 'One letter a month', body: 'New books, one good excerpt, and nothing you have to act on by Friday.' } },

@@ -9,7 +9,7 @@ export const series = [
 
 export const bookDetails = {
   1: {
-    series_id: 2, series_position: 1, related: [10, 6], tags: ['steady', 'hopeful'],
+    series_id: 2, series_position: 1, related: [13, 10, 6], tags: ['steady', 'hopeful'],
     description: p(
       'In the worst year of her family’s life, a clinic administrator starts climbing the hill behind her workplace each morning. She is not fit, she is not trying to be, and she does not reach the top until page 190.',
       'What she brings down instead is a set of twelve practices, each small enough to do on a day when nothing else gets done. Leave one light off. Write the list, then halve it. Walk to the second bend and stop there on purpose.',
@@ -47,7 +47,7 @@ export const bookDetails = {
     who_for: ['You talk about the weather and would like to be right.', 'You garden, fish, farm or hang out laundry.', 'You want to teach a child to look up.'],
   },
   5: {
-    related: [11, 8], tags: ['practical', 'brisk'],
+    related: [13, 11, 8], tags: ['practical', 'brisk'],
     description: p(
       'The printing firm was three weeks behind, the guillotine was broken and everybody wanted a meeting. Tamuno Ekwerigha cancelled it, bought lunch, and asked one question. They shipped on Friday.',
       'This is a short, unfussy book about running a team at a walking pace: when to decide, when to wait, and how to ask a question that does not already contain your answer.',
@@ -74,7 +74,7 @@ export const bookDetails = {
     who_for: ['You love a novel with a strong sense of place.', 'Your family has a house you can no longer visit.', 'You do not mind crying on public transport.'],
   },
   8: {
-    related: [5], tags: ['thoughtful', 'short'],
+    related: [13, 5], tags: ['thoughtful', 'short'],
     description: p(
       'For one year an accountant kept two sets of books. One was for the tax office. The other recorded everything else: phone calls returned, evenings wasted, a mango given by a stranger, eleven arguments and what each one cost.',
       'Then she tried to balance it. The workings are all here, including the errors.',
@@ -92,7 +92,7 @@ export const bookDetails = {
     who_for: ['You still keep a paper map in the car.', 'You are curious about who your parents were before you.', 'You like travel writing with very little airport in it.'],
   },
   10: {
-    series_id: 2, series_position: 3, related: [1, 6], tags: ['hopeful', 'practical'],
+    series_id: 2, series_position: 3, related: [13, 1, 6], tags: ['hopeful', 'practical'],
     description: p(
       'A bus driver who retrained as a baker. A headteacher who learned to swim at sixty-one. A man who apologised to his brother after twenty years, badly, and then did it again better.',
       'Ireoluwa Fashgrey spent two years with people who began again, and asked what they did on the second day. Not the brave first morning, which makes a good story, but the Tuesday after it.',

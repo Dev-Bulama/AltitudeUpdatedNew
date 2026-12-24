@@ -91,7 +91,7 @@ const browser = await launch();
 await Promise.all([0, 1, 2, 3].map(async (lane) => {
   const page = await browser.newPage({ viewport: { width: 800, height: 1200 } });
   const shot = async (w, h, markup) => { await page.setViewportSize({ width: w, height: h }); await page.setContent(markup); await page.evaluate(() => document.fonts.ready); return page.screenshot(); };
-  for (const book of books.filter((_, i) => i % 4 === lane)) {
+  for (const book of books.filter((b, i) => i % 4 === lane && !b.supplied_cover)) {
     const c = A[book.id], who = authors.find((a) => a.id === book.authors[0]).name, s = `covers/${book.slug}`;
     const front = `<svg viewBox="0 0 800 1200" width="800" height="1200">${c.art()}</svg><div class="t" style="font-family:'${c.font}';color:${c.ink};${c.title}">${book.title}</div><div class="a" style="font-family:'${c.font}';color:${c.ink};${c.author}">${who}</div><div class="tex"></div>`;
     await toWebp(page, await shot(800, 1200, html(front)), [{ file: `${s}-800.webp`, w: 800 }, { file: `${s}-400.webp`, w: 400 }, { file: `${s}-200.webp`, w: 200 }]);

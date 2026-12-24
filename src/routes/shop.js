@@ -16,7 +16,7 @@ const Query = z.object({
   min: nairaToKobo, max: nairaToKobo,
   rating: z.coerce.number().int().min(1).max(5).nullable().catch(null),
   available: z.literal('1').transform(() => true).catch(false),
-  sort: z.enum(Object.keys(catalogue.SORTS)).catch('bestselling'),
+  sort: z.enum(Object.keys(catalogue.SORTS)).catch('featured'),
   view: z.enum(['grid', 'list']).catch('grid'),
   page: z.coerce.number().int().min(1).max(1000).catch(1),
 });
@@ -30,7 +30,7 @@ function linker(path, f) {
     for (const key of ['min', 'max']) if (next[key] !== null) qs.set(key, next[key] / 100);
     if (next.rating) qs.set('rating', next.rating);
     if (next.available) qs.set('available', '1');
-    if (next.sort !== 'bestselling') qs.set('sort', next.sort);
+    if (next.sort !== 'featured') qs.set('sort', next.sort);
     if (next.view !== 'grid') qs.set('view', next.view);
     if (next.page > 1) qs.set('page', next.page);
     return qs.size ? `${path}?${qs}` : path;

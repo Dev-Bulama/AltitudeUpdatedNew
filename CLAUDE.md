@@ -20,7 +20,7 @@ No React, Redis, Docker, WebSockets, second service or CDN assets.
 ## Structure
 - `server.js` entry. `src/app.js` the app. `src/routes` thin routes. `src/lib` config, rendering, formatting
 - `src/services` **all data access**, async, shaped like the final tables. Templates never import data
-- `src/data/demo` demo rows, every one `is_demo: true`. Phase 2 replaces these, not the templates
+- `src/data/demo` demo rows, every one `is_demo: true`. Phase 2 replaces these, not the templates. The one real title is `src/data/no-excuses.js`: never invent facts, reviews or sales for it
 - `views/layouts|pages|sections|partials`. `views/sections/<type>.ejs` = one page-builder section type
 - `src/client` browser modules; `three/` is shared by the live hero and the poster renderer
 - `src/styles/tokens.css` design tokens. `.tinted` with `--cover` is the only way to tint a page from a cover (contrast is tested)
@@ -30,7 +30,7 @@ No React, Redis, Docker, WebSockets, second service or CDN assets.
 - Use variables (`--bg --raised --sunken --ink --muted --border --control --accent-text --btn`), never raw hex. `.night` and `.goldfield` rescope them
 - Gold is never body text on light surfaces; use `--accent-text`
 - Newsreader for titles and quotes, Plus Jakarta Sans for everything else (it has ₦; many fonts do not)
-- 16px body, 44px targets, visible focus, 4px corners, sentence case, no emoji icons, no lorem ipsum, no real authors
+- 16px body, 44px targets, visible focus, 4px corners, sentence case, no emoji icons, no lorem ipsum, no real authors except Duke Ofotare
 - Use the real logo files. Never redraw the logo
 
 ## Hosting rules (hPanel)

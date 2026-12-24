@@ -9,6 +9,9 @@ import { chromium } from 'playwright';
 const BATCHES = { '1A': [
   { name: 'home', url: '/?scene=force', dark: true, hero: true, scale: { 390: 1.3, 768: 1.5 } }, { name: 'styleguide', url: '/styleguide', dark: true },
   { name: 'upcoming', url: '/cart' }, { name: 'not-found', url: '/no-such-page', status: 404 },
+], 'featured': [
+  { name: 'home', url: '/?scene=force', dark: false, hero: true, scale: { 390: 1.3, 768: 1.5 } }, { name: 'book', url: '/books/no-excuses-no-miracles' }, { name: 'shop', url: '/shop' }, { name: 'category', url: '/categories/mind-and-society' },
+  { name: 'book-3d', url: '/books/no-excuses-no-miracles?scene=force', viewport: true, act: async (page) => { await page.click('[data-show-view="3d"]'); await page.waitForSelector('.stage.is-live', { timeout: 45000 }); await page.waitForTimeout(2500); } },
 ], '1B': [
   { name: 'shop', url: '/shop', dark: true },
   { name: 'shop-filters', url: '/shop?format=ebook&category=fiction', act: async (page, width) => { if (width < 1000) { await page.click('[data-open=filters]'); await page.waitForTimeout(500); } }, viewport: true },

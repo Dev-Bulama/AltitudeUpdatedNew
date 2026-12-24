@@ -62,7 +62,7 @@ describe('search and newsletter', () => {
 describe('demo data', () => {
   it('meets the brief and is marked as demo', () => {
     expect(books.length).toBeGreaterThanOrEqual(12); expect(authors.length).toBeGreaterThanOrEqual(4); expect(journalEntries.length).toBeGreaterThanOrEqual(6);
-    for (const row of [...books, ...authors, ...journalEntries]) expect(row.is_demo).toBe(true);
+    for (const row of [...books, ...authors, ...journalEntries]) expect(row.is_demo, row.slug).toBe(!['no-excuses-no-miracles', 'duke-ofotare'].includes(row.slug));
   });
   it('keeps money as whole kobo and shows the exact bundle saving', async () => {
     for (const f of bookFormats) expect(Number.isInteger(f.price_kobo)).toBe(true);
@@ -143,6 +143,15 @@ describe('book pages', () => {
       for (const m of (await request(app).get(page)).text.matchAll(/href="(\/[^"#]*)"/g)) seen.add(m[1].replace(/&(amp|#38);/g, '&'));
     }
     for (const u of seen) if (!/^\/(img|build)/.test(u)) expect((await request(app).get(u)).status, u).toBeLessThan(400);
+  });
+});
+
+describe('the featured title', () => {
+  it('leads the hero and the shop, and shows no invented facts', async () => {
+    expect((await request(app).get('/')).text.match(/hero-title">([^<]+)/)[1]).toBe('No Excuses. No Miracles.');
+    expect((await listBooks()).items[0].slug).toBe('no-excuses-no-miracles');
+    const { text } = await request(app).get('/books/no-excuses-no-miracles');
+    expect(text.replace(/ data-book="[^"]*"/, '')).not.toMatch(/null|undefined|NaN|>Published<|>ISBN<|0 min/);
   });
 });
 
