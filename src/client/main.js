@@ -46,6 +46,9 @@ for (const form of $$('[data-newsletter]')) {
   });
 }
 
+if (document.querySelector('[data-filter-form]')) import('./shop.js');
+if (document.querySelector('[data-buy-box]')) import('./book-page.js');
+
 const hero = document.querySelector('[data-hero]');
 if (hero) {
   const books = JSON.parse(hero.dataset.hero), poster = hero.querySelector('[data-poster]');

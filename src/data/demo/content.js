@@ -1,6 +1,8 @@
 // DEMO DATA. Journal entries, menus, settings and page-builder JSON.
+import { journalBodies, journalTags } from './journal-bodies.js';
+
 const j = (id, slug, kind, title, author_id, book_id, published_at, reading_minutes, excerpt, cover, access = 'public') =>
-  ({ id, slug, kind, title, author_id, book_id, published_at, reading_minutes, excerpt, cover, access, status: 'published', is_demo: true });
+  ({ id, slug, kind, title, author_id, book_id, published_at, reading_minutes, excerpt, cover, access, body: journalBodies[id], tags: journalTags[id], status: 'published', is_demo: true });
 
 export const journalEntries = [
   j(1, 'the-hill-behind-the-clinic', 'Behind the scenes', 'The hill behind the clinic', 1, 1, '2026-12-14', 7,
@@ -12,9 +14,9 @@ export const journalEntries = [
   j(4, 'a-field-guide-to-harmattan', 'Excerpt', 'A field guide to harmattan', 4, 4, '2026-11-20', 4,
     'Dust has a direction. Once you know it, the morning reads like a page.', 'journal-4'),
   j(5, 'the-meeting-we-did-not-have', 'Excerpt', 'The meeting we did not have', 3, 5, '2026-11-05', 3,
-    'A printing firm, a broken guillotine, and the best decision nobody made.', 'journal-2'),
+    'A printing firm, a broken guillotine, and the best decision nobody made.', 'journal-5'),
   j(6, 'low-water-notes', 'Behind the scenes', 'Low water: notes from the reservoir', 2, 7, '2026-10-22', 8,
-    'Photographs, tide tables and a deleted chapter, for readers who own the book.', 'journal-3', 'buyers'),
+    'Photographs, tide tables and a deleted chapter, for readers who own the book.', 'journal-6', 'buyers'),
 ];
 
 export const settings = {

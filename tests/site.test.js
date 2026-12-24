@@ -5,8 +5,9 @@ import { readManifest, sourceHash } from '../scripts/build.js';
 import { app } from '../src/app.js';
 import { bookFormats, books, authors } from '../src/data/demo/catalogue.js';
 import { journalEntries, pages } from '../src/data/demo/content.js';
+import { getEntry } from '../src/services/content.js';
 import { money } from '../src/lib/format.js';
-import { getBooksByIds, searchBooks } from '../src/services/catalogue.js';
+import { getBook, getBooksByIds, listBooks, searchBooks } from '../src/services/catalogue.js';
 
 describe('pages', () => {
   it('renders the home page with every visible section', async () => {
@@ -79,11 +80,85 @@ describe('colour contrast (WCAG AA)', () => {
   const themes = Object.fromEntries([...css.matchAll(/^([^{}\n]+) \{([^}]+)\}/gm)].map((m) => [m[1].trim(), Object.fromEntries([...m[2].matchAll(/--([\w-]+): (#[0-9a-f]{6})/g)].map((v) => [v[1], v[2]]))]));
   const lum = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((n, c, i) => n + c * [0.2126, 0.7152, 0.0722][i], 0);
   const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const mix = (a, b, p) => `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * p + parseInt(b.slice(i, i + 2), 16) * (1 - p)).toString(16).padStart(2, '0')).join('')}`;
+  it('holds on the tint taken from every cover', () => {
+    for (const [name, t] of Object.entries(themes).filter(([n]) => n !== '.goldfield')) for (const b of books) {
+      const top = mix(mix(b.cover_color, '#ddb332', 0.45), t.bg, 0.24);
+      for (const fg of [t.ink, mix(t.ink, t.bg, 0.82), t['accent-text']]) expect(ratio(fg, top), `${b.title}, ${name}, ${fg}`).toBeGreaterThanOrEqual(4.5);
+    }
+    for (const b of books) expect(ratio('#f7efdc', mix(b.cover_color, '#171107', 0.58)), `collection header, ${b.title}`).toBeGreaterThanOrEqual(3);
+  });
   for (const [name, t] of Object.entries(themes)) it(name, () => {
     for (const fg of ['ink', 'muted', 'accent-text', 'success', 'warning', 'danger']) for (const bg of ['bg', 'raised', 'sunken']) expect(ratio(t[fg], t[bg]), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
     expect(ratio(t['btn-ink'], t.btn), 'button').toBeGreaterThanOrEqual(4.5);
     for (const bg of ['bg', 'raised']) expect(ratio(t.control, t[bg]), `control on ${bg}`).toBeGreaterThanOrEqual(3);
   });
+});
+
+describe('shop', () => {
+  it('filters by format and price together, using that format’s price', async () => {
+    const { items } = await listBooks({ format: ['ebook'], max: 400000 });
+    expect(items.length).toBeGreaterThan(0);
+    for (const b of items) { const e = b.formats.find((f) => f.type === 'ebook'); expect(b.list_price_kobo).toBe(e.current_price_kobo); expect(e.current_price_kobo).toBeLessThanOrEqual(400000); }
+  });
+  it('hides sold-out print when asked, and pages without gaps or repeats', async () => {
+    expect((await listBooks({ format: ['physical'], available: true })).items.some((b) => b.id === 9)).toBe(false);
+    const first = await listBooks({ sort: 'title' }), rest = await listBooks({ sort: 'title', page: 2 });
+    expect(new Set([...first.items, ...rest.items].map((b) => b.id)).size).toBe(books.length);
+  });
+  it('sorts by price in both directions', async () => {
+    const prices = async (sort) => (await listBooks({ sort })).items.map((b) => b.list_price_kobo);
+    const low = await prices('price-low'), high = await prices('price-high');
+    expect(low).toEqual([...low].sort((a, b) => a - b)); expect(high).toEqual([...high].sort((a, b) => b - a));
+  });
+  it('keeps filters in links and ignores nonsense', async () => {
+    const res = await request(app).get('/shop?format=ebook&sort=title');
+    expect(res.text).toMatch(/href="\/shop\?format=ebook&#38;sort=title&#38;page=2"|href="\/shop\?format=ebook&amp;sort=title&amp;page=2"/);
+    for (const q of ['format=bad', 'min=abc&max=-4', 'page=-1', 'page=99999', 'sort[]=x', 'q[a]=b', 'rating=9', 'category=__proto__', 'format=constructor']) expect((await request(app).get(`/shop?${q}`)).status, q).toBe(200);
+  });
+  it('404s for unknown slugs', async () => {
+    for (const u of ['/books/x', '/books/x/journal', '/categories/x', '/collections/x', '/journal/x']) expect((await request(app).get(u)).status, u).toBe(404);
+  });
+});
+
+describe('book pages', () => {
+  it('render for every title with one h1 and valid structured data', async () => {
+    for (const b of books) {
+      const { status, text } = await request(app).get(`/books/${b.slug}`);
+      expect(status, b.slug).toBe(200); expect(text.match(/<h1/g)).toHaveLength(1);
+      const ld = JSON.parse(text.match(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/)[1]);
+      expect(JSON.stringify(ld)).toContain('"priceCurrency":"NGN"'); expect(JSON.stringify(ld)).not.toContain('aggregateRating');
+    }
+  });
+  it('open on the format in the link', async () => {
+    const { text } = await request(app).get('/books/salt-roads-north?format=audiobook');
+    expect(text).toMatch(/value="audiobook" checked/);
+  });
+  it('put the admin’s related books first and never the book itself', async () => {
+    for (const b of books) { const { related } = await getBook(b.slug); expect(related.slice(0, b.related.length).map((r) => r.id)).toEqual(b.related); expect(related).toHaveLength(6); expect(related.some((r) => r.id === b.id)).toBe(false); }
+  });
+  it('link only to pages that exist', async () => {
+    const seen = new Set();
+    for (const page of ['/shop', '/collections', '/books/the-quiet-ascent', '/journal', '/journal/low-water-notes']) {
+      for (const m of (await request(app).get(page)).text.matchAll(/href="(\/[^"#]*)"/g)) seen.add(m[1].replace(/&(amp|#38);/g, '&'));
+    }
+    for (const u of seen) if (!/^\/(img|build)/.test(u)) expect((await request(app).get(u)).status, u).toBeLessThan(400);
+  });
+});
+
+describe('journal', () => {
+  it('never sends a buyers-only body to a stranger', async () => {
+    const locked = await getEntry('low-water-notes');
+    expect(locked).toMatchObject({ is_locked: true, body: null });
+    const { text } = await request(app).get('/journal/low-water-notes');
+    expect(text).toContain('for readers of the book'); expect(text).not.toContain(journalEntries.find((e) => e.id === 6).body);
+    expect((await getEntry('low-water-notes', { owns: true })).body).toBeTruthy();
+  });
+});
+
+it('streams part of an audio sample', async () => {
+  const res = await request(app).get('/audio/demo-sample.mp3').set('Range', 'bytes=100-199');
+  expect(res.status).toBe(206); expect(res.headers['content-length']).toBe('100');
 });
 
 it('has committed assets that match the sources (run npm run build)', () => { expect(readManifest()?.source).toBe(sourceHash()); });

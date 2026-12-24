@@ -12,6 +12,8 @@
   complete: '<path d="m12 3 9 5-9 5-9-5zM3 12.500l9 5 9-5M3 17l9 5 9-5"/>',
   open: '<path d="M12 6c-2-1.700-5-2.200-9-2v14c4-.2 7 .3 9 2 2-1.700 5-2.200 9-2V4c-4-.2-7 .3-9 2zM12 6v14"/>',
   star: '<path fill="currentColor" stroke="none" d="m12 2.500 2.900 6.200 6.800.8-5 4.700 1.300 6.700-6-3.300-6 3.300 1.300-6.700-5-4.700 6.800-.8z"/>',
+  filter: '<path d="M3 6h18M6.500 12h11M10 18h4"/>', grid: '<path d="M4 4h6v7H4zM14 4h6v7h-6zM4 15h6v5H4zM14 15h6v5h-6z"/>', list: '<path d="M4 5h4v5H4zM4 14h4v5H4zM12 6h8M12 9h5M12 15h8M12 18h5"/>',
+  play: '<path fill="currentColor" d="M7 4.500v15l12.500-7.500z"/>', pause: '<path stroke-width="4" d="M8 5v14M16 5v14"/>', cube: '<path d="m12 2.500 8.500 4.700v9.600L12 21.500l-8.500-4.700V7.200zM3.500 7.200 12 12l8.500-4.800M12 12v9.500"/>', back: '<path d="M20 12H4M10 6l-6 6 6 6"/>',
   lock: '<rect x="5" y="10.500" width="14" height="10" rx="1.500"/><path d="M8 10.500V7.500a4 4 0 0 1 8 0v3"/>',
 }; const size = locals.size || 22; -%>
 <svg class="shrink-0 <%= locals.cls || '' %>" width="<%= size %>" height="<%= size %>" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><%- paths[name] %></svg>

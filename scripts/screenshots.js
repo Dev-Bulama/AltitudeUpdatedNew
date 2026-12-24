@@ -8,9 +8,19 @@ import { chromium } from 'playwright';
 
 const BATCHES = { '1A': [
   { name: 'home', url: '/?scene=force', dark: true, hero: true, scale: { 390: 1.3, 768: 1.5 } }, { name: 'styleguide', url: '/styleguide', dark: true },
-  { name: 'upcoming', url: '/shop' }, { name: 'not-found', url: '/no-such-page', status: 404 },
+  { name: 'upcoming', url: '/cart' }, { name: 'not-found', url: '/no-such-page', status: 404 },
+], '1B': [
+  { name: 'shop', url: '/shop', dark: true },
+  { name: 'shop-filters', url: '/shop?format=ebook&category=fiction', act: async (page, width) => { if (width < 1000) { await page.click('[data-open=filters]'); await page.waitForTimeout(500); } }, viewport: true },
+  { name: 'shop-list', url: '/shop?view=list&sort=price-low' }, { name: 'shop-empty', url: '/shop?q=submarine' },
+  { name: 'category', url: '/categories/fiction' }, { name: 'collections', url: '/collections' }, { name: 'collection', url: '/collections/begin-again' },
+  { name: 'book', url: '/books/salt-roads-north?format=complete', dark: true },
+  { name: 'book-3d', url: '/books/what-the-river-lent-us?scene=force', viewport: true, act: async (page) => { await page.click('[data-show-view="3d"]'); await page.waitForSelector('.stage.is-live', { timeout: 45000 }); await page.waitForTimeout(2500); } },
+  { name: 'book-sold-out', url: '/books/maps-my-mother-folded?format=physical' },
+  { name: 'book-journal', url: '/books/what-the-river-lent-us/journal' }, { name: 'book-journal-empty', url: '/books/small-fires-kept/journal' },
+  { name: 'journal', url: '/journal' }, { name: 'entry', url: '/journal/the-hill-behind-the-clinic' }, { name: 'entry-buyers', url: '/journal/low-water-notes' },
 ] };
-const [batch = '1A', ...only] = process.argv.slice(2);
+const [batch = '1B', ...only] = process.argv.slice(2);
 const limit = setTimeout(() => { console.error('Stopped after 100s'); process.exit(2); }, 100000);
 limit.unref();
 const pages = BATCHES[batch].filter((p) => !only.length || only.includes(p.name));
@@ -44,25 +54,28 @@ for (const p of pages) {
   for (const theme of p.dark ? ['light', 'dark'] : ['light']) for (const width of [390, 768, 1440]) {
     tasks.push(() => visit(p, width, theme, p.scale?.[width] || 2, async (page) => {
       if (p.hero) { await page.waitForSelector('.stage.is-live', { timeout: 45000 }); await page.waitForTimeout(2500); }
-      await page.screenshot({ path: path.join(dir, `${p.name}-${width}${theme === 'dark' ? '-dark' : ''}.png`), fullPage: true });
+      if (p.act) await p.act(page, width);
+      await page.screenshot({ path: path.join(dir, `${p.name}-${width}${theme === 'dark' ? '-dark' : ''}.png`), fullPage: !p.viewport });
     }));
   }
-  for (const width of [360, 390, 768, 1024, 1440, 1920, 320]) {
-    tasks.push(() => visit({ ...p, url: p.url.replace('?scene=force', '') }, width, 'light', 1, async (page, report) => {
+  // One load, resized through every width: layout only, so no 3D scene.
+  tasks.push(() => visit({ ...p, url: p.url.replace('?scene=force', '') }, 320, 'light', 1, async (page, report) => {
+    for (const width of [320, 360, 390, 768, 1024, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 }); await page.waitForTimeout(150);
       const bad = await page.evaluate(() => {
         const out = [], w = document.documentElement.clientWidth;
         if (document.documentElement.scrollWidth > w) out.push(`scrolls sideways by ${document.documentElement.scrollWidth - w}px`);
         for (const el of document.querySelectorAll('h1,h2,h3,p,a,button,label,dt,dd,span')) {
-          if (!el.checkVisibility() || el.closest('.sr-only,.shelf,dialog,.skip') || el.matches('.skip')) continue;
+          if (!el.checkVisibility() || el.closest('.sr-only,.shelf,dialog:not(.filters),.skip,nav[aria-label=Subjects],nav[aria-label=Topics]') || el.matches('.skip')) continue;
           const r = el.getBoundingClientRect(); if (r.width && (r.right > w + 1 || r.left < -1) && !el.closest('.fan')) out.push(`off screen: ${el.textContent.trim().slice(0, 40)}`);
           if (el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).display !== 'inline' && el.clientWidth && !el.querySelector('img') && !el.closest('.fan,.book')) out.push(`text overflows: ${el.textContent.trim().slice(0, 40)}`);
         }
-        for (const el of document.querySelectorAll('a.btn,button,.nav-link,.input,.format')) { const r = el.getBoundingClientRect(); if (r.width && el.checkVisibility() && Math.min(r.width, r.height) < 43.5) out.push(`small target ${Math.round(r.width)}x${Math.round(r.height)}: ${el.ariaLabel || el.textContent.trim().slice(0, 30)}`); }
+        for (const el of document.querySelectorAll('a.btn,button,.nav-link,.input,.format,.chip,.tab,.icon-btn,.check,.link')) { const r = el.getBoundingClientRect(); if (r.width && el.checkVisibility() && Math.min(r.width, r.height) < 43.5) out.push(`small target ${Math.round(r.width)}x${Math.round(r.height)}: ${el.ariaLabel || el.textContent.trim().slice(0, 30)}`); }
         return [...new Set(out)];
       });
-      bad.forEach(report);
-    }, { reducedMotion: 'reduce' })); // layout only, so skip the 3D scene
-  }
+      bad.forEach((m) => report(`at ${width}px, ${m}`));
+    }
+  }, { reducedMotion: 'reduce' }));
 }
 let next = 0; const started = Date.now();
 await Promise.all(Array.from({ length: Math.min(4, os.cpus().length) }, async () => { while (next < tasks.length) await tasks[next++](); }));

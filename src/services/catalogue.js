@@ -1,6 +1,6 @@
 // Data access for books. Async throughout, so Phase 2 can swap the arrays for
 // Knex queries without touching routes or templates.
-import { authors, bookFormats, books, categories, collections, reviews, salesRank } from '../data/demo/catalogue.js';
+import { authors, bookFormats, books, categories, collections, reviews, salesRank, series } from '../data/demo/catalogue.js';
 
 export const FORMAT_LABELS = { physical: 'Print', ebook: 'Ebook', audiobook: 'Audiobook', complete: 'Complete Edition' };
 const priceOf = (f) => f.sale_price_kobo ?? f.price_kobo;
@@ -22,6 +22,8 @@ function hydrate(book) {
   return {
     ...book,
     url: `/books/${book.slug}`,
+    review_count: bookReviews.length,
+    series: series.find((s) => s.id === book.series_id) || null,
     authors: book.authors.map((id) => authors.find((a) => a.id === id)),
     category: categories.find((c) => c.id === book.category_id),
     formats: list,
@@ -40,8 +42,9 @@ export const getAuthor = async (id) => {
   const author = authors.find((a) => a.id === id);
   return author && { ...author, url: `/authors/${author.slug}`, books: published().filter((b) => b.authors.includes(id)).map(hydrate) };
 };
+const withBooks = (c) => ({ ...c, url: `/collections/${c.slug}`, books: inOrder(c.book_ids) });
 export const getCollections = async (ids) => ids.map((id) => collections.find((c) => c.id === id)).filter(Boolean)
-  .map((c) => ({ ...c, url: `/collections/${c.slug}`, books: inOrder(c.book_ids) }));
+  .map(withBooks);
 export const getReviews = async (ids) => ids.map((id) => reviews.find((r) => r.id === id)).filter((r) => r?.status === 'approved')
   .map((r) => ({ ...r, book: inOrder([r.book_id])[0] }));
 export const getFormatSummary = async () => ['physical', 'ebook', 'audiobook'].map((type) => {
@@ -49,12 +52,83 @@ export const getFormatSummary = async () => ['physical', 'ebook', 'audiobook'].m
   return { type, count: rows.length, from_price_kobo: Math.min(...rows.map(priceOf)) };
 });
 
+export const listCollections = async () => collections.map(withBooks);
+export const getCollection = async (slug) => collections.filter((c) => c.slug === slug).map(withBooks)[0] || null;
+export const listCategories = async () => categories.map((c) => ({ ...c, url: `/categories/${c.slug}`, book_count: published().filter((b) => b.category_id === c.id).length }));
+export const getCategory = async (slug) => (await listCategories()).find((c) => c.slug === slug) || null;
+
+const words = (text) => text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+function matches(book, query) {
+  const hay = ` ${words(`${book.title} ${book.authors.map((a) => a.name).join(' ')} ${book.category.name} ${book.hook}`).join(' ')}`;
+  return words(query).every((w) => hay.includes(` ${w}`));
+}
 /** Title, author and category match for the header search. */
-export const searchBooks = async (query, limit = 5) => {
-  const words = query.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-  if (!words.length) return [];
-  return published().map(hydrate).filter((b) => {
-    const hay = ` ${b.title} ${b.authors.map((a) => a.name).join(' ')} ${b.category.name} ${b.hook}`.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ');
-    return words.every((w) => hay.includes(` ${w}`));
-  }).slice(0, limit);
-};
+export const searchBooks = async (query, limit = 5) => (words(query).length ? published().map(hydrate).filter((b) => matches(b, query)).slice(0, limit) : []);
+
+export const SORTS = { bestselling: 'Bestselling', newest: 'Newest', 'price-low': 'Price, low to high', 'price-high': 'Price, high to low', rating: 'Highest rated', title: 'Title, A to Z' };
+export const PAGE_SIZE = 9;
+
+/** What the filter panel offers. */
+export const getFilterOptions = async () => ({
+  formats: Object.entries(FORMAT_LABELS).map(([value, label]) => ({ value, label })),
+  categories: categories.map((c) => ({ value: c.slug, label: c.name })),
+  authors: authors.map((a) => ({ value: a.slug, label: a.name })),
+  languages: [...new Set(published().map((b) => b.language))].map((l) => ({ value: l, label: l })),
+});
+
+/**
+ * One page of the shop. Prices follow the chosen formats: filtering by ebook
+ * and sorting by price compares ebook prices, and that is the price shown.
+ */
+export async function listBooks({ q = '', format = [], category = [], author = [], language = [], min = null, max = null, rating = null, available = false, sort = 'bestselling', page = 1 } = {}) {
+  const found = published().map(hydrate).map((book) => {
+    const offers = book.formats.filter((f) => (format.length ? format.includes(f.type) : f.type !== 'complete'));
+    const usable = offers.filter((f) => f.is_available && (min === null || f.current_price_kobo >= min) && (max === null || f.current_price_kobo <= max));
+    const priced = usable.length ? usable : offers;
+    return { ...book, offers, usable, list_price_kobo: priced.length ? Math.min(...priced.map((f) => f.current_price_kobo)) : null };
+  }).filter((b) => b.offers.length
+    && (!q || matches(b, q))
+    && (!category.length || category.includes(b.category.slug))
+    && (!author.length || b.authors.some((a) => author.includes(a.slug)))
+    && (!language.length || language.includes(b.language))
+    && (rating === null || (b.rating ?? 0) >= rating)
+    && (!(available || min !== null || max !== null) || b.usable.length));
+  const rank = (b) => salesRank.indexOf(b.id);
+  const by = {
+    bestselling: (a, b) => rank(a) - rank(b),
+    newest: (a, b) => b.published_at.localeCompare(a.published_at),
+    'price-low': (a, b) => a.list_price_kobo - b.list_price_kobo,
+    'price-high': (a, b) => b.list_price_kobo - a.list_price_kobo,
+    rating: (a, b) => (b.rating ?? 0) - (a.rating ?? 0) || b.review_count - a.review_count,
+    title: (a, b) => a.title.localeCompare(b.title),
+  }[sort];
+  found.sort((a, b) => by(a, b) || rank(a) - rank(b));
+  const pages = Math.max(1, Math.ceil(found.length / PAGE_SIZE)), current = Math.min(Math.max(1, page), pages);
+  return { items: found.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE), total: found.length, page: current, pages };
+}
+
+/** Admin's picks first, then same series, author, category, then bestsellers. */
+function relatedTo(book, limit) {
+  const pool = published().filter((b) => b.id !== book.id).sort((a, b) => salesRank.indexOf(a.id) - salesRank.indexOf(b.id));
+  const ids = [
+    ...(book.related || []),
+    ...pool.filter((b) => book.series_id && b.series_id === book.series_id).map((b) => b.id),
+    ...pool.filter((b) => b.authors.some((a) => book.authors.includes(a))).map((b) => b.id),
+    ...pool.filter((b) => b.category_id === book.category_id).map((b) => b.id),
+    ...pool.map((b) => b.id),
+  ];
+  return inOrder([...new Set(ids)].slice(0, limit));
+}
+
+export async function getBook(slug) {
+  const row = published().find((b) => b.slug === slug);
+  if (!row) return null;
+  const list = reviews.filter((r) => r.book_id === row.id && r.status === 'approved');
+  return {
+    ...hydrate(row),
+    author_books: published().filter((b) => b.id !== row.id && b.authors[0] === row.authors[0]).length,
+    reviews: list,
+    review_spread: [5, 4, 3, 2, 1].map((stars) => ({ stars, count: list.filter((r) => r.rating === stars).length })),
+    related: relatedTo(row, 6),
+  };
+}

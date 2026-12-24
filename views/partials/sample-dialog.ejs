@@ -1,0 +1,8 @@
+<dialog id="sample-<%= b.id %>" class="sheet" aria-labelledby="sample-<%= b.id %>-t">
+  <div class="px-6 pb-10 pt-5 md:px-14 md:pb-14">
+    <div class="flex items-center justify-between gap-4"><p class="text-muted">A sample of <%= b.title %></p><button type="button" class="icon-btn -mr-2" data-close aria-label="Close sample"><%- include('icon', { name: 'close' }) %></button></div>
+    <h2 id="sample-<%= b.id %>-t" class="mt-6 text-4xl!"><%= b.sample.heading %></h2>
+    <div class="mt-6 grid max-w-[62ch] gap-5 font-serif text-[1.3rem] leading-relaxed"><% for (const p of b.sample.paragraphs) { %><p><%= p %></p><% } %></div>
+    <% if (link) { %><a class="btn mt-9" href="<%= b.url %>">See the book</a><% } else { %><button type="button" class="btn mt-9" data-close>Back to the book</button><% } %>
+  </div>
+</dialog>

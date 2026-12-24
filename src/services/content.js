@@ -4,9 +4,27 @@ import * as catalogue from './catalogue.js';
 
 export const getSettings = async () => settings;
 export const getMenus = async () => menus;
-export const getLatestEntries = async (limit) => journalEntries.filter((e) => e.status === 'published')
+
+const withLinks = (e) => {
+  const book = books.find((b) => b.id === e.book_id);
+  return { ...e, url: `/journal/${e.slug}`, author: authors.find((a) => a.id === e.author_id), book: { ...book, url: `/books/${book.slug}` } };
+};
+/** Published entries, newest first. Bodies are left out of lists. */
+export const listEntries = async ({ book_id = null, tag = null, limit = Infinity } = {}) => journalEntries
+  .filter((e) => e.status === 'published' && (!book_id || e.book_id === book_id) && (!tag || e.tags.includes(tag)))
   .sort((a, b) => b.published_at.localeCompare(a.published_at)).slice(0, limit)
-  .map((e) => ({ ...e, url: `/journal/${e.slug}`, author: authors.find((a) => a.id === e.author_id), book: books.find((b) => b.id === e.book_id) }));
+  .map(({ body, ...e }) => withLinks(e));
+export const listTags = async () => [...new Set(journalEntries.flatMap((e) => e.tags))].sort();
+/**
+ * One entry. For buyers-only entries the body is removed here, not hidden in
+ * the template, unless the reader owns the book. Phase 2 passes the real answer.
+ */
+export const getEntry = async (slug, { owns = false } = {}) => {
+  const entry = journalEntries.find((e) => e.slug === slug && e.status === 'published');
+  if (!entry) return null;
+  const locked = entry.access === 'buyers' && !owns;
+  return { ...withLinks(entry), is_locked: locked, body: locked ? null : entry.body };
+};
 
 // What each page-builder section needs from the catalogue.
 const loaders = {
@@ -17,7 +35,7 @@ const loaders = {
   collections: async (p) => ({ collections: await catalogue.getCollections(p.collection_ids) }),
   complete_edition: async (p) => ({ book: (await catalogue.getBooksByIds([p.book_id]))[0] }),
   featured_author: async (p) => ({ author: await catalogue.getAuthor(p.author_id) }),
-  journal_latest: async (p) => ({ entries: await getLatestEntries(p.limit) }),
+  journal_latest: async (p) => ({ entries: await listEntries({ limit: p.limit }) }),
   reviews: async (p) => ({ reviews: await catalogue.getReviews(p.review_ids) }),
   newsletter: async () => ({}),
 };

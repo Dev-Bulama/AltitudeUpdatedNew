@@ -1,0 +1,121 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import * as catalogue from '../services/catalogue.js';
+import { listEntries } from '../services/content.js';
+import { breadcrumbLd } from '../lib/breadcrumbs.js';
+
+export const shop = Router();
+
+// A bad filter value is ignored rather than refused: shared links must open.
+const many = z.preprocess((v) => (v === undefined ? [] : [v].flat()), z.array(z.string().max(80)).max(20)).catch([]);
+const nairaToKobo = z.preprocess((v) => (v === '' || v === undefined ? null : Number(v)), z.number().min(0).max(10_000_000).transform((n) => Math.round(n * 100)).nullable()).catch(null);
+const Query = z.object({
+  q: z.string().trim().max(80).catch(''),
+  format: many.transform((v) => v.filter((x) => x in catalogue.FORMAT_LABELS)),
+  category: many, author: many, language: many,
+  min: nairaToKobo, max: nairaToKobo,
+  rating: z.coerce.number().int().min(1).max(5).nullable().catch(null),
+  available: z.literal('1').transform(() => true).catch(false),
+  sort: z.enum(Object.keys(catalogue.SORTS)).catch('bestselling'),
+  view: z.enum(['grid', 'list']).catch('grid'),
+  page: z.coerce.number().int().min(1).max(1000).catch(1),
+});
+
+/** Query string for the current filters with some changed. Defaults are left out. */
+function linker(path, f) {
+  return (change = {}) => {
+    const next = { ...f, page: 1, ...change }, qs = new URLSearchParams();
+    if (next.q) qs.set('q', next.q);
+    for (const key of ['format', 'category', 'author', 'language']) next[key].forEach((v) => qs.append(key, v));
+    for (const key of ['min', 'max']) if (next[key] !== null) qs.set(key, next[key] / 100);
+    if (next.rating) qs.set('rating', next.rating);
+    if (next.available) qs.set('available', '1');
+    if (next.sort !== 'bestselling') qs.set('sort', next.sort);
+    if (next.view !== 'grid') qs.set('view', next.view);
+    if (next.page > 1) qs.set('page', next.page);
+    return qs.size ? `${path}?${qs}` : path;
+  };
+}
+
+/** Removable labels for whatever is switched on. */
+function activeFilters(f, options, link, naira) {
+  const chips = [];
+  if (f.q) chips.push({ label: `“${f.q}”`, url: link({ q: '' }) });
+  for (const [key, group] of [['format', 'formats'], ['category', 'categories'], ['author', 'authors'], ['language', 'languages']]) {
+    for (const v of f[key]) { const o = options[group].find((x) => x.value === v); if (o) chips.push({ label: o.label, url: link({ [key]: f[key].filter((x) => x !== v) }) }); }
+  }
+  if (f.min !== null) chips.push({ label: `From ${naira(f.min)}`, url: link({ min: null }) });
+  if (f.max !== null) chips.push({ label: `Up to ${naira(f.max)}`, url: link({ max: null }) });
+  if (f.rating) chips.push({ label: `Rated ${f.rating} or more`, url: link({ rating: null }) });
+  if (f.available) chips.push({ label: 'In stock', url: link({ available: false }) });
+  return chips;
+}
+
+async function shopPage(req, res, category = null) {
+  const f = Query.parse(req.query), path = category ? category.url : '/shop';
+  if (category) f.category = [];
+  const [result, options, categories] = await Promise.all([
+    catalogue.listBooks(category ? { ...f, category: [category.slug] } : f), catalogue.getFilterOptions(), catalogue.listCategories(),
+  ]);
+  const link = linker(path, f), chips = activeFilters(f, options, link, res.locals.money);
+  const title = f.q ? `Results for “${f.q}”` : category?.name || (f.format.length === 1 ? { physical: 'Books in print', ebook: 'Ebooks', audiobook: 'Audiobooks', complete: 'Complete Editions' }[f.format[0]] : 'All books');
+  await res.page('pages/shop', {
+    title, category, categories, filters: f, options, result, link, chips, sorts: catalogue.SORTS, formPath: path,
+    description: category?.description || 'Browse every title in print, as an ebook or as an audiobook. Filter by subject, author, price and format.',
+    noindex: Boolean(f.q) || chips.length > 1,
+    jsonLd: { '@context': 'https://schema.org', ...breadcrumbLd(res.locals.origin, [['Shop', '/shop'], ...(category ? [[category.name, category.url]] : [])]) },
+  });
+}
+
+shop.get('/shop', (req, res) => shopPage(req, res));
+shop.get('/categories', (req, res) => res.redirect(301, '/shop'));
+shop.get('/categories/:slug', async (req, res, next) => {
+  const category = await catalogue.getCategory(req.params.slug);
+  return category ? shopPage(req, res, category) : next();
+});
+
+shop.get('/collections', async (req, res) => res.page('pages/collections', {
+  title: 'Collections', description: 'Short shelves put together by hand, each for a particular mood.',
+  collections: await catalogue.listCollections(), categories: await catalogue.listCategories(),
+}));
+shop.get('/collections/:slug', async (req, res, next) => {
+  const collection = await catalogue.getCollection(req.params.slug);
+  if (!collection) return next();
+  return res.page('pages/collection', {
+    title: collection.name, description: collection.description, collection, others: (await catalogue.listCollections()).filter((c) => c.id !== collection.id),
+    jsonLd: { '@context': 'https://schema.org', ...breadcrumbLd(res.locals.origin, [['Collections', '/collections'], [collection.name, collection.url]]) },
+  });
+});
+
+const SCHEMA_FORMAT = { physical: { Hardcover: 'Hardcover', Paperback: 'Paperback' }, ebook: 'EBook', audiobook: 'AudiobookFormat' };
+function bookLd(book, origin) {
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [breadcrumbLd(origin, [['Shop', '/shop'], [book.category.name, `/categories/${book.category.slug}`], [book.title, book.url]]), {
+      '@type': ['Book', 'Product'], name: book.title, ...(book.subtitle ? { alternativeHeadline: book.subtitle } : {}), description: book.hook, url: origin + book.url, image: origin + book.images.large, inLanguage: book.language,
+      author: book.authors.map((a) => ({ '@type': 'Person', name: a.name, url: `${origin}/authors/${a.slug}` })),
+      // Demo reviews are left out: search engines must only be given real ones.
+      ...(book.rating && !book.is_demo ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: book.rating.toFixed(1), reviewCount: book.review_count } } : {}),
+      workExample: book.formats.filter((f) => f.type !== 'complete').map((f) => {
+        const kind = SCHEMA_FORMAT[f.type];
+        return { '@type': 'Book', bookFormat: `https://schema.org/${typeof kind === 'string' ? kind : kind[f.binding]}`, ...(f.isbn ? { isbn: f.isbn } : {}), offers: { '@type': 'Offer', price: (f.current_price_kobo / 100).toFixed(2), priceCurrency: 'NGN', availability: `https://schema.org/${f.is_available ? 'InStock' : 'OutOfStock'}`, url: `${origin}${book.url}?format=${f.type}` } };
+      }),
+    }],
+  };
+}
+
+shop.get('/books/:slug', async (req, res, next) => {
+  const book = await catalogue.getBook(req.params.slug);
+  if (!book) return next();
+  const asked = book.formats.find((f) => f.type === req.query.format);
+  return res.page('pages/book', {
+    title: `${book.title} by ${book.authors[0].name}`, description: `${book.hook} In ${book.formats.filter((f) => f.type !== 'complete').map((f) => f.label.toLowerCase()).join(', ')}.`,
+    ogImage: book.images.large, book, selected: asked || book.formats.find((f) => f.is_available) || book.formats[0],
+    entries: await listEntries({ book_id: book.id, limit: 3 }), jsonLd: bookLd(book, res.locals.origin),
+  });
+});
+shop.get('/books/:slug/journal', async (req, res, next) => {
+  const book = await catalogue.getBook(req.params.slug);
+  if (!book) return next();
+  return res.page('pages/book-journal', { title: `The ${book.title} journal`, description: `Articles, excerpts and notes about ${book.title} by ${book.authors[0].name}.`, ogImage: book.images.large, book, entries: await listEntries({ book_id: book.id }) });
+});

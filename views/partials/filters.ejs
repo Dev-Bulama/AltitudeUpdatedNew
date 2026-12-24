@@ -1,0 +1,19 @@
+<%# One form. On phones it opens as a bottom sheet, on desktop it is a sidebar. -%>
+<% const group = (name, legend, items) => { %><fieldset class="border-t border-border py-5"><legend class="float-left mb-2 w-full font-bold"><%= legend %></legend>
+  <div class="clear-both"><% for (const o of items) { %><label class="check"><input type="checkbox" name="<%= name %>" value="<%= o.value %>"<% if (filters[name].includes(o.value)) { %> checked<% } %>><span><%= o.label %></span></label><% } %></div></fieldset><% }; -%>
+<dialog id="filters" class="sheet filters" aria-label="Filters">
+<form id="filter-form" action="<%= formPath %>" method="get" data-filter-form>
+  <div class="flex items-center justify-between px-5 pt-4 lg:hidden"><h2 class="text-3xl!">Filters</h2><button type="button" class="icon-btn" data-close aria-label="Close filters"><%- include('icon', { name: 'close' }) %></button></div>
+  <div class="px-5 lg:px-0">
+    <div class="py-5 lg:pt-0"><label for="f-q" class="mb-2 block font-bold">Search</label><input class="input" id="f-q" type="search" name="q" value="<%= filters.q %>" maxlength="80" placeholder="Title or author" autocomplete="off"></div>
+    <% group('format', 'Format', options.formats); if (!category) group('category', 'Subject', options.categories); %>
+    <fieldset class="border-t border-border py-5"><legend class="float-left mb-3 w-full font-bold">Price in naira</legend>
+      <div class="clear-both grid grid-cols-2 gap-3"><% for (const [n, l] of [['min', 'From'], ['max', 'Up to']]) { %><div class="field"><label for="f-<%= n %>"><%= l %></label><input class="input" id="f-<%= n %>" name="<%= n %>" type="number" inputmode="numeric" min="0" step="500" value="<%= filters[n] === null ? '' : filters[n] / 100 %>"></div><% } %></div></fieldset>
+    <% group('author', 'Author', options.authors); %>
+    <fieldset class="border-t border-border py-5"><legend class="float-left mb-2 w-full font-bold">Reader rating</legend><div class="clear-both"><% for (const [v, l] of [['', 'Any rating'], ['4', '4 stars or more'], ['5', '5 stars']]) { %><label class="check"><input type="radio" name="rating" value="<%= v %>"<% if (String(filters.rating ?? '') === v) { %> checked<% } %>><span><%= l %></span></label><% } %></div></fieldset>
+    <% if (options.languages.length > 1) group('language', 'Language', options.languages); %>
+    <fieldset class="border-t border-border py-5"><legend class="sr-only">Availability</legend><label class="check"><input type="checkbox" name="available" value="1"<% if (filters.available) { %> checked<% } %>><span>In stock only</span></label></fieldset>
+    <% if (filters.view === 'list') { %><input type="hidden" name="view" value="list"><% } %>
+  </div>
+  <div class="sticky bottom-0 flex gap-3 border-t border-border bg-bg p-4 lg:static lg:border-0 lg:p-0" data-apply><a class="btn btn-line lg:hidden" href="<%= formPath %>">Clear</a><button class="btn flex-1" data-show><span>Show <%= result.total %> <%= result.total === 1 ? 'book' : 'books' %></span></button></div>
+</form></dialog>

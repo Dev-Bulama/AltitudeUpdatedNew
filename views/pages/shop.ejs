@@ -1,0 +1,36 @@
+<div class="tinted"<% if (category) { %> style="--cover:<%= result.items[0]?.cover_color || '#b9861c' %>"<% } %>><div class="wrap pb-8 pt-6 lg:pb-12 lg:pt-8">
+  <% if (category) { %><%- include('../partials/breadcrumbs', { trail: [['Shop', '/shop']] }) %><% } %>
+  <h1 class="text-[clamp(2.7rem,1.8rem+3.6vw,4.7rem)]"><%= title %></h1>
+  <% if (category) { %><p class="prose mt-3 text-lg"><%= category.description %></p><% } %>
+  <nav aria-label="Subjects" class="bleed mt-5"><ul class="flex gap-x-7 whitespace-nowrap"><li><a class="tab" href="/shop"<% if (!category) { %> aria-current="page"<% } %>>All books</a></li><% for (const c of categories) { %><li><a class="tab" href="<%= c.url %>"<% if (category?.id === c.id) { %> aria-current="page"<% } %>><%= c.name %></a></li><% } %></ul></nav>
+</div></div>
+<div class="wrap grid gap-x-14 pb-[clamp(4rem,8vw,7.5rem)] pt-6 lg:grid-cols-[15.5rem_minmax(0,1fr)] lg:pt-10">
+  <%- include('../partials/filters') %>
+  <div id="results" data-title="<%= title %>">
+    <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
+      <p class="mr-auto font-semibold" role="status"><%= result.total %> <%= result.total === 1 ? 'book' : 'books' %></p>
+      <button type="button" class="btn btn-line min-h-11! needs-js lg:hidden!" data-open="filters"><%- include('../partials/icon', { name: 'filter', size: 20 }) %>Filters<% if (chips.length) { %> (<%= chips.length %>)<% } %></button>
+      <div class="flex items-center gap-2"><label for="sort" class="max-sm:hidden">Sort by</label><select id="sort" aria-label="Sort by" name="sort" form="filter-form" class="input select min-h-11! w-auto!"><% for (const [v, l] of Object.entries(sorts)) { %><option value="<%= v %>"<% if (filters.sort === v) { %> selected<% } %>><%= l %></option><% } %></select></div>
+      <div class="flex max-sm:ml-auto" role="group" aria-label="Layout"><% for (const v of ['grid', 'list']) { %><a class="icon-btn <%= filters.view === v ? 'text-accent! bg-sunken' : '' %>" data-swap href="<%= link({ view: v, page: result.page }) %>" aria-label="Show as <%= v %>"<% if (filters.view === v) { %> aria-current="true"<% } %>><%- include('../partials/icon', { name: v }) %></a><% } %></div>
+    </div>
+    <% if (chips.length) { %><ul class="mt-4 flex flex-wrap items-center gap-2" aria-label="Active filters"><% for (const c of chips) { %><li><a class="chip" data-swap href="<%= c.url %>"><span class="sr-only">Remove </span><%= c.label %><%- include('../partials/icon', { name: 'close', size: 15 }) %></a></li><% } %><li><a class="link ml-2" data-swap href="<%= link({ q: '', format: [], category: [], author: [], language: [], min: null, max: null, rating: null, available: false }) %>">Clear all</a></li></ul><% } %>
+    <% if (!result.total) { %>
+      <div class="mt-10 border-t border-border py-14"><h2>Nothing on this shelf yet</h2><p class="prose mt-4 text-lg">No book matches everything you chose. Remove a filter above, or look at one of these.</p>
+        <ul class="mt-6 flex flex-wrap gap-x-8"><% for (const c of categories) { %><li><a class="link" href="<%= c.url %>"><%= c.name %></a></li><% } %></ul></div>
+    <% } else if (filters.view === 'list') { %>
+      <ul class="mt-6"><% for (const book of result.items) { %><li class="border-t border-border"><a href="<%= book.url %><%= filters.format.length === 1 ? `?format=${filters.format[0]}` : '' %>" class="group grid grid-cols-[5.5rem_1fr] gap-x-5 py-6 sm:grid-cols-[7.5rem_1fr_auto] sm:gap-x-8">
+        <span class="book self-start max-sm:row-span-2"><span class="book-in"><%- include('../partials/cover', { book, sizes: '120px' }) %></span></span>
+        <span class="min-w-0"><span class="block font-serif text-[1.65rem] leading-tight group-hover:text-accent"><%= book.title %></span><span class="mt-1 block text-muted"><%= book.authors[0].name %></span><span class="mt-3 block max-w-[52ch]"><%= book.hook %></span><span class="mt-3 flex flex-wrap items-center gap-4"><% if (book.rating) { %><%- include('../partials/stars', { rating: Math.round(book.rating) }) %><% } %><%- include('../partials/format-icons', { book }) %></span></span>
+        <span class="font-semibold max-sm:mt-3 sm:text-right"><% if (!book.offers.some((f) => f.is_available)) { %>Out of stock<% } else { %><%= book.offers.length > 1 ? 'from ' : '' %><%= money(book.list_price_kobo) %><% } %></span></a></li><% } %></ul>
+    <% } else { %>
+      <ul class="mt-8 grid grid-cols-2 gap-x-6 gap-y-11 sm:grid-cols-3 lg:gap-x-10 lg:gap-y-14"><% for (const book of result.items) { %><li><a href="<%= book.url %><%= filters.format.length === 1 ? `?format=${filters.format[0]}` : '' %>" class="group block">
+        <span class="book"><span class="book-in"><%- include('../partials/cover', { book, sizes: '(min-width: 1024px) 270px, (min-width: 640px) 30vw, 44vw' }) %></span></span>
+        <h2 class="mt-5 text-[1.4rem]! leading-tight! group-hover:text-accent"><%= book.title %></h2></a>
+        <p class="mt-1 text-[0.95rem] text-muted"><%= book.authors[0].name %></p>
+        <p class="mb-2.5 mt-1 text-[0.95rem] font-semibold"><% if (!book.offers.some((f) => f.is_available)) { %>Out of stock<% } else { %><%= book.offers.length > 1 ? 'from ' : '' %><%= money(book.list_price_kobo) %><% } %></p><%- include('../partials/format-icons', { book }) %></li><% } %></ul>
+    <% } if (result.pages > 1) { %>
+      <nav class="mt-14 flex items-center justify-between border-t border-border pt-5" aria-label="Pages">
+        <% if (result.page > 1) { %><a class="link" data-swap="top" rel="prev" href="<%= link({ page: result.page - 1 }) %>"><%- include('../partials/icon', { name: 'back', size: 19 }) %>Previous</a><% } else { %><span></span><% } %>
+        <ul class="flex gap-1"><% for (let i = 1; i <= result.pages; i += 1) { %><li><a class="icon-btn font-semibold <%= i === result.page ? 'bg-sunken text-accent!' : '' %>" data-swap="top" href="<%= link({ page: i }) %>" aria-label="Page <%= i %>"<% if (i === result.page) { %> aria-current="page"<% } %>><%= i %></a></li><% } %></ul>
+        <% if (result.page < result.pages) { %><a class="link" data-swap="top" rel="next" href="<%= link({ page: result.page + 1 }) %>">Next<%- include('../partials/icon', { name: 'arrow', size: 19 }) %></a><% } else { %><span></span><% } %></nav><% } %>
+  </div></div>

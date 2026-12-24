@@ -8,7 +8,7 @@
       <img src="/img/brand/wordmark.webp" width="426" height="150" alt="" class="h-9 w-auto max-[359px]:h-7">
     </a>
     <nav aria-label="Main" class="mr-auto hidden lg:block"><ul class="flex">
-      <% for (const l of menus.header) { %><li><a class="nav-link" href="<%= l.url %>"<% if (path.startsWith(l.url)) { %> aria-current="page"<% } %>><%= l.label %></a></li><% } %>
+      <% for (const l of menus.header) { %><li><a class="nav-link" href="<%= l.url %>"<% if (path.startsWith(l.url) || (l.url === '/shop' && /^\/(books|categories)\//.test(path))) { %> aria-current="page"<% } %>><%= l.label %></a></li><% } %>
     </ul></nav>
     <button type="button" class="icon-btn needs-js" data-open="search" aria-label="Search books"><%- include('icon', { name: 'search' }) %></button>
     <button type="button" class="icon-btn needs-js max-sm:hidden!" data-theme-toggle aria-label="Switch between light and dark theme"><span class="theme-sun"><%- include('icon', { name: 'moon' }) %></span><span class="theme-moon"><%- include('icon', { name: 'sun' }) %></span></button>

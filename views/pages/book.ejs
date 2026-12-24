@@ -1,0 +1,73 @@
+<% const author = book.authors[0], stock = (f) => f.type === 'physical' && f.stock > 0 && f.stock <= 5;
+const info = (f) => ({
+  physical: { head: !f.is_available ? 'Out of stock in print' : stock(f) ? `Only ${f.stock} left` : 'In stock', text: f.is_available ? 'Posted to your address with tracking. You will see the delivery cost and dates at checkout.' : 'The other formats are ready to read or hear now.', cta: `Add ${(f.label || '').toLowerCase()} to cart` },
+  ebook: { head: 'Ready as soon as you pay', text: `${(f.files || []).join(' and ')}, ${fileSize(f.file_size_kb || 0)}. Download it, or read it in My Library.`, cta: 'Add ebook to cart' },
+  audiobook: { head: 'Ready as soon as you pay', text: `${duration(f.duration_minutes || 0)} in ${f.chapter_count} chapters. Stream it here, or download the chapters.`, cta: 'Add audiobook to cart' },
+  complete: { head: f.is_available ? 'All three formats together' : 'Not available while print is out of stock', text: `The printed book by post, with the ebook and audiobook straight away. Bought separately: ${money(f.parts_total_kobo || 0)}.`, cta: 'Add Complete Edition to cart' },
+}[f.type]);
+const audio = book.formats.find((f) => f.type === 'audiobook'), print = book.formats.find((f) => f.type === 'physical'), ebook = book.formats.find((f) => f.type === 'ebook');
+const now = info(selected);
+const model = { id: book.id, title: book.title, author: author.name, hook: book.hook, color: book.cover_color, sample: book.sample, pages: print?.pages || 240, front: book.images.large, back: book.images.back, spine: book.images.spine, foil: book.images.foil }; -%>
+<article class="book-page" style="--cover:<%= book.cover_color %>">
+<div class="tinted"><div class="wrap pb-12 pt-4 lg:pb-20">
+  <%- include('../partials/breadcrumbs', { trail: [['Shop', '/shop'], [book.category.name, `/categories/${book.category.slug}`]] }) %>
+  <div class="mt-3 grid gap-9 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-16">
+    <div class="lg:sticky lg:top-28 lg:self-start" data-gallery data-book="<%= JSON.stringify(model) %>">
+      <div class="stage gallery" data-stage><img data-view="front" src="<%= book.images.large %>" srcset="<%= book.images.medium %> 400w, <%= book.images.large %> 800w" sizes="(min-width: 1024px) 400px, 62vw" width="800" height="1200" fetchpriority="high" alt="Front cover of <%= book.title %>"><img data-view="back" hidden src="<%= book.images.back %>" width="600" height="900" loading="lazy" alt="Back cover of <%= book.title %>"></div>
+      <div class="needs-js mt-5 flex flex-wrap items-center justify-center gap-1 sm:gap-3" role="group" aria-label="Views of the book">
+        <button type="button" class="view" data-show-view="front" aria-pressed="true"><img src="<%= book.images.small %>" alt="" width="200" height="300" class="max-sm:hidden">Front</button>
+        <button type="button" class="view" data-show-view="back" aria-pressed="false"><img src="<%= book.images.back %>" alt="" width="600" height="900" class="max-sm:hidden">Back</button>
+        <button type="button" class="view" data-show-view="3d" aria-pressed="false"><%- include('../partials/icon', { name: 'cube', size: 26 }) %><span>View in 3D</span></button>
+        <button type="button" class="link" data-book-open hidden aria-pressed="false"><%- include('../partials/icon', { name: 'open' }) %><span>Open the book</span></button></div>
+      <p class="mt-2 text-center text-[0.95rem] text-muted" role="status" data-gallery-status></p>
+    </div>
+    <div>
+      <% if (book.series) { %><p class="mb-3 text-muted">Book <%= book.series_position %> of <%= book.series.name %></p><% } %>
+      <h1 class="text-[clamp(2.7rem,1.7rem+3.9vw,5rem)] leading-[0.98]"><%= book.title %></h1>
+      <% if (book.subtitle) { %><p class="mt-3 font-serif text-2xl"><%= book.subtitle %></p><% } %>
+      <p class="mt-4 text-lg">by <a class="underline decoration-1 underline-offset-4 hover:text-accent" href="/authors/<%= author.slug %>"><%= author.name %></a></p>
+      <% if (book.rating) { %><p class="mt-2"><a href="#reviews" class="inline-flex min-h-11 items-center gap-3 underline-offset-4 hover:underline"><%- include('../partials/stars', { rating: Math.round(book.rating) }) %><%= book.rating.toFixed(1) %> from <%= book.review_count %> <%= book.review_count === 1 ? 'review' : 'reviews' %></a></p><% } %>
+      <p class="mt-4 max-w-[34ch] font-serif text-[1.55rem] leading-snug"><%= book.hook %></p>
+      <form id="buy" class="mt-7 max-w-[36rem]" action="/cart" method="get" data-buy-box><input type="hidden" name="book" value="<%= book.slug %>">
+        <fieldset><legend class="mb-3 font-bold">Choose a format</legend><div class="formats"><% for (const f of book.formats) { const i = info(f); %>
+          <label class="format"><input type="radio" name="format" value="<%= f.type %>"<% if (f === selected) { %> checked<% } %> data-price="<%= money(f.current_price_kobo) %>" data-was="<%= f.sale_price_kobo ? money(f.price_kobo) : '' %>" data-saving="<%= f.saving_kobo > 0 ? `You save ${money(f.saving_kobo)}` : '' %>" data-label="<%= f.label %>" data-head="<%= i.head %>" data-text="<%= i.text %>" data-cta="<%= f.is_available ? i.cta : 'Out of stock' %>" data-ok="<%= f.is_available ? 1 : 0 %>">
+            <span class="font-semibold"><%= f.label %></span><span class="text-[0.95rem] text-muted"><%= f.is_available ? money(f.current_price_kobo) : 'Out of stock' %></span></label><% } %></div></fieldset>
+        <div class="mt-6" aria-live="polite"><p class="flex flex-wrap items-baseline gap-x-3"><span class="font-serif text-[2.7rem] leading-none" data-f="price"><%= money(selected.current_price_kobo) %></span><s class="text-lg text-muted" data-f="was"><%= selected.sale_price_kobo ? money(selected.price_kobo) : '' %></s><strong class="text-accent" data-f="saving"><%= selected.saving_kobo > 0 ? `You save ${money(selected.saving_kobo)}` : '' %></strong></p>
+          <p class="mt-3"><strong data-f="head"><%= now.head %></strong><br><span class="text-muted" data-f="text"><%= now.text %></span></p></div>
+        <button class="btn mt-5 w-full" data-buy-btn<% if (!selected.is_available) { %> disabled<% } %>><%= selected.is_available ? now.cta : 'Out of stock' %></button></form>
+      <div class="mt-2 flex flex-wrap gap-x-7">
+        <% if (book.sample) { %><button type="button" class="link needs-js" data-open="sample-<%= book.id %>"><%- include('../partials/icon', { name: 'open', size: 20 }) %>Read a sample</button><% } %>
+        <% if (audio?.sample_url) { %><button type="button" class="link needs-js" data-listen aria-expanded="false" aria-controls="listen"><%- include('../partials/icon', { name: 'audiobook', size: 20 }) %>Listen to a sample</button><% } %></div>
+      <% if (audio?.sample_url) { %><div id="listen" class="player" data-player><audio src="<%= audio.sample_url %>" preload="none" controls></audio>
+        <div class="player-ui needs-js"><button type="button" class="btn player-btn" data-play aria-label="Play sample"><span data-icon-play><%- include('../partials/icon', { name: 'play', size: 20 }) %></span><span data-icon-pause hidden><%- include('../partials/icon', { name: 'pause', size: 20 }) %></span></button>
+          <input type="range" min="0" max="100" value="0" step="0.1" aria-label="Position in sample" data-seek><span class="tabular-nums text-[0.95rem]" data-time>0:00</span></div>
+        <p class="mt-2 text-[0.95rem] text-muted">Placeholder music. The narrator’s clip is added in admin.</p></div><% } %>
+    </div></div></div></div>
+
+<div class="wrap section grid gap-14 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-20">
+  <div><h2>About the book</h2><div class="rich mt-6"><%- book.description %></div>
+    <h2 class="mt-14 text-4xl!">Who this is for</h2><ul class="mt-5 max-w-[60ch]"><% for (const w of book.who_for) { %><li class="flex gap-4 border-t border-border py-4 text-lg"><%- include('../partials/icon', { name: 'check', cls: 'mt-1 text-accent' }) %><%= w %></li><% } %></ul></div>
+  <div class="lg:pt-3"><h2 class="text-3xl!">Contents</h2><ol class="mt-4"><% book.toc.forEach((t, i) => { %><li class="flex gap-4 border-t border-border py-2.5"><span class="w-6 text-muted tabular-nums"><%= i + 1 %></span><%= t %></li><% }) %></ol>
+    <h2 class="mt-12 text-3xl!">Details</h2><dl class="mt-4"><% const rows = [['Published', date(book.published_at)], ['Language', book.language], ['Subject', book.category.name]];
+      if (print) rows.push(['Print', `${print.binding}, ${print.pages} pages`], ['Size and weight', `${print.dimensions}, ${print.weight_g} g`], ['ISBN', print.isbn || 'Demo title, none assigned']);
+      if (ebook) rows.push(['Ebook', `${ebook.files.join(' and ')}, ${fileSize(ebook.file_size_kb)}`]);
+      if (audio) rows.push(['Audiobook', `${duration(audio.duration_minutes)}, ${audio.chapter_count} chapters`], ['Read by', audio.narrator]);
+      for (const [k, v] of rows) { %><div class="grid grid-cols-[8.5rem_1fr] gap-4 border-t border-border py-2.5"><dt class="text-muted"><%= k %></dt><dd><%= v %></dd></div><% } %></dl></div></div>
+
+<section class="bg-sunken"><div class="wrap grid items-center gap-8 py-14 sm:grid-cols-[12rem_1fr] sm:gap-12 lg:py-20"><img src="/img/authors/<%= author.portrait %>-400.webp" width="400" height="500" loading="lazy" alt="Illustrated portrait of <%= author.name %>" class="w-40 sm:w-full">
+  <div><h2><%= author.name %></h2><p class="mt-1 text-muted"><%= author.role %></p><p class="prose mt-4 text-lg"><%= author.short_bio %></p><a class="link mt-3" href="/authors/<%= author.slug %>"><%= book.author_books ? `About ${author.name.split(' ')[0]} and ${book.author_books} more ${book.author_books === 1 ? 'book' : 'books'}` : `About ${author.name.split(' ')[0]}` %><%- include('../partials/icon', { name: 'arrow', cls: 'go', size: 19 }) %></a></div></div></section>
+
+<% if (entries.length) { %><section class="wrap section"><div class="section-head"><h2>From this book’s journal</h2><a class="link" href="<%= book.url %>/journal">Open the journal <%- include('../partials/icon', { name: 'arrow', cls: 'go', size: 19 }) %></a></div>
+  <% if (entries.length === 1) { const e = entries[0]; %><a href="<%= e.url %>" class="group grid items-center gap-6 md:grid-cols-[1.1fr_1fr] md:gap-12"><img src="/img/scenes/<%= e.cover %>-1200.webp" srcset="/img/scenes/<%= e.cover %>-480.webp 480w, /img/scenes/<%= e.cover %>-1200.webp 1200w" sizes="(min-width: 768px) 48vw, 92vw" width="1200" height="857" loading="lazy" alt="" class="w-full"><span><span class="block font-serif text-[2.2rem] leading-tight group-hover:text-accent"><%= e.title %></span><span class="mt-3 block text-lg"><%= e.excerpt %></span><span class="mt-3 flex items-center gap-2 text-muted"><% if (e.access === 'buyers') { %><%- include('../partials/icon', { name: 'lock', size: 18 }) %>For buyers, <% } else { %><%= e.kind %>, <% } %><%= e.reading_minutes %> minute read</span></span></a>
+  <% } else { %><ul class="grid gap-10 md:grid-cols-3"><% for (const e of entries) { %><li><%- include('../partials/entry-card', { e }) %></li><% } %></ul><% } %></section><% } %>
+
+<section id="reviews" class="night"><div class="wrap section grid gap-12 lg:grid-cols-[20rem_1fr] lg:gap-20"><div><h2>Reviews</h2>
+  <% if (book.reviews.length) { %><p class="mt-5 flex items-end gap-4"><span class="font-serif text-7xl leading-none text-gold"><%= book.rating.toFixed(1) %></span><span class="pb-1"><%- include('../partials/stars', { rating: Math.round(book.rating) }) %><br><%= book.review_count %> verified <%= book.review_count === 1 ? 'buyer' : 'buyers' %></span></p>
+    <ul class="mt-6 max-w-xs"><% for (const s of book.review_spread) { %><li class="flex items-center gap-3 py-1 text-[0.95rem]"><span class="w-14"><%= s.stars %> <%= s.stars === 1 ? 'star' : 'stars' %></span><span class="h-2 flex-1 bg-border"><span class="block h-2 bg-gold" style="width:<%= (s.count / book.review_count) * 100 %>%"></span></span><span class="w-4 text-right"><%= s.count %></span></li><% } %></ul><p class="mt-5 text-[0.95rem] text-muted">Demo reviews, written for this preview.</p><% } %></div>
+  <% if (book.reviews.length) { %><ul><% book.reviews.forEach((r, i) => { %><li class="<%= i ? 'border-t border-border pt-8' : '' %> pb-8"><%- include('../partials/stars', { rating: r.rating }) %><blockquote class="mt-3 max-w-[46ch] font-serif text-[1.5rem] leading-snug">“<%= r.body %>”</blockquote><p class="mt-3 flex items-center gap-2 text-[0.95rem] text-muted"><%= r.reviewer %><% if (r.is_verified) { %><span class="flex items-center gap-1"><%- include('../partials/icon', { name: 'check', size: 17 }) %>Verified buyer</span><% } %></p></li><% }) %></ul>
+  <% } else { %><p class="max-w-[40ch] text-xl lg:pt-3">Nobody has reviewed this one yet. If you buy it, we will ask what you thought about ten days later.</p><% } %></div></section>
+
+<section class="wrap section"><h2 class="mb-6">You might read next</h2><%- include('../partials/shelf', { books: book.related, label: 'Related books' }) %></section>
+<div class="buy-bar" data-buy-bar hidden><span class="min-w-0 flex-1 leading-tight"><span class="block truncate text-[0.95rem]" data-f="label"><%= selected.label %></span><strong class="text-lg" data-f="price"><%= money(selected.current_price_kobo) %></strong></span><button class="btn" form="buy" data-bar-btn<% if (!selected.is_available) { %> disabled<% } %>><%= selected.is_available ? 'Add to cart' : 'Out of stock' %></button></div>
+</article>
+<% if (book.sample) { %><%- include('../partials/sample-dialog', { b: book, link: false }) %><% } %>

@@ -3,6 +3,10 @@
 // columns, integer ids, money as integer kobo. Phase 2 swaps these arrays for
 // Knex queries inside src/services; templates do not change.
 
+import { bookDetails, physicalSpecs } from './book-details.js';
+
+export { series } from './book-details.js';
+
 export const authors = [
   {
     id: 1, slug: 'ireoluwa-fashgrey', name: 'Ireoluwa Fashgrey', is_demo: true,
@@ -31,15 +35,15 @@ export const authors = [
 ];
 
 export const categories = [
-  { id: 1, slug: 'inner-life', name: 'Inner life' },
-  { id: 2, slug: 'fiction', name: 'Fiction' },
-  { id: 3, slug: 'work-and-leadership', name: 'Work and leadership' },
-  { id: 4, slug: 'nature-and-travel', name: 'Nature and travel' },
+  { id: 1, slug: 'inner-life', name: 'Inner life', description: 'Practices, meditations and honest accounts of getting steadier.' },
+  { id: 2, slug: 'fiction', name: 'Fiction', description: 'Long novels, locked carriages and families who are not saying something.' },
+  { id: 3, slug: 'work-and-leadership', name: 'Work and leadership', description: 'Short, useful books for people who look after other people’s working days.' },
+  { id: 4, slug: 'nature-and-travel', name: 'Nature and travel', description: 'Weather, rivers, roads and what happens when you go and look.' },
 ];
 
 const b = (id, slug, title, author_id, category_id, cover_color, published_at, hook, extra = {}) => ({
   id, slug, title, category_id, cover_color, published_at, hook, status: 'published', language: 'English',
-  subtitle: null, series_id: null, is_demo: true, authors: [author_id], sample: null, ...extra,
+  subtitle: null, series_id: null, is_demo: true, authors: [author_id], sample: null, tags: [], ...bookDetails[id], ...extra,
 });
 
 export const books = [
@@ -97,9 +101,9 @@ const formats = (book_id, { pages, print, sale, stock, binding = 'Paperback', eb
     id: ++fid, book_id, type, price_kobo: naira(price), sale_price_kobo: null, is_active: true,
     sku: `AW-${String(book_id).padStart(3, '0')}-${type.slice(0, 2).toUpperCase()}`, ...more,
   });
-  const rows = [row('physical', print, { binding, stock, pages, sale_price_kobo: sale ? naira(sale) : null })];
-  if (ebook) rows.push(row('ebook', ebook, { pages, files: ['PDF', 'EPUB'] }));
-  if (audio) rows.push(row('audiobook', audio, { duration_minutes: minutes, narrator }));
+  const rows = [row('physical', print, { binding, stock, pages, weight_g: physicalSpecs[book_id][0], dimensions: physicalSpecs[book_id][1], isbn: null, sale_price_kobo: sale ? naira(sale) : null })];
+  if (ebook) rows.push(row('ebook', ebook, { pages, files: ['PDF', 'EPUB'], file_size_kb: 1400 + pages * 9 }));
+  if (audio) rows.push(row('audiobook', audio, { duration_minutes: minutes, narrator, chapter_count: bookDetails[book_id].toc.length, sample_url: '/audio/demo-sample.mp3' }));
   if (bundle) rows.push(row('complete', bundle, {}));
   return rows;
 };
@@ -123,9 +127,9 @@ export const bookFormats = [
 export const salesRank = [12, 1, 7, 5, 3, 2, 10, 6, 11, 4, 9, 8];
 
 export const collections = [
-  { id: 1, slug: 'for-the-long-evening', name: 'For the long evening', description: 'Novels that ask for a lamp, a chair and nowhere to be.', book_ids: [3, 12, 7] },
-  { id: 2, slug: 'begin-again', name: 'Begin again', description: 'Steady company for a fresh start, or a second one.', book_ids: [10, 1, 6] },
-  { id: 3, slug: 'out-of-doors', name: 'Out of doors', description: 'Weather, maps, rivers and very good boots.', book_ids: [4, 9, 2] },
+  { id: 1, slug: 'for-the-long-evening', name: 'For the long evening', description: 'Novels that ask for a lamp, a chair and nowhere to be.', book_ids: [3, 12, 7], notes: { 3: 'Read one part a night and put a lamp out each time. You will regret it by the sixth.', 12: 'One carriage, one question, one sitting. Start after dinner.', 7: 'The slow one. Leave it by the chair and let it take a month.' } },
+  { id: 2, slug: 'begin-again', name: 'Begin again', description: 'Steady company for a fresh start, or a second one.', book_ids: [10, 1, 6], notes: { 10: 'For the second day, when the first brave morning has worn off.', 1: 'Twelve practices, each small enough for a bad Tuesday.', 6: 'One page before sleep. Nothing to finish, nothing to catch up on.' } },
+  { id: 3, slug: 'out-of-doors', name: 'Out of doors', description: 'Weather, maps, rivers and very good boots.', book_ids: [4, 9, 2], notes: { 4: 'Take it outside. It is a better book with the sky above it.', 9: 'Nine places you have not heard of, in the order his mother left them.', 2: 'Fiction, but you will want a map and a long drink of water.' } },
 ];
 
 const r = (id, book_id, reviewer, rating, body) => ({ id, book_id, reviewer, rating, body, is_demo: true, is_verified: true, status: 'approved' });
@@ -136,4 +140,13 @@ export const reviews = [
   r(4, 7, 'Sample reader, Lokoja', 5, 'My grandmother’s village is under a dam. I did not expect a novel to know what that is like.'),
   r(5, 3, 'Sample reader, Enugu', 4, 'Quiet, then suddenly not quiet at all.'),
   r(6, 2, 'Sample reader, Sokoto', 5, 'The sisters argue exactly like mine.'),
+  r(7, 2, 'Sample reader, Abuja', 4, 'Long, and I wanted it longer. The middle slows down at the well, but by then I did not mind waiting.'),
+  r(8, 2, 'Sample reader, Kano', 5, 'Bought the Complete Edition. Listened in traffic, read at night, and never lost my place in the story.'),
+  r(9, 2, 'Sample reader, Ibadan', 3, 'Beautiful, but keep a list of the uncles.'),
+  r(10, 12, 'Sample reader, Minna', 4, 'I guessed one passenger correctly and was very pleased with myself until the last page.'),
+  r(11, 1, 'Sample reader, Calabar', 4, 'Kind without being soft. I still have not reached the top of anything.'),
+  r(12, 4, 'Sample reader, Badagry', 5, 'My father fishes and has corrected two pages. He has also not given it back.'),
+  r(13, 10, 'Sample reader, Owerri', 4, 'The baker’s chapter alone is worth it.'),
+  r(14, 9, 'Sample reader, Warri', 5, 'I went home and asked my mother about her maps. She has some.'),
+  r(15, 11, 'Sample reader, Uyo', 3, 'Short and funny. I would have liked more on what to do when the room will not stay small.'),
 ];

@@ -4,7 +4,7 @@ import { createStage, REST } from './three/stage.js';
 const ease = (from, to, dt, speed) => from + (to - from) * (1 - Math.exp(-dt * speed));
 
 /** Runs the live book inside [data-stage]. Resolves to null if WebGL is missing. */
-export async function startHero({ hero, book, force, onFail }) {
+export async function startHero({ hero, book, force, calm = false, scrollOpens = true, shade = 0.8, onFail }) {
   const stageEl = hero.querySelector('[data-stage]'), openBtn = hero.querySelector('[data-book-open]');
   const canvas = document.createElement('canvas'); canvas.setAttribute('aria-hidden', 'true');
   let stage;
@@ -29,7 +29,7 @@ export async function startHero({ hero, book, force, onFail }) {
 
   function frame(dt) {
     time += dt;
-    scroll = clamp(scrollY / Math.max(1, hero.offsetHeight * 0.8), 0, 1);
+    scroll = scrollOpens ? clamp(scrollY / Math.max(1, hero.offsetHeight * 0.8), 0, 1) : 0;
     if (!drag) {
       dragYaw += velocity * dt; velocity *= Math.exp(-dt * 3);
       if (time - lastDrag > 2.5) dragYaw = ease(dragYaw, Math.round(dragYaw / (Math.PI * 2)) * Math.PI * 2, dt, 1.6);
@@ -38,10 +38,10 @@ export async function startHero({ hero, book, force, onFail }) {
     pose.open = ease(pose.open, open, dt, 3.6); pose.yaw = ease(pose.yaw, target.yaw, dt, 4); pose.pitch = ease(pose.pitch, target.pitch, dt, 4);
     pose.x = ease(pose.x, target.x, dt, 6);
     // Turn toward the reader as the cover opens, and make room for the board.
-    const lift = Math.sin(time * 0.9) * 0.035 * Math.min(1, time), g = model.group, scale = 1 - pose.open * 0.2;
+    const lift = (calm ? 0 : Math.sin(time * 0.9)) * 0.035 * Math.min(1, time), g = model.group, scale = 1 - pose.open * 0.2;
     g.rotation.set(REST.x + pose.pitch, REST.y - pose.open * 0.82 + pose.yaw + dragYaw + pose.x * 0.5, REST.z);
     g.position.set(pose.open * 0.5 + pose.x, lift, 0); g.scale.setScalar(scale);
-    shadow.material.opacity = 0.8 - lift * 3; shadow.position.x = 0.05 + pose.x + pose.open * 0.1;
+    shadow.material.opacity = shade - lift * 3; shadow.position.x = 0.05 + pose.x + pose.open * 0.1;
     model.setOpen(pose.open);
     renderer.render(scene, camera);
   }
@@ -65,7 +65,7 @@ export async function startHero({ hero, book, force, onFail }) {
   canvas.addEventListener('webglcontextlost', () => { if (!dead) fail(); });
 
   hero.addEventListener('pointermove', (e) => {
-    if (e.pointerType === 'touch' || drag) return;
+    if (e.pointerType === 'touch' || drag || calm) return;
     const r = stageEl.getBoundingClientRect();
     target.yaw = clamp((e.clientX - r.left - r.width / 2) / innerWidth, -0.6, 0.6) * 0.5; target.pitch = clamp((e.clientY - r.top - r.height / 2) / innerHeight, -0.6, 0.6) * 0.22;
   });
@@ -86,6 +86,7 @@ export async function startHero({ hero, book, force, onFail }) {
 
   return {
     book: () => current,
+    stop: () => { if (!dead) fail(); },
     async show(b) {
       wanted = b; setOpen(false);
       const next = get(b); target.x = -4.4; // slide out while the next one loads

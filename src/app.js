@@ -25,7 +25,7 @@ app.use(helmet({
     useDefaults: false,
     directives: {
       defaultSrc: ["'self'"], scriptSrc: ["'self'", themeHash], styleSrc: ["'self'"], styleSrcAttr: ["'unsafe-inline'"],
-      imgSrc: ["'self'", 'data:'], fontSrc: ["'self'"], connectSrc: ["'self'"], objectSrc: ["'none'"], baseUri: ["'self'"],
+      mediaSrc: ["'self'"], imgSrc: ["'self'", 'data:'], fontSrc: ["'self'"], connectSrc: ["'self'"], objectSrc: ["'none'"], baseUri: ["'self'"],
       formAction: ["'self'"], frameAncestors: ["'self'"], ...(https ? { upgradeInsecureRequests: [] } : {}),
     },
   },
@@ -39,6 +39,7 @@ const statics = (dir, maxAge, immutable = false) => express.static(path.join(roo
 app.use('/build', statics('build', '1y', true));
 app.use('/fonts', statics('fonts', '1y', true));
 app.use('/img', statics('img', '7d'));
+app.use('/audio', statics('audio', '7d')); // express.static answers Range requests
 
 app.use(renderer(path.join(root, 'views')));
 app.use(async (req, res, next) => {

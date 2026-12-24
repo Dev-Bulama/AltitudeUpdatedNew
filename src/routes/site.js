@@ -2,6 +2,8 @@ import express, { Router } from 'express';
 import { z } from 'zod';
 import { getPage } from '../services/content.js';
 import { getBooksByIds, searchBooks } from '../services/catalogue.js';
+import { shop } from './shop.js';
+import { journal } from './journal.js';
 
 export const site = Router();
 
@@ -33,7 +35,10 @@ site.post('/newsletter', express.urlencoded({ extended: false, limit: '2kb' }), 
 // Component sheet for reviewing the design system.
 site.get('/styleguide', async (req, res) => res.page('pages/styleguide', { title: 'Component sheet', noindex: true, books: await getBooksByIds([1, 5, 9]) }));
 
+site.use(shop);
+site.use(journal);
+
 // Links that already exist in menus but belong to later Phase 1 batches.
 // Each batch removes its own prefixes; the list is empty when Phase 1 ends.
-const UPCOMING = ['/shop', '/books', '/collections', '/categories', '/journal', '/cart', '/checkout', '/track', '/bulk-orders', '/redeem', '/authors', '/about', '/contact', '/policies', '/sign-in', '/account'];
+const UPCOMING = ['/cart', '/checkout', '/track', '/bulk-orders', '/redeem', '/authors', '/about', '/contact', '/policies', '/sign-in', '/account'];
 site.get(UPCOMING.flatMap((p) => [p, `${p}/*rest`]), (req, res) => res.page('pages/upcoming', { title: 'Still being shelved', noindex: true }));

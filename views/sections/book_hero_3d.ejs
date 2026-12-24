@@ -38,11 +38,4 @@ const payload = books.map((b) => ({ id: b.id, title: b.title, author: b.authors[
   <p class="sr-only" aria-live="polite" data-hero-status></p>
 </section>
 <% for (const b of books.filter((x) => x.sample)) { %>
-<dialog id="sample-<%= b.id %>" class="sheet" aria-labelledby="sample-<%= b.id %>-t">
-  <div class="px-6 pb-10 pt-5 md:px-14 md:pb-14">
-    <div class="flex items-center justify-between gap-4"><p class="text-muted">A sample of <%= b.title %></p><button type="button" class="icon-btn -mr-2" data-close aria-label="Close sample"><%- include('../partials/icon', { name: 'close' }) %></button></div>
-    <h2 id="sample-<%= b.id %>-t" class="mt-6 text-4xl!"><%= b.sample.heading %></h2>
-    <div class="mt-6 grid max-w-[62ch] gap-5 font-serif text-[1.3rem] leading-relaxed"><% for (const p of b.sample.paragraphs) { %><p><%= p %></p><% } %></div>
-    <a class="btn mt-9" href="<%= b.url %>">See the book</a>
-  </div>
-</dialog><% } } %>
+<%- include('../partials/sample-dialog', { b, link: true }) %><% } } %>
