@@ -4,8 +4,10 @@ import * as catalogue from '../services/catalogue.js';
 import { listEntries } from '../services/content.js';
 import { breadcrumbLd } from '../lib/breadcrumbs.js';
 import { fieldErrors, form } from '../lib/forms.js';
+import { hoursFor, MOODS, TIMES, WAYS } from '../data/moods.js';
 import { db } from '../db/connection.js';
-import { getLibrary, myReview, saveReview } from '../services/account.js';
+import { readerPrice } from '../services/cart.js';
+import { getLibrary, myReview, printOwner, saveReview } from '../services/account.js';
 
 export const shop = Router();
 
@@ -91,6 +93,14 @@ shop.post('/books/:slug/review', form, (req, res, next) => reviewPage(req, res, 
   await saveReview(req, viewer, book, p.data); return { values: {}, sent: true };
 }));
 
+// The book finder. Staff choose the moods, so an empty shop has no finder yet.
+shop.get('/find', async (req, res) => {
+  const pick = (name, options) => (Object.hasOwn(options, String(req.query[name])) ? req.query[name] : ''), answers = { feel: pick('feel', MOODS), time: pick('time', TIMES), how: pick('how', WAYS) }, asked = Boolean(answers.feel || answers.time || answers.how);
+  const score = (b) => { const hours = hoursFor(b, answers.how), can = b.formats.filter((f) => f.is_available && (answers.how === 'listen' ? ['audiobook', 'complete'] : ['physical', 'ebook', 'complete']).includes(f.type)).length > 0, [, , from, to] = TIMES[answers.time] || [];
+    return [answers.feel ? b.moods?.includes(answers.feel) : true, answers.time ? hours !== null && hours >= from && hours < to : true, answers.how ? can : true]; };
+  const rated = asked ? (await catalogue.getBestsellers(500)).map((b) => ({ b, s: score(b) })).filter(({ s }) => s[2] && (s[0] || !answers.feel)) : [], full = rated.filter(({ s }) => s.every(Boolean));
+  return res.page('pages/find', { title: 'Find a book', description: 'Three short questions that lead to a book worth your time.', noindex: asked, MOODS, TIMES, WAYS, answers, asked, exact: full.length > 0, books: (full.length ? full : rated).slice(0, 8).map(({ b }) => b) });
+});
 shop.get('/collections', async (req, res) => res.page('pages/collections', {
   title: 'Collections', description: 'Short shelves put together by hand, each for a particular mood.',
   collections: await catalogue.listCollections(), categories: await catalogue.listCategories(),
@@ -125,7 +135,9 @@ shop.get('/books/:slug', async (req, res, next) => {
   const book = await catalogue.getBook(req.params.slug);
   if (!book) return next();
   const asked = book.formats.find((f) => f.type === req.query.format);
+  const mine = (await printOwner(res.locals.viewer))?.get(book.id), reader = book.formats.filter((f) => mine?.[f.type] && f.is_available && readerPrice(f.current_price_kobo) < f.current_price_kobo).map((f) => ({ label: f.label.toLowerCase(), price_kobo: readerPrice(f.current_price_kobo) }));
   return res.page('pages/book', {
+    reader,
     title: book.seo_title || `${book.title} by ${book.authors[0].name}`, description: book.seo_description || `${book.hook} In ${book.formats.filter((f) => f.type !== 'complete').map((f) => f.label.toLowerCase()).join(', ')}.`,
     ogImage: book.images.large, book, selected: asked || book.formats.find((f) => f.is_available) || book.formats[0],
     entries: await listEntries({ book_id: book.id, limit: 3 }), jsonLd: bookLd(book, res.locals.origin),

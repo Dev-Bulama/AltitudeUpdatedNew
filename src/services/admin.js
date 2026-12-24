@@ -6,6 +6,7 @@ import { demoOrders } from '../data/demo/commerce.js';
 import { store } from '../lib/store.js';
 import { count, naira } from '../lib/fields.js';
 import { fromRow } from '../db/rows.js';
+import { listScripts } from './scripts.js';
 import { config } from '../lib/config.js';
 import { hydrate } from './catalogue.js';
 import { lastRun } from './cron.js';
@@ -123,7 +124,7 @@ export const getEmailStep = async (id) => (db ? getStep(id) : demo.sequences.fla
 /** Puts failed emails back in line. */
 export async function retryEmail(req, id) { const row = await db('email_queue').where({ id, status: 'failed' }).first(); if (row) { await db('email_queue').where({ id }).update({ status: 'waiting', attempts: 0, send_at: sqlDate() }); await audit(req, 'Tried an email again', row.to_address); } return {}; }
 export const getMarketing = async () => ({ coupons: store.coupons, quotes: await listQuotes(), tiers: store.bulkTiers });
-export const getScripts = async () => (db ? [] : demo.scripts);
+export const getScripts = async () => (db ? listScripts() : demo.scripts);
 export const getDelivery = async () => ({ zones: store.deliveryZones.map((z) => ({ ...z, rates: store.deliveryRates.filter((r) => r.zone_id === z.id) })), settings: store.deliverySettings });
 /** Delivery prices from the settings form, checked. */
 export async function readDelivery(body) {

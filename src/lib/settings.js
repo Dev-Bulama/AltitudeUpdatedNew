@@ -12,7 +12,9 @@ export const CORE_SETTINGS = [
   { id: 'email', group: 'email', label: 'Email', fields: [
     { name: 'reply_to', label: 'Replies go to', type: 'email', max: 254, optional: true, hint: 'The sending mailbox is set in the hosting settings.', schema: email }, { name: 'hourly_limit', label: 'Most emails in an hour', inputmode: 'numeric', initial: 100, hint: 'Match your mailbox plan.', schema: count(5000, 'Enter a whole number up to 5000.') }] },
   { id: 'downloads', group: 'downloads', label: 'Downloads', fields: [
-    { name: 'link_hours', label: 'Links last, hours', inputmode: 'numeric', initial: 72, schema: count(720, 'Enter up to 720 hours.') }, { name: 'link_uses', label: 'Downloads allowed per file', inputmode: 'numeric', initial: 5, schema: count(100, 'Enter up to 100.') }] },
+    { name: 'link_hours', label: 'Links last, hours', inputmode: 'numeric', initial: 72, schema: count(720, 'Enter up to 720 hours.') }, { name: 'link_uses', label: 'Downloads allowed per file', inputmode: 'numeric', initial: 5, schema: count(100, 'Enter up to 100.') },
+    { name: 'mark_pdfs', label: 'Buyer’s name on PDFs', initial: 'yes', options: [['yes', 'Yes, small at the foot of each page'], ['no', 'No']], hint: 'With the order number. It discourages sharing.', schema: z.enum(['yes', 'no'], 'Choose yes or no.') }] },
+  { id: 'upgrades', group: 'upgrades', label: 'Adding a format', fields: [{ name: 'upgrade_percent', label: 'Off the ebook or audiobook for people who bought the printed book, percent', inputmode: 'numeric', initial: 0, hint: 'They must be signed in. 0 switches it off.', schema: count(90, 'Enter a whole number up to 90.') }] },
   { id: 'audit', group: 'audit', label: 'Audit', fields: [{ name: 'retention', label: 'Keep records for, months', inputmode: 'numeric', initial: 24, schema: count(120, 'Enter up to 120 months.') }] },
 ];
 /** A setting's value, or its starting value when nobody has set it. */

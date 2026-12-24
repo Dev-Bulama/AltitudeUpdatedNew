@@ -90,3 +90,7 @@ if (hero) {
     if (document.readyState === 'complete') ready(); else addEventListener('load', ready, { once: true });
   }
 }
+
+if (document.getElementById('embeds')) { const go = () => import('./embeds.js'); if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true }); }
+if (document.querySelector('[data-reader]')) import('./reader.js');
+if (document.querySelector('[data-sound]')) import('./sound.js');

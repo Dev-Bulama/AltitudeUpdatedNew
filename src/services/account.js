@@ -6,6 +6,8 @@ import { refresh } from '../lib/store.js';
 import { audit } from './audit.js';
 import * as auth from './auth.js';
 import { getBooksByIds } from './catalogue.js';
+import { readerPrice } from './cart.js';
+import { listProgress } from './progress.js';
 import { digitalFor, findOrder, presentMany } from './orders.js';
 
 export const getViewer = async (cookie) => (cookie?.demo === 1 ? demo.demoUser : null);
@@ -22,17 +24,25 @@ export async function getLibrary(user) {
   const owned = new Map();
   for (const order of await listOrders(user)) for (const { book, format, ...line } of order.items) {
     if (db && !line.has_ebook && !line.has_audio && (!line.needs_post || order.is_closed)) continue;
-    const row = owned.get(book.id) || { book, has_ebook: false, has_audio: false, has_print: false, bought_at: order.placed_at };
+    const row = owned.get(book.id) || { book, has_ebook: false, has_audio: false, has_print: false, bought_at: order.placed_at, order_id: null };
+    if (line.has_ebook) row.order_id ??= order.id; // the newest one, whose name goes on the PDF
     if (db ? line.has_ebook : ['ebook', 'complete'].includes(format.type)) row.has_ebook = true;
     if (db ? line.has_audio : ['audiobook', 'complete'].includes(format.type)) row.has_audio = true;
     if (db ? line.needs_post : ['physical', 'complete'].includes(format.type)) row.has_print = true;
     owned.set(book.id, row);
   }
+  const places = db ? await listProgress(user) : demo.demoProgress;
   for (const r of owned.values()) r.digital = await digitalFor(r.book, r);
-  return [...owned.values()].map((r) => ({ ...r, progress: (db ? [] : demo.demoProgress).find((p) => p.book_id === r.book.id) || null }));
+  const reduced = readerPrice(10_000) < 10_000 ? readerPrice : null;
+  return [...owned.values()].map((r) => ({ ...r, upgrade: reduced && r.has_print ? { ebook: r.has_ebook ? null : reduced, audiobook: r.has_audio ? null : reduced } : null, progress: places.find((p) => p.book_id === r.book.id) || null }));
 }
 export const ownsBook = async (user, book_id, kind = null) => Boolean(user && (await getLibrary(user)).some((r) => r.book.id === book_id && (!kind || r[kind === 'audio' ? 'has_audio' : 'has_ebook'])));
 
+/** Titles this person has in print and not yet in the other format. */
+export async function printOwner(user) {
+  if (!db || !user) return null;
+  return new Map((await getLibrary(user)).filter((r) => r.has_print).map((r) => [r.book.id, { ebook: !r.has_ebook, audiobook: !r.has_audio }]));
+}
 // Every query below names the owner, so no id from a form can reach someone else's row.
 export const getWishlist = async (user) => (await withBooks(db ? await db('wishlists').where({ user_id: user.id }).orderBy('created_at', 'desc') : demo.demoWishlist)).map((w) => ({ ...w, format: w.book.formats.find((f) => f.type === w.format) || w.book.formats[0] }));
 export const saveToWishlist = async (user, book_id, format) => db('wishlists').insert({ user_id: user.id, book_id, format }).onConflict(['user_id', 'book_id']).merge(['format']);

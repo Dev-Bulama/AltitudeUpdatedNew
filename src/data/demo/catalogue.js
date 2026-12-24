@@ -45,9 +45,10 @@ export const categories = [
   { id: 5, slug: 'mind-and-society', name: 'Mind and society', description: 'Arguments about belief, responsibility and the standards people live by.' },
 ];
 
+const MOODS_OF = { 1: ['calm', 'comforted', 'hopeful'], 2: ['moved', 'curious'], 3: ['moved'], 4: ['calm'], 5: ['braver', 'curious'], 6: ['calm', 'comforted'], 7: ['moved', 'calm'], 8: ['hopeful', 'braver'], 9: ['moved', 'comforted'], 10: ['hopeful', 'braver'], 11: ['curious'], 12: ['curious', 'moved'] };
 const b = (id, slug, title, author_id, category_id, cover_color, published_at, hook, extra = {}) => ({
   id, slug, title, category_id, cover_color, published_at, hook, status: 'published', language: 'English',
-  subtitle: null, series_id: null, is_demo: true, authors: [author_id], sample: null, tags: [], ...bookDetails[id], ...extra,
+  subtitle: null, series_id: null, is_demo: true, authors: [author_id], sample: null, tags: [], moods: MOODS_OF[id] || [], ...bookDetails[id], ...extra,
 });
 
 export const books = [

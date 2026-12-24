@@ -53,11 +53,12 @@ export async function findCode(input) {
 
 /** The files a buyer may open, with the addresses that check who is asking. */
 export async function digitalFor(book, { has_ebook, has_audio }) {
-  if (!db) return { ebooks: has_ebook ? ['EPUB', 'PDF'].map((label) => ({ label, url: `/download/${book.slug}/${label.toLowerCase()}` })) : [], chapters: has_audio ? (book.toc.length ? book.toc : ['Full audiobook']).map((title) => ({ title, url: `/download/${book.slug}/mp3`, play: '/audio/demo-sample.mp3' })) : [], all: null };
+  if (!db) return { ebooks: has_ebook ? ['EPUB', 'PDF'].map((label) => ({ label, url: `/download/${book.slug}/${label.toLowerCase()}` })) : [], chapters: has_audio ? (book.toc.length ? book.toc : ['Full audiobook']).map((title) => ({ title, url: `/download/${book.slug}/mp3`, play: '/audio/demo-sample.mp3' })) : [], all: null, read: null };
   const files = store.bookFiles.filter((f) => f.book_id === book.id), audio = files.filter((f) => f.kind === 'audio');
   return {
+    read: has_ebook && files.some((f) => f.kind !== 'audio') ? `/read/${book.id}` : null,
     ebooks: has_ebook ? files.filter((f) => f.kind !== 'audio').sort((a, b) => a.kind.localeCompare(b.kind)).map((f) => ({ label: f.kind.toUpperCase(), url: `/files/${f.id}` })) : [],
-    chapters: has_audio ? audio.map((f) => ({ title: f.title, url: `/files/${f.id}`, play: `/files/${f.id}/play` })) : [],
+    chapters: has_audio ? audio.map((f) => ({ id: f.id, title: f.title, url: `/files/${f.id}`, play: `/files/${f.id}/play` })) : [],
     all: has_audio && audio.length > 1 && audio.every((f) => f.crc32 !== null) && audio.reduce((n, f) => n + f.size_bytes, 0) < MAX_ZIP ? `/files/all/${book.id}` : null,
   };
 }
@@ -68,7 +69,7 @@ export async function present(row, items = null, events = null) {
   const address = json(row.address), saved = json(row.delivery), delivery = saved && { ...saved, eta: saved.eta || null }, gift = json(row.gift), posted = Boolean(delivery), closed = isClosed(row);
   const lines = []; for (const i of items) {
     const book = hydrate(store.books.find((b) => b.id === i.book_id), { hidden: true }), has_ebook = !closed && !i.is_shared && ['ebook', 'complete'].includes(i.type), has_audio = !closed && !i.is_shared && ['audiobook', 'complete'].includes(i.type);
-    lines.push({ key: `${i.book_id}-${i.type}`, book: { ...book, title: i.title }, qty: i.qty, is_shared: i.is_shared, needs_post: posted && ['physical', 'complete'].includes(i.type), has_ebook, has_audio, format: { type: i.type, label: i.label, current_price_kobo: Number(i.unit_kobo) }, total_kobo: Number(i.unit_kobo) * i.qty, stock_taken: i.stock_taken, digital: await digitalFor(book, { has_ebook, has_audio }) });
+    lines.push({ key: `${i.book_id}-${i.type}`, book: { ...book, title: i.title }, qty: i.qty, dedication: i.dedication, is_shared: i.is_shared, needs_post: posted && ['physical', 'complete'].includes(i.type), has_ebook, has_audio, format: { type: i.type, label: i.label, current_price_kobo: Number(i.unit_kobo) }, total_kobo: Number(i.unit_kobo) * i.qty, stock_taken: i.stock_taken, digital: await digitalFor(book, { has_ebook, has_audio }) });
   }
   const at = events.map((e) => ({ ...e, at: iso(e.created_at) })), ended = ['returned', 'cancelled'].includes(row.status), steps = posted ? STEPS : ['paid'];
   const timeline = steps.map((s) => ({ status: s, label: LABELS[s], ...at.filter((e) => e.status === s).at(-1), is_done: at.some((e) => e.status === s) })).filter((s) => s.is_done || !ended); if (ended) timeline.push({ status: row.status, label: LABELS[row.status], note: '', at: iso(row.updated_at), ...at.filter((e) => e.status === row.status).at(-1), is_done: true });

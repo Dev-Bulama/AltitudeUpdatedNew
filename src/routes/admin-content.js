@@ -2,6 +2,7 @@
 // database the screens show example rows and save nothing.
 import express from 'express';
 import { z } from 'zod';
+import { MOODS } from '../data/moods.js';
 import { db } from '../db/connection.js';
 import { sameOrigin } from '../lib/forms.js';
 import { CORE_SETTINGS } from '../lib/settings.js';
@@ -21,7 +22,7 @@ export function contentRoutes(router, get, change) {
   // Each screen's data in one place, so an error can draw the same screen again.
   const load = {
     books: async (q = '') => ({ q, books: await admin.listAdminBooks(q), taxonomy: await admin.getTaxonomy(), terms: edit.TERMS, csvColumns: edit.CSV_COLUMNS }),
-    book: async (id) => { const book = id === 'new' ? undefined : await admin.getAdminBook(num(id)); return book === null ? null : { book, taxonomy: await admin.getTaxonomy(), titles: await admin.listAdminBooks(), pictures: await admin.listPictures(), posted: null, errors: {} }; },
+    book: async (id) => { const book = id === 'new' ? undefined : await admin.getAdminBook(num(id)); return book === null ? null : { MOODS, book, taxonomy: await admin.getTaxonomy(), titles: await admin.listAdminBooks(), pictures: await admin.listPictures(), posted: null, errors: {} }; },
     entry: async (id) => { const entry = id === 'new' ? undefined : (await admin.listAdminEntries()).find((e) => e.id === num(id)) || null; return entry === null ? null : { entry, titles: await admin.listAdminBooks(), taxonomy: await admin.getTaxonomy(), pictures: await admin.listPictures(), posted: null, errors: {} }; },
     term: async (kind, id) => { const t = Object.hasOwn(edit.TERMS, kind) && edit.TERMS[kind], row = t && (await admin.getTaxonomy())[t.table].find((x) => x.id === num(id)); return row ? { kind, term: t, row, titles: await admin.listAdminBooks(), pictures: await admin.listPictures(), posted: null, errors: {} } : null; },
     page: async (id, sections) => {

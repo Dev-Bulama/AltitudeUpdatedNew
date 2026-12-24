@@ -43,3 +43,10 @@ describe('builder pages', () => {
     expect(urls).toHaveLength(5); for (const u of urls) expect((await request(app).get(u)).status, u).toBe(200);
   });
 });
+
+describe('reading in the preview', () => {
+  it('opens a sample in the reader, and only for books on the shelf', async () => {
+    const r = await request(app).get('/read/2').set('Cookie', demo); expect(r.status).toBe(200); expect(r.text).toContain('data-reader'); expect(r.text).toContain('A short sample stands in'); expect((await request(app).get('/read/2')).status).toBe(404); expect((await request(app).get('/read/4').set('Cookie', demo)).status).toBe(404);
+    expect((await request(app).get('/find?feel=braver')).text).toContain('id="found"'); expect((await request(app).get('/admin/scripts')).text).toContain('Example chatbot');
+  });
+});

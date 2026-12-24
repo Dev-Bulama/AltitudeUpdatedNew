@@ -82,6 +82,14 @@ export const migrations = [
     if (!(await db.schema.hasColumn('email_queue', 'token'))) await db.schema.alterTable('email_queue', (t) => { ref(t, 'step_id', 'email_steps', 'SET NULL'); t.specificType('token', 'char(64)').unique(); t.dateTime('clicked_at'); t.dateTime('unsubscribed_at'); t.index(['to_address', 'status']); });
     if (!(await db('email_sequences').first())) { const [sequence_id] = await db('email_sequences').insert({ name: DEFAULT_SEQUENCE.name, is_active: true }); await db('email_steps').insert(DEFAULT_SEQUENCE.steps.map((s) => ({ ...s, sequence_id }))); }
   }],
+  ['007_extras', async (db) => {
+    await make(db, 'scripts', (t) => { id(t); t.string('name', 80).notNullable(); t.text('code').notNullable(); t.string('position', 5).notNullable().defaultTo('body'); t.string('domains', 1000).notNullable().defaultTo(''); t.string('include', 500).notNullable().defaultTo('*'); t.string('exclude', 500).notNullable().defaultTo('/checkout*'); t.string('device', 8).notNullable().defaultTo('all'); t.integer('delay_seconds').unsigned().notNullable().defaultTo(3); t.boolean('is_active').notNullable().defaultTo(false); t.boolean('is_test').notNullable().defaultTo(true); times(t, db); });
+    // What a script was before each change, so a bad paste can be undone.
+    await make(db, 'script_versions', (t) => { id(t); ref(t, 'script_id', 'scripts', 'CASCADE').notNullable(); t.json('content').notNullable(); t.string('actor', 254).notNullable(); t.dateTime('created_at').notNullable(); });
+    // A PDF with the buyer's name on it, made once for each order and file.
+    await make(db, 'pdf_copies', (t) => { id(t); ref(t, 'order_id', 'orders', 'CASCADE').notNullable(); t.integer('file_id').unsigned().notNullable(); t.string('status', 8).notNullable().defaultTo('waiting').index(); t.string('file_key', 80); t.integer('attempts').unsigned().notNullable().defaultTo(0); t.dateTime('claimed_at'); t.dateTime('used_at').notNullable(); t.unique(['order_id', 'file_id']); });
+    if (!(await db.schema.hasColumn('order_items', 'dedication'))) await db.schema.alterTable('order_items', (t) => { t.string('dedication', 100); });
+  }],
 ];
 
 /** Runs what is missing. A database lock keeps two starting copies apart, and

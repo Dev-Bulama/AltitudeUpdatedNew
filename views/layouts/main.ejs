@@ -27,5 +27,6 @@
 <main id="main" tabindex="-1" class="outline-none"><%- body %></main>
 <%- include('partials/footer') %>
 <%- include('partials/dialogs') %>
-</body>
+<% if (locals.embeds?.length) { %><script type="application/json" id="embeds"><%- JSON.stringify(embeds).replace(/</g, '\\u003c') %></script>
+<% } %></body>
 </html>

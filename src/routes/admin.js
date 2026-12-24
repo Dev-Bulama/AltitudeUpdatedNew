@@ -13,6 +13,7 @@ import * as sell from '../services/commerce.js';
 import { canSend, sendNow } from '../services/mail.js';
 import { sendSoon } from '../services/outbox.js';
 import * as mails from '../services/sequences.js';
+import { changeScript } from '../services/scripts.js';
 import { contentRoutes } from './admin-content.js';
 import { adminPayments } from './admin-payments.js';
 
@@ -69,7 +70,7 @@ adminRouter.post('/admin/emails/preview', express.json({ limit: '60kb' }), async
   const { origin } = res.locals, d = parsed.data, mail = renderEmail(d, await mails.sampleValues(origin, d.coupon.trim().toUpperCase()), { origin, isMarketing: d.is_marketing });
   return res.json({ ...mail, problems: checkTemplate(`${d.subject}${d.preview}${d.body}`, tagsFor(d.kind)) });
 });
-get('/scripts', 'scripts', 'Chatbot and scripts', async () => ({ scripts: await admin.getScripts() }));
+get('/scripts', 'scripts', 'Chatbot and scripts', async () => ({ scripts: await admin.getScripts(), errors: {}, posted: null }));
 get('/users', 'users', 'Users and roles', async () => ({ staff: await admin.listStaff(), permissions: PERMISSIONS, rolePermissions: ROLE_PERMISSIONS }));
 const auditFilters = (q) => ({ user: str(q.user), role: Object.hasOwn(ROLES, str(q.role)) ? q.role : '', action: str(q.action), from: /^\d{4}-\d\d-\d\d$/.test(q.from) ? q.from : '', to: /^\d{4}-\d\d-\d\d$/.test(q.to) ? q.to : '' });
 get('/audit', 'audit', 'Audit', async (req) => { const filters = auditFilters(req.query), logs = await admin.listAudit({ ...filters, before_id: Number(req.query.before) || null }); return { filters, logs, more: db && logs.length === 100 ? new URLSearchParams({ ...filters, before: logs.at(-1).id }) : '', actions: await admin.listAuditActions(), exportUrl: `/admin/audit/export.csv?${new URLSearchParams(filters)}` }; });
@@ -132,6 +133,10 @@ if (db) {
     const { action } = req.body; if (action === 'copy') { const r = await mails.copyStep(req, id); return r && { go: `/admin/emails/${r.id}` }; }
     if (action === 'remove') { const r = await mails.removeStep(req, id); return r && { go: '/admin/emails?did=done' }; }
     const saved = await mails.saveStep(req, id, req.body); return !saved || saved.problem || action !== 'send' ? saved : mails.sendLetter(req, id, res.locals.origin);
+  });
+  adminRouter.post('/admin/scripts', change, async (req, res) => {
+    const r = await changeScript(req, req.body); if (!r?.errors) return res.redirect(303, `/admin/scripts${r ? '?did=done' : ''}`);
+    const { current: _current, ...posted } = req.body; return res.status(422).page('pages/admin/scripts', { title: 'Chatbot and scripts', layout: 'admin', scripts: await admin.getScripts(), errors: r.errors, posted });
   });
   adminRouter.post('/admin/quotes/:id', change, async (req, res, next) => {
     const id = Number(req.params.id) || 0, r = await sell.answerQuote(req, id, { total: req.body.total, delivery: str(req.body.delivery), note: str(req.body.note, 400), action: req.body.action, origin: res.locals.origin }); if (!r) return next();

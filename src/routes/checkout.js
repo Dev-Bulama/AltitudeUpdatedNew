@@ -5,7 +5,7 @@ import { fieldErrors, form } from '../lib/forms.js';
 import { parseCart, priceCart } from '../services/cart.js';
 import { db, json } from '../db/connection.js';
 import { refresh } from '../lib/store.js';
-import { getAddresses } from '../services/account.js';
+import { getAddresses, printOwner } from '../services/account.js';
 import { saveConsent } from '../services/auth.js';
 import { createOrder, settle, settleFree, startPayment, takeWebhook } from '../services/commerce.js';
 import { newLink } from '../services/outbox.js';
@@ -38,7 +38,7 @@ const readValues = (body) => ({ ...Object.fromEntries(FIELDS.map((k) => [k, type
 const previewSettings = (req) => readCookie(req, 'pay_preview');
 
 async function show(req, res, values, { status = 200, errors = {}, notice = '' } = {}) {
-  const totals = await priceCart(readCart(req), values);
+  const totals = await priceCart(readCart(req), { ...values, owned: await printOwner(res.locals.viewer) });
   if (!totals.lines.length || totals.has_problem) return res.redirect(303, '/cart');
   const methods = (await getPaymentMethods(previewSettings(req))).map((m) => ({ ...m, charge: chargeFor(m, totals.total_kobo) }));
   return res.status(status).page('pages/checkout', { title: 'Checkout', noindex: true, totals, values, errors, notice, methods, chosen: methods.find((m) => m.id === values.payment) || methods[0], countries: COUNTRIES, states: NIGERIAN_STATES });
@@ -57,7 +57,7 @@ checkout.post('/checkout', form, async (req, res) => {
   const values = readValues(req.body);
   if (req.body.action === 'update') return show(req, res, values); // address or choice changed
   if (db) { if (!(await allow(`checkout:${req.ip}`, 40, 60))) return show(req, res, values, { status: 429, notice: 'That is a lot of orders in one hour. Wait a while and try again.' }); await refresh().catch(() => {}); } // prices and stock as they are this second
-  const cart = readCart(req), totals = await priceCart(cart, values);
+  const cart = readCart(req), totals = await priceCart(cart, { ...values, owned: await printOwner(res.locals.viewer) });
   if (!totals.lines.length || totals.has_problem) return res.redirect(303, '/cart');
   const errors = {}, contact = Contact.safeParse(values), address = totals.has_physical ? Address.safeParse(values) : null;
   if (!contact.success) Object.assign(errors, fieldErrors(contact.error));

@@ -4,6 +4,7 @@
 import { z } from 'zod';
 import { db, sqlDate } from '../db/connection.js';
 import { fromRow, toRow } from '../db/rows.js';
+import { MOODS } from '../data/moods.js';
 import { count, flag, line, lines, localTime, many, maybe, naira, picture, slug, slugify, timing } from '../lib/fields.js';
 import { fieldErrors } from '../lib/forms.js';
 import { cleanHtml } from '../lib/sanitize.js';
@@ -44,6 +45,7 @@ const Book = z.object({
   sample_heading: line(120), sample_text: z.string().max(12000).default('').transform((v) => v.split(/\n\s*\n|\r\n\s*\r\n/).map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean)),
   slug, seo_title: line(120), seo_description: line(300), language: line(60, 'Enter the language.'), status: z.enum(['published', 'draft', 'scheduled', 'archived']), publish_at: localTime,
   author: count(1e9, 'Choose an author.'), category: count(1e9, 'Choose a subject.'), series: maybe(count(1e9)), related: many, cover: picture, back_cover: picture, cover_color: z.string().regex(/^#[0-9a-f]{6}$/i, 'Choose a colour.').default('#5b4214'),
+  moods: z.union([z.string(), z.array(z.string())]).optional().transform((v) => [v ?? []].flat().filter((m) => Object.hasOwn(MOODS, m))), dedication_kobo: maybe(naira).transform((v) => v || null),
   is_featured: flag, details_pending: flag, binding: line(40), stock: whole, stock_was: whole, weight_g: maybe(count(20000, 'Enter the weight in grams, such as 450.')), pages: whole, dimensions: line(40), isbn: line(20), narrator: line(120),
 });
 export async function saveBook(req, id, form) {

@@ -11,7 +11,7 @@
       <% for (const l of menus.header) { %><li><a class="nav-link" href="<%= l.url %>"<% if (path.startsWith(l.url) || (l.url === '/shop' && /^\/(books|categories)\//.test(path))) { %> aria-current="page"<% } %>><%= l.label %></a></li><% } %>
     </ul></nav>
     <button type="button" class="icon-btn needs-js" data-open="search" aria-label="Search books"><%- include('icon', { name: 'search' }) %></button>
-    <button type="button" class="icon-btn needs-js max-sm:hidden!" data-theme-toggle aria-label="Switch between light and dark theme"><span class="theme-sun"><%- include('icon', { name: 'moon' }) %></span><span class="theme-moon"><%- include('icon', { name: 'sun' }) %></span></button>
+    <button type="button" class="icon-btn needs-js max-sm:hidden!" data-theme-toggle aria-label="Evening mode, a dimmer theme"><span class="theme-sun"><%- include('icon', { name: 'moon' }) %></span><span class="theme-moon"><%- include('icon', { name: 'sun' }) %></span></button>
     <a href="/account" class="icon-btn max-sm:hidden!" aria-label="Your account"><%- include('icon', { name: 'user' }) %></a>
     <a href="/cart" class="icon-btn" aria-label="Cart, <%= cartCount ? `${cartCount} ${cartCount === 1 ? 'item' : 'items'}` : 'empty' %>" data-cart-link><%- include('icon', { name: 'bag' }) %><span class="cart-badge" data-cart-badge<% if (!cartCount) { %> hidden<% } %>><%= cartCount > 99 ? '99+' : cartCount %></span></a>
     <button type="button" class="icon-btn needs-js lg:hidden!" data-open="menu" aria-label="Open menu"><%- include('icon', { name: 'menu' }) %></button>

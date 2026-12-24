@@ -185,7 +185,29 @@
   .js .player:not(.is-open) { display: none; }
   .player-ui { display: flex; align-items: center; gap: 1rem; }
   .player-btn { width: 3.25rem; padding: 0; border-radius: 50%; }
-  .player input { flex: 1; min-width: 0; height: 2.75rem; accent-color: var(--accent-text); cursor: pointer; }
+  .player input[type='range'] { flex: 1; min-width: 0; height: 2.75rem; accent-color: var(--accent-text); cursor: pointer; }
+  .reader-bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.75rem; }
+  .reader-page { min-height: calc(100dvh - 6.5rem); padding: 2.5rem 1.25rem 3rem; }
+  .reader-page > * { width: 100%; max-width: 38rem; margin-inline: auto; }
+  .reader-note:empty { display: none; }
+  .reader-text { font-family: var(--font-serif); line-height: 1.68; overflow-wrap: break-word; }
+  .reader-text.is-sans { font-family: var(--font-sans); }
+  .reader-text img { max-height: 80vh; margin: 1.5em auto; width: auto; }
+  .reader-text table { display: block; overflow-x: auto; }
+  .reader-text pre { overflow-x: auto; }
+  .reader-text blockquote { margin-block: 1.2em; padding-left: 1.2em; border-left: 2px solid var(--gold); }
+  .reader-text a { text-decoration: underline; text-underline-offset: 0.2em; }
+  .reader-text ul, .reader-text ol { margin-block: 1em; padding-left: 1.4em; list-style: disc; }
+  .reader-text ol { list-style: decimal; }
+  .reader-text p { margin-block: 0.9em; }
+  .reader-text :is(h1, h2, h3, h4, h5, h6) { margin: 1.8em 0 0.7em; font-size: 1.35em; line-height: 1.2; }
+  .reader-text h1 { font-size: 1.8em; }
+  .reader-nav { display: flex; justify-content: space-between; gap: 1rem; margin-top: 3.5rem !important; }
+  .reader-nav[hidden] { display: none; }
+  .reader-foot { position: sticky; bottom: 0; display: flex; justify-content: space-between; gap: 1.5rem; padding: 0.55rem 1.25rem calc(0.55rem + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--border); font-size: 0.95rem; color: var(--muted); }
+  .reader-keep { position: fixed; right: 1rem; bottom: 4rem; z-index: 25; }
+  .reader-entry { display: block; width: 100%; min-height: 2.75rem; padding-block: 0.6rem; border-top: 1px solid var(--border); text-align: left; }
+  .reader-entry[aria-current] { font-weight: 700; color: var(--accent-text); }
   .buy-bar { position: fixed; inset: auto 0 0; z-index: 30; display: flex; align-items: center; gap: 1rem; padding: 0.7rem 1.15rem calc(0.7rem + env(safe-area-inset-bottom)); background: var(--raised); border-top: 1px solid var(--border); box-shadow: 0 -10px 24px -14px rgb(var(--shadow) / 0.45); }
   @media (min-width: 1024px) { .buy-bar { display: none; } }
 

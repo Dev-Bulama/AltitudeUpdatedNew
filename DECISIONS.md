@@ -91,3 +91,17 @@
 | 87 | Bestsellers come from the last 90 days of sales, then from the order staff set | The list stays honest without upkeep |
 | 88 | Reviews come only from people who have the book, and wait for staff | Real reviews, and no spam |
 | 89 | Abandoned-cart reminders are left for the second release | The brief puts them there |
+| 90 | EPUBs open in our own reader; PDFs open in the browser's viewer | A PDF reader would add over a megabyte to download. Places are saved for EPUBs and audio only |
+| 91 | The reader uses a book's words, pictures and structure, not its styling or scripts | Pages look like the shop, and a file cannot run code |
+| 92 | Reading and listening on the site does not use up a download | The limit is there for shared links, not for readers |
+| 93 | The buyer's name goes on PDFs when they are bought, or at the first download if a file changed since | Nobody waits for the cron job |
+| 94 | A PDF that is locked, damaged or over 60 MB goes out without a name | A buyer who has paid always gets the book |
+| 95 | Named copies nobody opens for 30 days are deleted and made again when needed | Every sale would otherwise keep a full copy on the disk |
+| 96 | The name uses a built-in PDF font, with dots and accents drawn by us | The library that embeds our own font can crash the whole shop |
+| 97 | The lower price for owners of the printed book starts at 0 percent | Only you can decide the discount. It covers one copy, and never gifts |
+| 98 | A signature is priced per book and added to each copy | Leave it empty and it is not offered |
+| 99 | Outside scripts are fetched after the page, only from the addresses staff list | Everything else stays blocked, so a wrong paste cannot open the site up |
+| 100 | Pages with an outside script allow that script's own style blocks | Chat boxes do not work without them. No other page is loosened |
+| 101 | Account, order, reader and private-link pages never run outside scripts | Their addresses or contents are private |
+| 102 | Rain sound is made in the browser and is always off at first | Nothing to download, and no surprise noise |
+| 103 | The book finder shows once a published book has a mood | Moods are for you to choose, so none are set for the real book |

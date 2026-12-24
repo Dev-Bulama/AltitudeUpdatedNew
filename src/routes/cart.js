@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { clearCookie, readCookie, writeCookie } from '../lib/cookies.js';
 import { form } from '../lib/forms.js';
 import { emptyCart, MAX_QTY, parseCart, priceCart, setItem } from '../services/cart.js';
+import { printOwner } from '../services/account.js';
 import { FORMAT_LABELS, getBooksByIds, listBooks, listTitles } from '../services/catalogue.js';
 
 export const cart = Router();
@@ -13,7 +14,7 @@ const text = (max) => z.string().trim().catch('').transform((s) => s.slice(0, ma
 const quantity = z.coerce.number().int().min(0).max(MAX_QTY);
 
 cart.get('/cart', async (req, res) => {
-  const current = readCart(req), totals = await priceCart(current);
+  const current = readCart(req), totals = await priceCart(current, { owned: await printOwner(res.locals.viewer) });
   await res.page('pages/cart', { title: 'Your cart', noindex: true, cart: current, totals, suggestions: totals.lines.length ? [] : (await listBooks()).items.slice(0, 6) });
 });
 
@@ -27,7 +28,7 @@ cart.post('/cart/add', form, async (req, res) => {
   if (!next) return fail(409, 'Your cart is full. Check out, or remove something first.');
   saveCart(res, next);
   if (!req.get('x-fragment')) return res.redirect(303, '/cart');
-  const totals = await priceCart(next);
+  const totals = await priceCart(next, { owned: await printOwner(res.locals.viewer) });
   return res.fragment('partials/cart-added', { problem: '', book, format, totals, cartCount: totals.count });
 });
 
@@ -48,6 +49,12 @@ cart.post('/cart/upgrade', form, async (req, res) => {
   res.redirect(303, '/cart');
 });
 cart.post('/cart/coupon', form, (req, res) => { saveCart(res, { ...readCart(req), c: text(30).parse(req.body.code).toUpperCase() }); res.redirect(303, '/cart'); });
+// Words the author signs with. Kept only for a line that is in the cart.
+cart.post('/cart/dedication', form, (req, res) => {
+  const now = readCart(req), key = String(req.body.key || ''), words = req.body.remove ? '' : text(80).parse(req.body.words).replace(/\s+/g, ' '), d = { ...now.d };
+  if (now.i.some(([id, type]) => `${id}-${type}` === key)) { if (words) d[key] = words; else delete d[key]; saveCart(res, parseCart({ ...now, d })); }
+  res.redirect(303, '/cart');
+});
 cart.post('/cart/gift', form, (req, res) => {
   const email = z.email().max(254).safeParse(text(254).parse(req.body.email).toLowerCase()).data || '', day = String(req.body.on || ''), today = new Date(Date.now() + 3600_000).toISOString().slice(0, 10);
   const on = z.iso.date().safeParse(day).success && day > today && day < `${Number(today.slice(0, 4)) + 1}${today.slice(4)}` ? day : '';

@@ -1,8 +1,8 @@
 # Altitude Within
 
 Online bookstore selling each title in print, ebook, audiobook, or as a Complete Edition.
-Work goes phase by phase; **the owner has approved continuing from batch to batch without stopping**. Phases 1 (frontend), 2 (database, accounts, roles, audit), 3 (admin saves content, files, settings), 4 (commerce) and 5 (email) are built.
-Next: Phase 6 (reader, player, extras). Then Phase 7.
+Work goes phase by phase; **the owner has approved continuing from batch to batch without stopping**. Phases 1 (frontend), 2 (database, accounts, roles, audit), 3 (admin saves content, files, settings), 4 (commerce), 5 (email) and 6 (reader, player, extras, scripts) are built.
+Next: Phase 7 (hardening and launch).
 The full brief is `docs/BRIEF.md`.
 
 ## Stack
@@ -33,8 +33,11 @@ No React, Redis, Docker, WebSockets, second service or CDN assets.
 - Money: `services/cart.js` prices everything on the server; `services/payments.js` lists Paystack and PayPal. PayPal charges a foreign currency at an admin-set rate
 - Orders: `services/commerce.js` writes (create, `settle`, refund, delivery, codes, quotes), `services/orders.js` reads (`present()` gives every screen one shape), `services/providers.js` talks to Paystack and PayPal (tests replace `net.fetch`), `services/outbox.js` queues and sends every email, `services/sequences.js` holds sequences, letters, consent and reports, `services/cron.js` is the five-minute job at `/cron/run`. Default words in `src/data/emails.js`. Only `settle()` marks an order paid, after asking the company. `routes/files.js` checks rights on every download
 - Cart lives in an httpOnly cookie (`src/lib/cookies.js`). The `order` cookie holds a private link to the last order. Without a database, `/checkout/pay` stands in for the payment company. `/admin/settings/payments` stores keys only with a database, encrypted, after the password
+- Reader: `/read/:id`, `client/reader.js` unpacks EPUBs in the browser; places go to `/progress/:id` (`services/progress.js`). `services/copies.js` makes PDFs with the buyer's name (`lib/pdf-mark.js`; never use `@pdf-lib/fontkit`, it crashes the process)
+- Outside scripts: `lib/embeds.js` decides where they run and widens the CSP for that page only; `services/scripts.js` saves them; `client/embeds.js` loads them
+- `priceCart(cart, { owned })` gives reader prices (`printOwner`); a line's price is `unit_kobo`, which includes a signature
 - Forms with buttons named `action`: read the URL with `getAttribute('action')`
-- Admin: `src/lib/permissions.js` guards every `/admin` route; `src/lib/sections.js` defines page-builder sections; `src/lib/email-template.js` renders emails; `views/pages/admin/*` with `partials/admin/{head,table}`. Scripts do not save yet; the catch-all POST says so
+- Admin: `src/lib/permissions.js` guards every `/admin` route; `src/lib/sections.js` defines page-builder sections; `src/lib/email-template.js` renders emails; `views/pages/admin/*` with `partials/admin/{head,table}`. In the preview nothing saves; the catch-all POST says so
 - `src/client` browser modules; `three/` is shared by the live hero and the poster renderer
 - `src/styles/tokens.css` design tokens. `.tinted` with `--cover` is the only way to tint a page from a cover (contrast is tested)
 

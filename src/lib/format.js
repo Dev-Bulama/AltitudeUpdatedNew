@@ -22,6 +22,6 @@ const dt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', hou
 export const dateTime = (value) => dt.format(new Date(value));
 
 const regions = new Intl.DisplayNames('en', { type: 'region' });
-export const countryName = (code) => regions.of(code);
+export const countryName = (code) => { try { return regions.of(code); } catch { return code || ''; } };
 
 export { STATUS, statusOf, toLocal } from './fields.js';

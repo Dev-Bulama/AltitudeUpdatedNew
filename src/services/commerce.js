@@ -9,6 +9,7 @@ import { settingOf } from '../lib/settings.js';
 import { refresh, store } from '../lib/store.js';
 import { audit } from './audit.js';
 import { newLink, queueEmail, sendSoon } from './outbox.js';
+import { makeSoon, planCopies } from './copies.js';
 import { enroll, stopForOrder } from './sequences.js';
 import { keyStatus } from './payments.js';
 import { providers } from './providers.js';
@@ -18,7 +19,7 @@ const newCode = () => Array.from({ length: 12 }, (_, i) => (i && i % 4 === 0 ? '
 const event = (trx, order_id, status, note, user_id = null) => trx('order_events').insert({ order_id, status, note: note.slice(0, 1000), user_id, created_at: sqlDate() });
 const flag = (trx, id, problem) => trx('orders').where({ id }).update({ problem: trx.raw('LEFT(CONCAT_WS(?, problem, ?), 300)', [' ', problem]) });
 const isDigital = (type) => type !== 'physical', isPost = (i) => ['physical', 'complete'].includes(i.type);
-const listed = (items) => items.map((i) => `${i.title}, ${i.label}${i.qty > 1 ? `, ${i.qty} copies` : ''}`).join('\n');
+const listed = (items) => items.map((i) => `${i.title}, ${i.label}${i.qty > 1 ? `, ${i.qty} copies` : ''}${i.dedication ? `, signed for ${i.dedication}` : ''}`).join('\n');
 const bySystem = { id: null, email: 'system', role: '' };
 
 /** Saves an order from a priced cart. Nothing is taken from stock until it is paid. */
@@ -31,7 +32,7 @@ export async function createOrder({ totals, details = {}, email, name, user = nu
       address: totals.has_physical ? JSON.stringify(details) : null, delivery: d ? JSON.stringify({ id: d.id, name: d.name, eta: d.eta, price_kobo: d.price_kobo, state: details.state || '' }) : null, gift: totals.gift ? JSON.stringify(totals.gift) : null,
     };
     let id; for (let tries = 0; !id; tries += 1) try { [id] = await trx('orders').insert({ ...row, number: `AW-${crypto.randomInt(100_000, 1_000_000)}` }); } catch (err) { if (err.code !== 'ER_DUP_ENTRY' || tries > 8) throw err; }
-    await trx('order_items').insert(totals.lines.map((l) => ({ order_id: id, book_id: l.book.id, type: l.format.type, title: l.book.title, label: l.format.label, qty: l.qty, unit_kobo: l.format.current_price_kobo, is_shared: Boolean(totals.gift?.email) && !l.needs_post })));
+    await trx('order_items').insert(totals.lines.map((l) => ({ order_id: id, book_id: l.book.id, type: l.format.type, title: l.book.title, label: l.format.label, qty: l.qty, unit_kobo: l.unit_kobo ?? l.format.current_price_kobo, dedication: l.dedication || null, is_shared: Boolean(totals.gift?.email) && !l.needs_post })));
     return trx('orders').where({ id }).first();
   });
 }
@@ -71,12 +72,12 @@ export async function settle(reference, { origin = '', req = null } = {}) {
     if (order.status !== 'pending') { await flag(trx, order.id, order.paid_at ? 'Paid twice. Refund the extra payment with the payment company.' : 'Paid after it was cancelled. Send it, or refund it.'); return 'paid'; }
     await fulfil(trx, order, origin); return 'paid';
   });
-  await refresh().catch(() => {}); sendSoon(); return status;
+  await refresh().catch(() => {}); sendSoon(); makeSoon(); return status;
 }
 /** For an order with nothing to pay, such as a full discount. */
 export async function settleFree(id, origin) {
   await locked(async (trx) => { const order = await trx('orders').where({ id }).forUpdate().first(); if (order.status === 'pending' && Number(order.total_kobo) === 0) await fulfil(trx, order, origin); });
-  await refresh().catch(() => {}); sendSoon();
+  await refresh().catch(() => {}); sendSoon(); makeSoon();
 }
 
 /** One time only, inside the lock: stock, codes, record and email together. */
@@ -100,6 +101,7 @@ async function fulfil(trx, order, origin) {
   if (short.length) await flag(trx, order.id, `Paid, but not enough printed copies were left: ${short.join(', ')}. Restock, or refund.`);
   if (order.kind === 'quote') await trx('quotes').where({ order_id: order.id }).update({ status: 'paid' });
   if (order.email && order.kind !== 'code') await queueEmail('order', { key: `order:${order.id}`, to: order.email, order_id: order.id, data: { origin, digital: digital || codes.length > 0, codes: codes.length > 0 && !gift?.email, items: listed(items) } }, trx);
+  await planCopies(order.id, items.filter((i) => ['ebook', 'complete'].includes(i.type) && !i.is_shared).map((i) => i.book_id), trx);
   if (order.kind !== 'code') await enroll(trx, order, items, origin);
   if (gift?.email) for (const c of codes.filter((x) => x.sent_to)) { const i = items.find((x) => x.book_id === c.book_id && x.type === c.type); await queueEmail('gift', { key: `gift:${c.code}`, to: gift.email, order_id: order.id, data: { origin, code: c.code, title: i.title, label: i.label, to: gift.to, msg: gift.msg, from: order.name }, send_at: gift.on ? new Date(`${gift.on}T08:00:00+01:00`) : new Date() }, trx); }
   if (codes.some((c) => c.sent_to)) await trx('codes').where({ order_id: order.id }).whereNotNull('sent_to').update({ sent_at: gift.on ? sqlDate(`${gift.on}T08:00:00+01:00`) : sqlDate() });
