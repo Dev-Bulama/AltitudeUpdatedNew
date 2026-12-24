@@ -51,6 +51,7 @@ for (const b of $$('[data-show-password]')) b.addEventListener('click', () => {
   input.type = shown ? 'password' : 'text'; b.setAttribute('aria-pressed', !shown); b.textContent = shown ? 'Show' : 'Hide';
 });
 
+if (document.querySelector('.admin,[data-print]')) import('./admin.js');
 if (document.querySelector('[data-add],[data-live],[data-autostart],[data-errors],[data-chapters]')) import('./cart.js');
 if (document.querySelector('[data-filter-form]')) import('./shop.js');
 if (document.querySelector('[data-buy-box]')) import('./book-page.js');

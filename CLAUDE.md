@@ -1,8 +1,8 @@
 # Altitude Within
 
 Online bookstore selling each title in print, ebook, audiobook, or as a Complete Edition.
-Work goes phase by phase; **the owner has approved continuing from batch to batch without stopping**. Current: Phase 1 (frontend on demo data), batches 1A to 1D built.
-Next: 1E admin. Then Phases 2 to 7.
+Work goes phase by phase; **the owner has approved continuing from batch to batch without stopping**. Phase 1 (frontend on demo data) is built.
+Next: Phase 2 (database, accounts, roles, audit logging). Then Phases 3 to 7.
 The full brief is `docs/BRIEF.md`.
 
 ## Stack
@@ -25,6 +25,7 @@ No React, Redis, Docker, WebSockets, second service or CDN assets.
 - Money: `services/cart.js` prices everything on the server; `services/payments.js` lists Paystack and PayPal. PayPal charges a foreign currency at an admin-set rate
 - Phase 1 only: cart, preview order and payment choices live in httpOnly cookies (`src/lib/cookies.js`); `/checkout/pay` stands in for the payment company. Phase 4 replaces both. `/admin/settings/payments` has no sign-in yet and must never read or store a key until it does
 - Forms with buttons named `action`: read the URL with `getAttribute('action')`
+- Admin: `src/lib/permissions.js` guards every `/admin` route; `src/lib/sections.js` defines page-builder sections; `src/lib/email-template.js` renders emails; `views/pages/admin/*` with `partials/admin/{head,table}`. Role comes from a preview cookie and POSTs save nothing until Phase 2 and 3
 - `src/client` browser modules; `three/` is shared by the live hero and the poster renderer
 - `src/styles/tokens.css` design tokens. `.tinted` with `--cover` is the only way to tint a page from a cover (contrast is tested)
 

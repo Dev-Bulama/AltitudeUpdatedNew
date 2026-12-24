@@ -41,3 +41,10 @@
 | 37 | Policies are marked as drafts on the page | They follow the brief's rules, but only the owner can approve legal wording |
 | 38 | Sign-in pages warn people off real passwords, and offer a demo account | No accounts exist until Phase 2 |
 | 39 | `MAINTENANCE=1` closes the shop with a 503 page, while `/health` keeps answering | The host does not restart a healthy app |
+| 40 | One permission map (`src/lib/permissions.js`) decides every admin route and the menu. Addresses are tidied before checking, and unknown ones are 404 | Express ignores letter case, so `/admin/Scripts` would otherwise have slipped past |
+| 41 | Until accounts exist, admin opens to anyone with example data only, and a "Preview as" chooser sets the role | Lets the owner see each role now. Phase 2 must remove it |
+| 42 | Managers cannot read the audit log | The brief denies them its export; the log also shows other staff and customers |
+| 43 | Section types, their forms and their validation come from one list (`src/lib/sections.js`) | A new section type is one entry and one template |
+| 44 | Added `sanitize-html` (pure JavaScript) for rich text | Hand-written HTML cleaning is unsafe |
+| 45 | Page previews render on the server into a sandboxed frame with scripts off | The preview is the real page, and unsaved content cannot run code in admin |
+| 46 | `/img` may be loaded by other sites; everything else stays same-origin | Webmail shows our email pictures only if allowed |

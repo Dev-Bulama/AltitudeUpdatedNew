@@ -10,7 +10,7 @@ import { checkout } from './checkout.js';
 import { orders } from './orders.js';
 import { accountRouter } from './account.js';
 import { pagesRouter } from './pages.js';
-import { adminPayments } from './admin-payments.js';
+import { adminRouter } from './admin.js';
 
 export const site = Router();
 
@@ -46,6 +46,6 @@ site.use(journal);
 site.use(cart);
 site.use(checkout);
 site.use(orders);
-site.use(adminPayments);
+site.use(adminRouter);
 site.use(accountRouter);
 site.use(pagesRouter); // last: answers any address made in the page builder

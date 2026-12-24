@@ -45,8 +45,11 @@ const BATCHES = { '1A': [
   { name: 'about', url: '/about' }, { name: 'authors', url: '/authors' }, { name: 'author', url: '/authors/duke-ofotare' }, { name: 'author-demo', url: '/authors/halima-sadaukwen' }, { name: 'contact', url: '/contact' }, { name: 'policy', url: '/policies/refunds' },
   { name: 'sign-in', url: '/sign-in' }, { name: 'register', url: '/register' }, { name: 'forgot', url: '/forgot-password' }, { name: 'reset', url: '/reset-password' }, { name: 'verify', url: '/verify-email' }, { name: 'unsubscribe', url: '/unsubscribe' },
   ...[['account', ''], ['library', '/library', true], ['orders', '/orders'], ['order', '/orders/AW-10241'], ['wishlist', '/wishlist'], ['reading-journal', '/journal'], ['addresses', '/addresses'], ['emails', '/emails'], ['security', '/security']].map(([name, u, dark]) => ({ name, url: `/account${u}`, dark, cookies: { viewer: { demo: 1 } } })),
+], '1E': [
+  ...[['dashboard', '', true], ['orders', '/orders'], ['order', '/orders/AW-10241'], ['customers', '/customers'], ['customer', '/customers/2'], ['books', '/books'], ['book', '/books/13'], ['journal', '/journal'], ['entry', '/journal/1'], ['pages', '/pages'], ['builder', '/pages/1', true], ['media', '/media'], ['emails', '/emails'], ['email', '/emails/3'], ['marketing', '/marketing'], ['reviews', '/reviews'], ['scripts', '/scripts'], ['users', '/users'], ['audit', '/audit'], ['settings', '/settings'], ['payments', '/settings/payments']].map(([name, u, dark]) => ({ name, url: `/admin${u}`, dark })),
+  { name: 'refused', url: '/admin/audit', status: 403, cookies: { admin_role: { role: 'support' } } },
 ] };
-const [batch = '1D', ...only] = process.argv.slice(2);
+const [batch = '1E', ...only] = process.argv.slice(2);
 const limit = setTimeout(() => { console.error('Stopped after 100s'); process.exit(2); }, 100000);
 limit.unref();
 const pages = BATCHES[batch].filter((p) => !only.length || only.includes(p.name));

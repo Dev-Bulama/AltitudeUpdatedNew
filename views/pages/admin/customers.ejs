@@ -1,0 +1,3 @@
+<%- include('../../partials/admin/head', { heading: 'Customers' }) %>
+<%- include('../../partials/admin/search', { q, label: 'Name or email' }) %>
+<%- include('../../partials/admin/table', { label: 'Customers', empty: 'No customers match.', cols: ['Name', 'Joined', 'Orders', 'Spent', 'Status'], rows: customers.map((c) => [{ href: `/admin/customers/${c.id}`, text: c.name, sub: c.email }, date(c.joined_at), c.orders, money(c.spent_kobo), { status: c.status === 'active' ? 'Active' : 'Closed', tone: c.status === 'active' ? 'good' : 'plain' }]) }) %>

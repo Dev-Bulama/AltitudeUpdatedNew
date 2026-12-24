@@ -41,7 +41,8 @@ app.get('/health', (req, res) => res.set('Cache-Control', 'no-store').json({ sta
 const statics = (dir, maxAge, immutable = false) => express.static(path.join(root, 'public', dir), { maxAge, immutable, index: false, fallthrough: false });
 app.use('/build', statics('build', '1y', true));
 app.use('/fonts', statics('fonts', '1y', true));
-app.use('/img', statics('img', '7d'));
+// Mail apps on the web load these pictures from their own address.
+app.use('/img', (_req, res, next) => { res.set('Cross-Origin-Resource-Policy', 'cross-origin'); next(); }, statics('img', '7d'));
 app.use('/audio', statics('audio', '7d')); // express.static answers Range requests
 
 if (config.maintenance) app.use(renderer(path.join(root, 'views')), (req, res) => res.status(503).set('Retry-After', '1800').fragment('pages/maintenance', { asset }));
