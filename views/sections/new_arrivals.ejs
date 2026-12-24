@@ -1,0 +1,11 @@
+<% if (books.length) { const widths = ['100%', '86%', '95%', '82%', '91%', '87%']; %>
+<section class="section" id="<%= id %>"><div class="wrap">
+  <div class="section-head"><h2><%= props.heading %></h2><a class="link" href="/shop?sort=newest">See all new books <%- include('../partials/icon', { name: 'arrow', cls: 'go', size: 19 }) %></a></div>
+  <ul class="shelf" tabindex="0" aria-label="<%= props.heading %>"><% books.forEach((book, i) => { %>
+    <li><a href="<%= book.url %>" class="group block">
+      <span class="shelf-stand"><span><span class="book" style="width:<%= widths[i % 6] %>"><span class="book-in"><%- include('../partials/cover', { book, sizes: '(min-width: 1024px) 200px, 44vw' }) %></span></span></span></span>
+      <h3 class="mt-6 group-hover:text-accent"><%= book.title %></h3></a>
+      <p class="mt-1.5 text-[0.95rem] text-muted"><%= book.authors[0].name %></p>
+      <p class="mb-3 mt-1 text-[0.95rem] font-semibold">from <%= money(book.from_price_kobo) %></p>
+      <%- include('../partials/format-icons', { book }) %></li><% }) %>
+  </ul></div></section><% } %>

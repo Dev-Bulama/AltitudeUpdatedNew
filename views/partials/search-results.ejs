@@ -1,0 +1,8 @@
+<% if (!q) { %><p class="text-muted">Try “river”, “leadership” or an author’s name.</p>
+<% } else if (!books.length) { %><p><strong>No books match “<%= q %>”.</strong></p><p class="mt-1 text-muted">Check the spelling, or try a single word such as “weather”.</p>
+<% } else { %><ul>
+<% for (const book of books) { %><li><a href="<%= book.url %>" class="flex items-center gap-4 border-b border-border py-3 hover:bg-sunken">
+  <span class="w-11 shrink-0"><%- include('cover', { book, sizes: '44px' }) %></span>
+  <span class="min-w-0"><span class="block font-serif text-xl leading-tight"><%= book.title %></span><span class="block text-[0.95rem] text-muted"><%= book.authors[0].name %></span></span>
+  <span class="ml-auto shrink-0 text-[0.95rem] font-semibold">from <%= money(book.from_price_kobo) %></span></a></li><% } %>
+</ul><% } %>

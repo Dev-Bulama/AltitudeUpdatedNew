@@ -1,0 +1,16 @@
+<% if (books.length) { const [top, ...rest] = books; %>
+<section class="section" id="<%= id %>"><div class="wrap">
+  <div class="section-head"><h2><%= props.heading %></h2><a class="link" href="/shop?sort=bestselling">See all bestsellers <%- include('../partials/icon', { name: 'arrow', cls: 'go', size: 19 }) %></a></div>
+  <div class="grid gap-10 lg:grid-cols-[1.12fr_1fr] lg:gap-16">
+    <a href="<%= top.url %>" class="night group grid items-center gap-7 p-7 sm:grid-cols-[0.8fr_1fr] md:p-10" style="background:color-mix(in srgb, <%= top.cover_color %> 62%, #171107)">
+      <span class="book max-sm:w-44"><span class="book-in"><%- include('../partials/cover', { book: top, sizes: '(min-width: 1024px) 280px, 40vw' }) %></span></span>
+      <span><span class="font-serif text-7xl leading-none text-gold md:text-8xl" aria-hidden="true">1</span>
+        <span class="mt-3 block font-serif text-[2.1rem] leading-[1.05]"><span class="sr-only">Number 1: </span><%= top.title %></span><span class="mt-2 block text-muted"><%= top.authors[0].name %></span>
+        <span class="mt-4 block text-lg"><%= top.hook %></span><span class="mt-4 block font-semibold">from <%= money(top.from_price_kobo) %></span></span></a>
+    <ol start="2" class="flex flex-col justify-between"><% rest.forEach((book, i) => { %>
+      <li class="<%= i ? 'border-t' : '' %> border-border"><a href="<%= book.url %>" class="group grid grid-cols-[2.2rem_4.2rem_1fr] items-center gap-4 py-5">
+        <span class="font-serif text-4xl text-accent" aria-hidden="true"><%= i + 2 %></span>
+        <span class="book"><span class="book-in"><%- include('../partials/cover', { book, sizes: '68px' }) %></span></span>
+        <span class="min-w-0"><span class="block font-serif text-[1.45rem] leading-tight group-hover:text-accent"><%= book.title %></span>
+          <span class="mt-1 block text-[0.95rem] text-muted"><%= book.authors[0].name %></span><span class="mt-1 block text-[0.95rem] font-semibold">from <%= money(book.from_price_kobo) %></span></span></a></li><% }) %>
+    </ol></div></div></section><% } %>

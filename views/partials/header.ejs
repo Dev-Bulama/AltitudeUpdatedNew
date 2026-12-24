@@ -1,0 +1,19 @@
+<% if (settings.announcement.is_active) { %>
+<p class="bg-gold px-4 py-2 text-center text-[0.9rem] font-semibold leading-snug text-[#211703]"><%= settings.announcement.text %></p>
+<% } %>
+<header class="site-header night">
+  <div class="wrap flex h-[4.5rem] items-center gap-0.5 sm:gap-2">
+    <a href="/" class="mr-auto flex min-h-11 min-w-0 items-center gap-2.5 lg:mr-6" aria-label="<%= settings.store_name %>, home">
+      <img src="/img/brand/mark.webp" width="192" height="143" alt="" class="h-9 w-auto max-[359px]:h-7">
+      <img src="/img/brand/wordmark.webp" width="426" height="150" alt="" class="h-9 w-auto max-[359px]:h-7">
+    </a>
+    <nav aria-label="Main" class="mr-auto hidden lg:block"><ul class="flex">
+      <% for (const l of menus.header) { %><li><a class="nav-link" href="<%= l.url %>"<% if (path.startsWith(l.url)) { %> aria-current="page"<% } %>><%= l.label %></a></li><% } %>
+    </ul></nav>
+    <button type="button" class="icon-btn needs-js" data-open="search" aria-label="Search books"><%- include('icon', { name: 'search' }) %></button>
+    <button type="button" class="icon-btn needs-js max-sm:hidden!" data-theme-toggle aria-label="Switch between light and dark theme"><span class="theme-sun"><%- include('icon', { name: 'moon' }) %></span><span class="theme-moon"><%- include('icon', { name: 'sun' }) %></span></button>
+    <a href="/account" class="icon-btn max-sm:hidden!" aria-label="Your account"><%- include('icon', { name: 'user' }) %></a>
+    <a href="/cart" class="icon-btn" aria-label="Cart, empty"><%- include('icon', { name: 'bag' }) %></a>
+    <button type="button" class="icon-btn needs-js lg:hidden!" data-open="menu" aria-label="Open menu"><%- include('icon', { name: 'menu' }) %></button>
+  </div>
+</header>

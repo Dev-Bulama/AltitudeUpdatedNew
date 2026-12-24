@@ -1,0 +1,48 @@
+<% if (books.length) { const first = books[0];
+const payload = books.map((b) => ({ id: b.id, title: b.title, author: b.authors[0].name, hook: b.hook, color: b.cover_color, sample: b.sample, pages: b.formats.find((f) => f.type === 'physical')?.pages || 240, front: b.images.large, back: b.images.back, spine: b.images.spine, foil: b.images.foil, poster: b.images.poster })); -%>
+<section class="hero night" id="<%= id %>" aria-label="Featured books" data-hero="<%= JSON.stringify(payload) %>" style="--cover:<%= first.cover_color %>">
+  <picture class="hero-room"><source media="(max-width: 767px)" srcset="/img/scenes/room-900.webp"><img src="/img/scenes/room-1920.webp" alt="" width="1920" height="1000" decoding="async"></picture>
+  <div class="wrap hero-grid pb-12 pt-3 lg:py-10">
+    <div class="hero-visual">
+      <div class="stage" data-stage>
+        <img data-poster src="<%= first.images.poster %>-1000.webp" srcset="<%= first.images.poster %>-600.webp 600w, <%= first.images.poster %>-1000.webp 1000w" sizes="(min-width: 1024px) 640px, min(100vw, 400px)" width="1000" height="1000" fetchpriority="high" alt="<%= first.title %> by <%= first.authors[0].name %>, a hardback book standing at an angle">
+      </div>
+      <div class="flex flex-wrap items-center justify-center gap-x-8 gap-y-3 pb-7 lg:pb-0">
+        <% if (books.length > 1) { %><div class="needs-js flex gap-3 pt-2" role="group" aria-label="Choose a featured book">
+          <% books.forEach((b, i) => { %><button type="button" class="thumb book" data-pick="<%= i %>" aria-pressed="<%= i === 0 %>" aria-label="Show <%= b.title %>"><img src="<%= b.images.small %>" width="200" height="300" alt="" decoding="async"></button><% }) %>
+        </div><% } %>
+        <button type="button" class="link" data-book-open hidden aria-pressed="false"><%- include('../partials/icon', { name: 'open' }) %><span>Open the book</span></button>
+      </div>
+    </div>
+    <div class="min-w-0" data-panels>
+      <% books.forEach((b, i) => { const dflt = b.formats.find((f) => f.is_available); %>
+      <article data-panel="<%= i %>"<% if (i) { %> hidden<% } %>>
+        <h2 class="hero-title"><%= b.title %></h2>
+        <p class="mt-4 text-lg text-muted">by <a class="text-ink underline decoration-1 underline-offset-4 hover:text-accent" href="/authors/<%= b.authors[0].slug %>"><%= b.authors[0].name %></a></p>
+        <p class="mt-4 max-w-[36ch] font-serif text-[1.4rem] leading-snug"><%= b.hook %></p>
+        <form action="<%= b.url %>" method="get" class="mt-7 max-w-[34rem]" data-buy>
+          <fieldset><legend class="sr-only">Choose a format of <%= b.title %></legend>
+            <div class="formats"><% for (const f of b.formats) { %>
+              <label class="format"><input type="radio" name="format" value="<%= f.type %>"<% if (f === dflt) { %> checked<% } %><% if (!f.is_available) { %> disabled<% } %>>
+                <span class="font-semibold"><%= f.label %></span>
+                <span class="text-[0.95rem] text-muted"><% if (!f.is_available) { %>Out of stock<% } else { %><%= money(f.current_price_kobo) %><% if (f.saving_kobo > 0) { %>, <span class="text-accent">save <%= money(f.saving_kobo) %></span><% } %><% } %></span></label><% } %>
+            </div></fieldset>
+          <div class="mt-5 flex flex-wrap gap-3">
+            <button class="btn max-sm:w-full">Get this book <%- include('../partials/icon', { name: 'arrow', cls: 'go', size: 20 }) %></button>
+            <% if (b.sample) { %><button type="button" class="btn btn-line needs-js max-sm:w-full" data-open="sample-<%= b.id %>">Read a sample</button><% } %>
+          </div>
+        </form>
+      </article><% }) %>
+    </div>
+  </div>
+  <p class="sr-only" aria-live="polite" data-hero-status></p>
+</section>
+<% for (const b of books.filter((x) => x.sample)) { %>
+<dialog id="sample-<%= b.id %>" class="sheet" aria-labelledby="sample-<%= b.id %>-t">
+  <div class="px-6 pb-10 pt-5 md:px-14 md:pb-14">
+    <div class="flex items-center justify-between gap-4"><p class="text-muted">A sample of <%= b.title %></p><button type="button" class="icon-btn -mr-2" data-close aria-label="Close sample"><%- include('../partials/icon', { name: 'close' }) %></button></div>
+    <h2 id="sample-<%= b.id %>-t" class="mt-6 text-4xl!"><%= b.sample.heading %></h2>
+    <div class="mt-6 grid max-w-[62ch] gap-5 font-serif text-[1.3rem] leading-relaxed"><% for (const p of b.sample.paragraphs) { %><p><%= p %></p><% } %></div>
+    <a class="btn mt-9" href="<%= b.url %>">See the book</a>
+  </div>
+</dialog><% } } %>

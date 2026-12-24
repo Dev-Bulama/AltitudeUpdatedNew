@@ -1,0 +1,8 @@
+<% if (collections.length) { %>
+<section class="pb-[clamp(4rem,8vw,7.5rem)]" id="<%= id %>"><div class="wrap">
+  <div class="section-head"><h2><%= props.heading %></h2><a class="link" href="/collections">All collections <%- include('../partials/icon', { name: 'arrow', cls: 'go', size: 19 }) %></a></div>
+  <ul class="grid gap-5 md:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr]"><% collections.forEach((c, i) => { %>
+    <li class="<%= i ? '' : 'md:max-lg:col-span-2' %>"><a href="<%= c.url %>" class="night group flex h-full flex-col justify-between overflow-hidden" style="background:color-mix(in srgb, <%= c.books[0]?.cover_color %> 58%, #171107)">
+      <span class="block p-7 md:p-8"><span class="block font-serif text-[2.1rem] leading-tight"><%= c.name %></span><span class="mt-2 block max-w-[32ch] text-balance text-ink/85"><%= c.description %></span></span>
+      <span class="fan block" aria-hidden="true"><% for (const book of [c.books[1], c.books[2], c.books[0]].filter(Boolean)) { %><%- include('../partials/cover', { book, sizes: '124px' }) %><% } %></span></a></li><% }) %>
+  </ul></div></section><% } %>

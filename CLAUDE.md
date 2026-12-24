@@ -1,0 +1,43 @@
+# Altitude Within
+
+Online bookstore selling each title in print, ebook, audiobook, or as a Complete Edition.
+Work goes phase by phase; **stop for the owner's approval after each batch**. Current: Phase 1 (frontend on demo data), batch 1A built.
+Next: 1B shop, category, book page, journals. 1C cart and checkout. 1D about, account, policies. 1E admin. Then Phases 2 to 7.
+The full brief is `docs/BRIEF.md`.
+
+## Stack
+Node 22, ES modules, Express 5, EJS, Tailwind 4 (compiled), esbuild, Three.js, Zod. From Phase 2: MySQL/MariaDB through `mysql2` and Knex.
+No React, Redis, Docker, WebSockets, second service or CDN assets.
+
+## Commands
+- `npm run dev` start with reload; run `npm run build` after changing CSS or browser JS
+- `npm run build` compile to `public/build` (**committed**; skips when sources are unchanged)
+- `npm test` unit, route and contrast tests
+- `npm run check:deploy` rehearse a host deploy in a clean folder. Run before every push
+- `npm run screenshots -- 1A [page]` captures and layout checks into `screenshots/` (not committed)
+- `npm run art` redraw demo covers, scenes and brand images
+
+## Structure
+- `server.js` entry. `src/app.js` the app. `src/routes` thin routes. `src/lib` config, rendering, formatting
+- `src/services` **all data access**, async, shaped like the final tables. Templates never import data
+- `src/data/demo` demo rows, every one `is_demo: true`. Phase 2 replaces these, not the templates
+- `views/layouts|pages|sections|partials`. `views/sections/<type>.ejs` = one page-builder section type
+- `src/client` browser modules; `three/` is shared by the live hero and the poster renderer
+- `src/styles/tokens.css` design tokens
+
+## Design rules
+- Gold sampled from the logo: `#fef79d #f2d74d #ddb332 #b9861c #7d5006`. Every UI colour derives from it. No other hues except book covers
+- Use variables (`--bg --raised --sunken --ink --muted --border --control --accent-text --btn`), never raw hex. `.night` and `.goldfield` rescope them
+- Gold is never body text on light surfaces; use `--accent-text`
+- Newsreader for titles and quotes, Plus Jakarta Sans for everything else (it has ₦; many fonts do not)
+- 16px body, 44px targets, visible focus, 4px corners, sentence case, no emoji icons, no lorem ipsum, no real authors
+- Use the real logo files. Never redraw the logo
+
+## Hosting rules (hPanel)
+- No top-level `await` in anything `server.js` imports: the host may `require()` it
+- Production dependencies must be pure JavaScript. Compilers stay in devDependencies
+- Missing configuration must never stop the process from booting
+- One process that may stop when idle: no timers, cron libraries, in-memory queues or in-memory sessions. Scheduled work lives in MySQL, triggered by an hPanel cron job
+- Requests end at 120 seconds: chunk uploads, support Range, stream files
+- Listen on `process.env.PORT` unchanged. Database pool of 5. Uploads go to `STORAGE_PATH`, outside the app
+- Money is integer kobo. Dates are UTC, shown in Africa/Lagos

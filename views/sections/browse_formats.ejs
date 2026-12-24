@@ -1,0 +1,10 @@
+<% const copy = { physical: ['Print', 'Paperbacks and hardbacks, posted to your door with tracking.'], ebook: ['Ebook', 'PDF and EPUB, ready the moment you pay.'], audiobook: ['Audiobook', 'Stream it here, or keep the chapters on your phone.'] }; %>
+<section class="bg-sunken" id="<%= id %>"><div class="wrap section">
+  <h2><%= props.heading %></h2>
+  <ul class="mt-6 grid md:mt-2 md:grid-cols-3"><% formats.forEach((f, i) => { %>
+    <li class="<%= i ? 'max-md:border-t md:border-l' : '' %> border-border"><a href="/shop?format=<%= f.type %>" class="group flex h-full items-center gap-4 py-5 md:flex-col md:items-stretch md:gap-0 md:px-8 md:py-2 <%= i ? '' : 'md:pl-0' %>">
+      <img src="/img/scenes/format-<%= f.type %>-640.webp" width="640" height="498" alt="" loading="lazy" decoding="async" class="w-[42%] shrink-0 transition-transform duration-500 group-hover:-translate-y-1.5 md:h-64 md:w-full md:object-contain">
+      <span class="min-w-0"><span class="block font-serif text-[1.85rem] leading-tight lg:text-[2.3rem]"><%= copy[f.type][0] %></span>
+      <span class="mt-2 block text-muted"><%= copy[f.type][1] %></span>
+      <span class="link mt-1"><%= f.count %> titles, from <%= money(f.from_price_kobo) %></span></span></a></li><% }) %>
+  </ul></div></section>

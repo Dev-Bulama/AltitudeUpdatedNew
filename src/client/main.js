@@ -1,0 +1,82 @@
+const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
+const root = document.documentElement;
+
+document.addEventListener('click', (event) => {
+  const t = event.target.closest('[data-open],[data-close],[data-theme-toggle]');
+  if (t?.dataset.open) document.getElementById(t.dataset.open)?.showModal();
+  else if (t?.hasAttribute('data-close')) t.closest('dialog').close();
+  else if (t) {
+    root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.cookie = `theme=${root.dataset.theme};path=/;max-age=31536000;samesite=lax`;
+  } else if (event.target.matches?.('dialog[open]')) event.target.close(); // backdrop
+});
+
+// Search suggestions: last request wins.
+const q = document.getElementById('search-q'), results = document.getElementById('search-results');
+let timer, request;
+q?.addEventListener('input', () => {
+  clearTimeout(timer);
+  timer = setTimeout(async () => {
+    request?.abort(); request = new AbortController();
+    results.setAttribute('aria-busy', 'true');
+    try {
+      const res = await fetch(`/search/suggest?q=${encodeURIComponent(q.value)}`, { signal: request.signal });
+      if (!res.ok) throw new Error(String(res.status));
+      results.innerHTML = await res.text(); // rendered and escaped by our own server
+    } catch (err) {
+      if (err.name === 'AbortError') return;
+      results.textContent = 'Search is not responding. Press Enter to see full results.';
+    }
+    results.removeAttribute('aria-busy');
+  }, 180);
+});
+
+for (const form of $$('[data-newsletter]')) {
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const input = form.elements.email, button = form.querySelector('button'), message = form.querySelector('[data-message]');
+    button.disabled = true; message.textContent = 'Sending…';
+    try {
+      const res = await fetch(form.action, { method: 'POST', headers: { Accept: 'application/json' }, body: new URLSearchParams(new FormData(form)) });
+      const data = await res.json();
+      message.textContent = data.message; input.toggleAttribute('aria-invalid', false);
+      if (data.ok) form.reset(); else { input.setAttribute('aria-invalid', 'true'); input.focus(); }
+    } catch { message.textContent = 'We could not reach the shop. Check your connection and try again.'; }
+    button.disabled = false;
+  });
+}
+
+const hero = document.querySelector('[data-hero]');
+if (hero) {
+  const books = JSON.parse(hero.dataset.hero), poster = hero.querySelector('[data-poster]');
+  const panels = $$('[data-panel]', hero), picks = $$('[data-pick]', hero);
+  let scene = null, current = 0;
+  const setPoster = (b) => {
+    poster.srcset = `${b.poster}-600.webp 600w, ${b.poster}-1000.webp 1000w`; poster.src = `${b.poster}-1000.webp`;
+    poster.alt = `${b.title} by ${b.author}, a hardback book standing at an angle`;
+  };
+  const show = (i) => {
+    if (i === current) return;
+    current = i; const b = books[i];
+    panels.forEach((p, n) => { p.hidden = n !== i; }); picks.forEach((p, n) => p.setAttribute('aria-pressed', n === i));
+    hero.style.setProperty('--cover', b.color); hero.querySelector('[data-hero-status]').textContent = `Showing ${b.title}`;
+    setPoster(b); scene?.show(b);
+  };
+  picks.forEach((p, i) => p.addEventListener('click', () => show(i)));
+
+  // The poster is the default. 3D is an upgrade for devices that can carry it.
+  const force = new URLSearchParams(location.search).get('scene') === 'force';
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData;
+  const start = async () => {
+    try {
+      const { startHero } = await import('./hero.js');
+      scene = await startHero({ hero, book: books[current], force, onFail: () => { scene = null; } });
+      if (scene && books[current] !== scene.book()) scene.show(books[current]);
+    } catch (err) { console.warn('3D view unavailable, keeping the still image.', err); }
+  };
+  if (!calm) {
+    const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 300));
+    const ready = () => new IntersectionObserver((e, io) => { if (e[0].isIntersecting) { io.disconnect(); idle(start, { timeout: 2500 }); } }).observe(hero);
+    if (document.readyState === 'complete') ready(); else addEventListener('load', ready, { once: true });
+  }
+}

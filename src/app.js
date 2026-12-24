@@ -1,0 +1,62 @@
+import crypto from 'node:crypto';
+import path from 'node:path';
+import compression from 'compression';
+import express from 'express';
+import helmet from 'helmet';
+import { config } from './lib/config.js';
+import { asset } from './lib/assets.js';
+import * as format from './lib/format.js';
+import { renderer } from './lib/render.js';
+import { getMenus, getSettings } from './services/content.js';
+import { site } from './routes/site.js';
+
+const root = path.resolve(import.meta.dirname, '..');
+export const app = express();
+
+// Sets the theme before first paint. Allowed in the CSP by hash, not 'unsafe-inline'.
+const themeScript = "(function(d){d.classList.add('js');if(!d.dataset.theme)d.dataset.theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'})(document.documentElement)";
+const themeHash = `'sha256-${crypto.createHash('sha256').update(themeScript).digest('base64')}'`;
+const https = config.appUrl.startsWith('https://');
+
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
+app.use(helmet({
+  contentSecurityPolicy: {
+    useDefaults: false,
+    directives: {
+      defaultSrc: ["'self'"], scriptSrc: ["'self'", themeHash], styleSrc: ["'self'"], styleSrcAttr: ["'unsafe-inline'"],
+      imgSrc: ["'self'", 'data:'], fontSrc: ["'self'"], connectSrc: ["'self'"], objectSrc: ["'none'"], baseUri: ["'self'"],
+      formAction: ["'self'"], frameAncestors: ["'self'"], ...(https ? { upgradeInsecureRequests: [] } : {}),
+    },
+  },
+  strictTransportSecurity: https ? { maxAge: 15552000 } : false,
+}));
+app.use(compression());
+
+app.get('/health', (req, res) => res.set('Cache-Control', 'no-store').json({ status: 'ok' }));
+
+const statics = (dir, maxAge, immutable = false) => express.static(path.join(root, 'public', dir), { maxAge, immutable, index: false, fallthrough: false });
+app.use('/build', statics('build', '1y', true));
+app.use('/fonts', statics('fonts', '1y', true));
+app.use('/img', statics('img', '7d'));
+
+app.use(renderer(path.join(root, 'views')));
+app.use(async (req, res, next) => {
+  const cookie = /(?:^|;\s*)theme=(light|dark)\b/.exec(req.headers.cookie || '');
+  const [settings, menus] = await Promise.all([getSettings(), getMenus()]);
+  const origin = config.appUrl || `${req.protocol}://${req.get('host')}`;
+  Object.assign(res.locals, { ...format, asset, settings, menus, themeScript, theme: cookie?.[1] || '', path: req.path, origin, canonical: origin + (req.path === '/' ? '/' : req.path.replace(/\/$/, '')) });
+  next();
+});
+app.use(site);
+
+app.use((req, res) => res.status(404).page('pages/404', { title: 'Page not found', noindex: true }));
+app.use((err, req, res, next) => {
+  const status = err.status || err.statusCode || 500;
+  if (status >= 500) console.error(err);
+  if (res.headersSent) return next(err);
+  // Never let a broken template turn an error page into a crash.
+  if (status === 404 || !res.page) return res.status(status).type('text').send(status === 404 ? 'Not found' : 'Something went wrong.');
+  return res.status(status).page('pages/500', { title: 'Something went wrong', noindex: true })
+    .catch(() => res.type('text').send('Something went wrong. Please try again.'));
+});

@@ -1,0 +1,2 @@
+<%# Cover image. Decorative where the title is printed next to it, so alt is empty by default. -%>
+<img src="<%= book.images.medium %>" srcset="<%= book.images.small %> 200w, <%= book.images.medium %> 400w, <%= book.images.large %> 800w" sizes="<%= locals.sizes || '200px' %>" width="400" height="600" alt="<%= locals.alt || '' %>" loading="lazy" decoding="async">

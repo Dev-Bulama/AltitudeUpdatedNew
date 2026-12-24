@@ -1,0 +1,9 @@
+<% if (reviews.length) { const [lead, ...rest] = reviews; %>
+<section class="night" id="<%= id %>"><div class="wrap section">
+  <div class="section-head"><h2><%= props.heading %></h2><p class="text-muted">Demo reviews, written for this preview</p></div>
+  <figure class="grid gap-8 md:grid-cols-[13rem_1fr] md:items-center md:gap-14">
+    <a href="<%= lead.book.url %>" class="book max-md:w-36"><span class="book-in"><%- include('../partials/cover', { book: lead.book, alt: lead.book.title, sizes: '208px' }) %></span></a>
+    <div><blockquote class="max-w-[30ch] font-serif text-[clamp(1.7rem,1.2rem+2.2vw,3rem)] leading-[1.14]">“<%= lead.body %>”</blockquote>
+      <figcaption class="mt-6 flex flex-wrap items-center gap-x-4 gap-y-1"><%- include('../partials/stars', { rating: lead.rating }) %><span><%= lead.reviewer %>, on <%= lead.book.title %></span></figcaption></div></figure>
+  <ul class="mt-14 grid gap-x-12 gap-y-9 border-t border-border pt-10 md:grid-cols-3"><% for (const r of rest) { %><li><figure><%- include('../partials/stars', { rating: r.rating }) %><blockquote class="mt-3 text-[1.05rem]">“<%= r.body %>”</blockquote><figcaption class="mt-3 text-[0.95rem] text-muted"><%= r.reviewer %>, on <a class="text-ink underline underline-offset-4" href="<%= r.book.url %>"><%= r.book.title %></a></figcaption></figure></li><% } %></ul>
+</div></section><% } %>

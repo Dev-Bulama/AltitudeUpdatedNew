@@ -1,0 +1,1 @@
+<span class="inline-flex gap-0.5 text-accent" role="img" aria-label="<%= rating %> out of 5"><% for (let i = 1; i <= 5; i += 1) { %><%- include('icon', { name: 'star', size: 17, cls: i > rating ? 'opacity-25' : '' }) %><% } %></span>

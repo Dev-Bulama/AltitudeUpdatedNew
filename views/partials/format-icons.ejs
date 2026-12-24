@@ -1,0 +1,1 @@
+<span class="flex gap-2 text-muted"><% for (const f of book.formats.filter((x) => x.type !== 'complete')) { %><span title="<%= f.label %>"><%- include('icon', { name: f.type, size: 19 }) %><span class="sr-only"><%= f.label %></span></span><% } %></span>

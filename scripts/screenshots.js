@@ -1,0 +1,76 @@
+// npm run screenshots [-- batch [page ...]]
+// Captures every page of a batch at 390, 768 and 1440px, builds a gallery, and
+// checks six widths for sideways scrolling, clipped text and console errors.
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { chromium } from 'playwright';
+
+const BATCHES = { '1A': [
+  { name: 'home', url: '/?scene=force', dark: true, hero: true, scale: { 390: 1.3, 768: 1.5 } }, { name: 'styleguide', url: '/styleguide', dark: true },
+  { name: 'upcoming', url: '/shop' }, { name: 'not-found', url: '/no-such-page', status: 404 },
+] };
+const [batch = '1A', ...only] = process.argv.slice(2);
+const limit = setTimeout(() => { console.error('Stopped after 100s'); process.exit(2); }, 100000);
+limit.unref();
+const pages = BATCHES[batch].filter((p) => !only.length || only.includes(p.name));
+const root = path.resolve(import.meta.dirname, '..'), dir = path.join(root, 'screenshots', batch);
+await fs.mkdir(dir, { recursive: true });
+
+const { app } = await import('../src/app.js');
+const server = app.listen(0); await new Promise((r) => { server.once('listening', r); });
+const base = `http://localhost:${server.address().port}`;
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const problems = [];
+// Chromium cannot paint a capture taller than 16384 device pixels, so long pages set `scale`.
+
+async function visit(p, width, theme, scale, work, options = {}) {
+  const t0 = Date.now(), context = await browser.newContext({ viewport: { width, height: width < 600 ? 844 : width < 1000 ? 1024 : 900 }, deviceScaleFactor: scale, colorScheme: theme, ...options });
+  const page = await context.newPage(), where = `${p.name} ${width}px ${theme}`;
+  const report = (m) => problems.push(`${where}: ${m}`);
+  page.on('pageerror', (e) => report(e.message));
+  page.on('console', (m) => { if (m.type() === 'error' && !(p.status === 404 && /404/.test(m.text()))) report(m.text()); });
+  page.on('response', (r) => { if (r.status() >= 400 && !(r.url().includes(p.url) && r.status() === p.status)) report(`${r.status()} ${r.url()}`); });
+  try {
+    await page.goto(base + p.url, { waitUntil: 'load' });
+    await page.evaluate(async () => { await document.fonts.ready; for (const i of document.images) i.loading = 'eager'; for (let y = 0; y < document.body.scrollHeight; y += 700) { scrollTo(0, y); await new Promise((r) => { setTimeout(r, 40); }); } scrollTo(0, 0); await Promise.race([new Promise((r) => { setTimeout(r, 15000); }), Promise.all([...document.images].filter((i) => i.checkVisibility()).map((i) => i.decode().catch(() => {})))]); });
+    await work(page, report);
+  } catch (e) { report(e.message.split('\n')[0]); }
+  await context.close().catch(() => {});
+  if (process.env.TIMING) console.log(where, work.length > 1 ? 'layout' : 'shot', Math.round((Date.now() - t0) / 100) / 10);
+}
+const tasks = [];
+for (const p of pages) {
+  for (const theme of p.dark ? ['light', 'dark'] : ['light']) for (const width of [390, 768, 1440]) {
+    tasks.push(() => visit(p, width, theme, p.scale?.[width] || 2, async (page) => {
+      if (p.hero) { await page.waitForSelector('.stage.is-live', { timeout: 45000 }); await page.waitForTimeout(2500); }
+      await page.screenshot({ path: path.join(dir, `${p.name}-${width}${theme === 'dark' ? '-dark' : ''}.png`), fullPage: true });
+    }));
+  }
+  for (const width of [360, 390, 768, 1024, 1440, 1920, 320]) {
+    tasks.push(() => visit({ ...p, url: p.url.replace('?scene=force', '') }, width, 'light', 1, async (page, report) => {
+      const bad = await page.evaluate(() => {
+        const out = [], w = document.documentElement.clientWidth;
+        if (document.documentElement.scrollWidth > w) out.push(`scrolls sideways by ${document.documentElement.scrollWidth - w}px`);
+        for (const el of document.querySelectorAll('h1,h2,h3,p,a,button,label,dt,dd,span')) {
+          if (!el.checkVisibility() || el.closest('.sr-only,.shelf,dialog,.skip') || el.matches('.skip')) continue;
+          const r = el.getBoundingClientRect(); if (r.width && (r.right > w + 1 || r.left < -1) && !el.closest('.fan')) out.push(`off screen: ${el.textContent.trim().slice(0, 40)}`);
+          if (el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).display !== 'inline' && el.clientWidth && !el.querySelector('img') && !el.closest('.fan,.book')) out.push(`text overflows: ${el.textContent.trim().slice(0, 40)}`);
+        }
+        for (const el of document.querySelectorAll('a.btn,button,.nav-link,.input,.format')) { const r = el.getBoundingClientRect(); if (r.width && el.checkVisibility() && Math.min(r.width, r.height) < 43.5) out.push(`small target ${Math.round(r.width)}x${Math.round(r.height)}: ${el.ariaLabel || el.textContent.trim().slice(0, 30)}`); }
+        return [...new Set(out)];
+      });
+      bad.forEach(report);
+    }, { reducedMotion: 'reduce' })); // layout only, so skip the 3D scene
+  }
+}
+let next = 0; const started = Date.now();
+await Promise.all(Array.from({ length: Math.min(4, os.cpus().length) }, async () => { while (next < tasks.length) await tasks[next++](); }));
+
+const shots = new Set(await fs.readdir(dir));
+const row = (p, sfx, label) => `<h2>${p.name}${label}</h2><div class="r">${[390, 768, 1440].map((w) => `${p.name}-${w}${sfx}.png`).filter((f) => shots.has(f)).map((f) => `<figure><figcaption>${f}</figcaption><a href="${f}"><img loading="lazy" src="${f}"></a></figure>`).join('')}</div>`;
+await fs.writeFile(path.join(dir, 'index.html'), `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Batch ${batch}</title><style>body{margin:0;padding:2rem;background:#f3eee0;color:#221804;font:16px/1.5 system-ui}.r{display:grid;grid-template-columns:390fr 768fr 1440fr;gap:1rem;align-items:start}figure{margin:0}img{width:100%;border:1px solid #b9a87c}</style><h1>Batch ${batch}</h1>${BATCHES[batch].map((p) => row(p, '', '') + (p.dark ? row(p, '-dark', ', dark') : '')).join('')}`);
+await browser.close(); server.close();
+console.log(`${tasks.length} checks in ${Math.round((Date.now() - started) / 1000)}s. Gallery: screenshots/${batch}/index.html`);
+console.log(problems.length ? `${problems.length} problems:\n${problems.join('\n')}` : 'No sideways scrolling, clipped text, small targets or console errors.');
+process.exit(problems.length ? 1 : 0);

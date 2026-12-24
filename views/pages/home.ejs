@@ -1,0 +1,2 @@
+<h1 class="sr-only"><%= settings.store_name %>: <%= settings.tagline.toLowerCase() %></h1>
+<% for (const s of page.sections) { %><%- include(`sections/${s.type}`, { id: s.id, props: s.props, ...s.data }) %><% } %>

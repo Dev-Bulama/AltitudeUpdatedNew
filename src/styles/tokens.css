@@ -1,0 +1,24 @@
+/* Every value here is a tint, shade or small hue shift of the logo's gold
+   (#7d5006 shadow, #b9861c, #ddb332 body, #f2d74d, #fef79d highlight). */
+:root {
+  --gold: #ddb332; --gold-bright: #f2d74d; --gold-deep: #b9861c; --bronze: #7d5006; --on-gold: #211703;
+
+  --bg: #fbfaf6; --raised: #ffffff; --sunken: #f3eee0; --ink: #221804; --muted: #675636;
+  --border: #e3dbc6; --control: #8d7a50; --accent-text: #7d5006;
+  --success: #3f6316; --warning: #855200; --danger: #a03212;
+  --btn: #221804; --btn-ink: #fbf3db; --btn-hover: #46320c;
+  --shadow: 35 22 2; --focus: #7d5006;
+}
+[data-theme='dark'], .night {
+  --bg: #171107; --raised: #231a0c; --sunken: #100b04; --ink: #f7efdc; --muted: #bfae8a;
+  --border: #3b2f18; --control: #8f7d57; --accent-text: #e9c435;
+  --success: #a5c46a; --warning: #e9c435; --danger: #f0906c;
+  --btn: #ddb332; --btn-ink: #211703; --btn-hover: #f2d74d;
+  --shadow: 0 0 0; --focus: #f2d74d;
+}
+.goldfield {
+  --bg: #ddb332; --raised: #ecc750; --sunken: #cfa425; --ink: #211703; --muted: #45310a;
+  --border: #b98f1f; --control: #6b4a0a; --accent-text: #211703;
+  --success: #2a4207; --warning: #5c3500; --danger: #701a05; --shadow: 60 38 2;
+  --btn: #211703; --btn-ink: #fbeebd; --btn-hover: #46320c; --focus: #211703;
+}

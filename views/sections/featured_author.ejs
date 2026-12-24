@@ -1,0 +1,9 @@
+<% if (author) { const first = author.name.split(' ')[0]; %>
+<section class="section" id="<%= id %>"><div class="wrap grid gap-10 md:grid-cols-[0.8fr_1fr] md:items-center lg:gap-20">
+  <img src="/img/authors/<%= author.portrait %>-800.webp" srcset="/img/authors/<%= author.portrait %>-400.webp 400w, /img/authors/<%= author.portrait %>-800.webp 800w" sizes="(min-width: 768px) 42vw, 92vw" width="800" height="1000" loading="lazy" decoding="async" alt="Illustrated portrait of <%= author.name %>" class="w-full max-md:aspect-square max-md:object-cover max-md:object-top">
+  <div><h2><%= author.name %></h2><p class="mt-2 text-lg text-muted"><%= author.role %></p>
+    <blockquote class="mt-7 font-serif text-[clamp(1.5rem,1.2rem+1.3vw,2.15rem)] leading-snug text-accent">“<%= author.quote %>”</blockquote>
+    <p class="prose mt-6"><%= author.short_bio %></p>
+    <ul class="mt-9 flex gap-5 sm:gap-7" aria-label="Books by <%= author.name %>"><% for (const book of author.books) { %><li class="w-1/3 max-w-32"><a href="<%= book.url %>" class="book"><span class="book-in"><%- include('../partials/cover', { book, alt: book.title, sizes: '128px' }) %></span></a></li><% } %></ul>
+    <a class="link mt-7" href="<%= author.url %>">More about <%= first %> <%- include('../partials/icon', { name: 'arrow', cls: 'go', size: 19 }) %></a></div>
+</div></section><% } %>
