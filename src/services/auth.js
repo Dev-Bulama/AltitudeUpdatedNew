@@ -124,8 +124,8 @@ export async function setPassword(req, user, password, { keep = '', action = 'Ch
 export const markVerified = async (req, user) => { await db('users').where({ id: user.id }).whereNull('verified_at').update({ verified_at: sqlDate() }); await audit(req, 'Confirmed email', 'Account', { who: user }); };
 
 export async function saveConsent(req, user, topic, is_granted, source) { await db('consents').insert({ user_id: user.id, email: user.email, topic, is_granted, source, ip: req.ip?.slice(0, 45) }); }
-export async function latestConsents(email) {
-  const rows = await db('consents').whereIn('id', db('consents').where({ email }).groupBy('topic').max('id'));
+export async function latestConsents(email, on = db) {
+  const rows = await on('consents').whereIn('id', on('consents').where({ email }).groupBy('topic').max('id'));
   return Object.fromEntries(rows.map((r) => [r.topic, Boolean(r.is_granted)]));
 }
 

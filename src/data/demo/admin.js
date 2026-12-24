@@ -1,4 +1,5 @@
 // DEMO DATA for the admin screens: people, activity, emails, scripts.
+import { DEFAULT_SEQUENCE } from '../emails.js';
 import { demoUser } from './account.js';
 
 export const staff = [
@@ -31,16 +32,8 @@ export const auditLogs = [
   log('2026-12-15T09:12:00Z', 'reader@example.com', 'customer', 'Bought', 'AW-10241'),
 ];
 
-export const sequences = [
-  { id: 1, name: 'After a purchase', trigger: 'Any purchase', is_active: true, steps: [
-    { id: 1, day: 0, name: 'Order confirmation and downloads', is_marketing: false, sent: 292, clicked: 241, subject: 'Your order {{order_number}} is confirmed', preview: 'Your downloads and receipt are inside.', body: '# Thank you, {{first_name|reader}}\n\nYour payment went through and {{book_title|your order}} is yours.\n\n{{download_link}}\n\nIf you ordered a printed book, we will email you when it leaves us.\n\n[See your order]({{order_link}})' },
-    { id: 2, day: 2, name: 'Getting the most from the book', is_marketing: true, sent: 214, clicked: 88, subject: 'A good way into {{book_title|your book}}', preview: 'Ten quiet minutes is enough to start.', body: '# Start anywhere quiet\n\nHello {{first_name|there}}. You do not need a free weekend. Ten minutes is a fair start.\n\nThe journal has notes and reading guides to go with it.\n\n[Open the journal](/journal)' },
-    { id: 3, day: 5, name: 'Books that go with it', is_marketing: true, sent: 187, clicked: 61, subject: 'Next to {{book_title|your book}} on our shelf', preview: 'Three we would put beside it.', body: '# If you liked that\n\n{{first_name|Reader}}, these sit well beside {{book_title|the book you bought}}.\n\n{{recommended_books}}' },
-    { id: 4, day: 10, name: 'Review request', is_marketing: true, sent: 150, clicked: 39, subject: 'What did you make of {{book_title|it}}?', preview: 'Two honest sentences help the next reader.', body: '# Tell the next reader\n\nTwo honest sentences are plenty, {{first_name|friend}}. Good or bad.\n\n[Write a review]({{order_link}})' },
-    { id: 5, day: 18, name: 'Other books in the store', is_marketing: true, sent: 121, clicked: 30, subject: 'A few more for you', preview: 'With something off, if you want it.', body: '# Still reading?\n\n{{recommended_books}}\n\nUse the code {{coupon_code|WELCOME10}} at checkout if one takes your fancy.' },
-    { id: 6, day: 30, name: 'New arrivals', is_marketing: true, sent: 96, clicked: 22, subject: 'New on the shelf since you were last in', preview: 'Chosen from what you like to read.', body: '# New since your last visit\n\n{{recommended_books}}\n\n[See everything new](/shop?sort=newest)' },
-  ] },
-];
+const figures = [[214, 88, 3, 0], [187, 61, 4, 6450000], [150, 39, 1, 0], [121, 30, 2, 3875000], [96, 22, 1, 2250000]];
+export const sequences = [{ id: 1, name: DEFAULT_SEQUENCE.name, trigger: 'any', is_active: true, steps: DEFAULT_SEQUENCE.steps.map((s, i) => ({ id: i + 2, hour: '09:00', is_active: true, coupon_code: '', topic: 'recommendations', ...s, ...Object.fromEntries(['sent', 'clicked', 'left', 'revenue_kobo'].map((k, n) => [k, figures[i][n]])), failed: 0 })) }];
 export const emailQueue = [
   { id: 1, to: 'reader@example.com', step: 'Books that go with it', send_at: '2026-12-24T18:00:00Z', status: 'waiting', attempts: 0 },
   { id: 2, to: 'school@example.com', step: 'Review request', send_at: '2026-12-25T08:00:00Z', status: 'waiting', attempts: 0 },

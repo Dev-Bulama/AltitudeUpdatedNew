@@ -5,10 +5,16 @@ import { getBooksByIds, searchBooks } from '../services/catalogue.js';
 import { shop } from './shop.js';
 import { journal } from './journal.js';
 import { sameOrigin } from '../lib/forms.js';
+import { digest } from '../lib/secrets.js';
+import { db } from '../db/connection.js';
+import { allow } from '../services/limits.js';
+import { canSend } from '../services/mail.js';
+import { queueEmail, sendSoon } from '../services/outbox.js';
 import { cart } from './cart.js';
 import { checkout } from './checkout.js';
 import { orders } from './orders.js';
 import { filesRouter } from './files.js';
+import { emailRouter } from './email.js';
 import { accountRouter } from './account.js';
 import { pagesRouter } from './pages.js';
 import { adminRouter } from './admin.js';
@@ -31,9 +37,12 @@ site.get('/search/suggest', async (req, res) => {
 site.post('/newsletter', express.urlencoded({ extended: false, limit: '2kb' }), async (req, res) => {
   const wantsJson = req.accepts(['html', 'json']) === 'json';
   const parsed = z.object({ email: z.email().max(254) }).safeParse(req.body ?? {});
+  const email = parsed.data?.email.toLowerCase(), live = db && sameOrigin(req) && parsed.success;
+  // The address joins the list only when its owner follows the link we send.
+  if (live && await allow(`join:${req.ip}`, 10, 60) && await allow(`join:${email}`, 3, 1440)) { await queueEmail('subscribe', { key: `join:${digest(email).slice(0, 40)}:${Math.floor(Date.now() / 600_000)}`, to: email, data: { origin: res.locals.origin } }); sendSoon(); }
   const [status, message] = !sameOrigin(req) ? [403, 'Please sign up from our own page.']
     : !parsed.success ? [422, 'That email address looks incomplete. Check it and try again.']
-      // Phase 5 records consent and sends a confirmation email here.
+      : live ? [200, canSend() ? 'Thank you. Check your inbox and tap the link to confirm.' : 'Thank you. We will email you a link to confirm as soon as we can.']
       : [200, 'Thank you. This is a preview, so your address was not saved.'];
   if (wantsJson) return res.status(status).json({ ok: status === 200, message });
   return res.status(status).page('pages/message', { title: status === 200 ? 'Thank you' : 'Please try again', message, noindex: true });
@@ -48,6 +57,7 @@ site.use(cart);
 site.use(checkout);
 site.use(orders);
 site.use(filesRouter);
+site.use(emailRouter);
 site.use(adminRouter);
 site.use(accountRouter);
 site.use(pagesRouter); // last: answers any address made in the page builder

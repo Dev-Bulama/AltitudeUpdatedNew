@@ -41,12 +41,14 @@ async function load() {
   const reviews = await all('reviews'), journalEntries = await all('journal_entries'), pages = await all('pages'), deliveryZones = await all('delivery_zones'), deliveryRates = await all('delivery_rates', 'zone_id'), coupons = await all('coupons');
   const media = (await db('media').orderBy('id', 'desc')).map((m) => ({ ...m, size_bytes: Number(m.size_bytes) })), bookFiles = (await db('book_files').orderBy(['kind', 'position', 'id'])).map((f) => ({ ...f, size_bytes: Number(f.size_bytes) })), redirects = await db('redirects');
   const groups = Object.fromEntries((await db('settings')).map((s) => [s.name, json(s.value)]));
+  // Bestsellers are what sold most in 90 days. Before any sales, staff's order.
+  const sold = new Map((await db('order_items as i').join('orders as o', 'o.id', 'i.order_id').whereNotNull('o.paid_at').whereNot('o.kind', 'code').whereNot('o.status', 'cancelled').whereRaw('o.paid_at > UTC_TIMESTAMP() - INTERVAL 90 DAY').groupBy('i.book_id').select('i.book_id').sum('i.qty as n')).map((r) => [r.book_id, Number(r.n)]));
   const of = (list, key, id, take) => list.filter((x) => x[key] === id).map((x) => x[take]);
   Object.assign(store, {
     authors, categories, series, bookFormats, reviews, deliveryZones, deliveryRates, coupons, groups, media, bookFiles, redirects,
     books: rows.map((b) => ({ ...b, authors: of(links, 'book_id', b.id, 'author_id'), related: of(related, 'book_id', b.id, 'related_id') })),
     collections: shelves.map((c) => ({ ...c, book_ids: of(shelved, 'collection_id', c.id, 'book_id'), notes: Object.fromEntries(shelved.filter((x) => x.collection_id === c.id && x.note).map((x) => [x.book_id, x.note])) })),
-    salesRank: [...rows].sort((a, b) => (a.sales_rank ?? 1e9) - (b.sales_rank ?? 1e9) || a.id - b.id).map((b) => b.id),
+    salesRank: [...rows].sort((a, b) => (sold.get(b.id) || 0) - (sold.get(a.id) || 0) || (a.sales_rank ?? 1e9) - (b.sales_rank ?? 1e9) || a.id - b.id).map((b) => b.id),
     // An entry about a book that is hidden is hidden with it.
     journalEntries: journalEntries.map((e) => (rows.find((b) => b.id === e.book_id)?.status === 'published' ? e : { ...e, status: e.status === 'published' ? 'hidden' : e.status })), pages,
     settings: groups.store, menus: groups.menus, deliverySettings: groups.delivery, bulkTiers: groups.bulk_tiers, paymentMethods: groups.payment_methods,

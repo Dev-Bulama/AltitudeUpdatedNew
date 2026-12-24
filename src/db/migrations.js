@@ -1,3 +1,5 @@
+import { DEFAULT_SEQUENCE } from '../data/emails.js';
+
 // Each step runs once, in order. MySQL cannot roll back a half-made table, so
 // every step must be safe to run again: create only what is missing.
 const make = async (db, name, build) => { if (!(await db.schema.hasTable(name))) await db.schema.createTable(name, (t) => { t.engine('InnoDB'); t.charset('utf8mb4'); t.collate('utf8mb4_unicode_ci'); build(t); }); };
@@ -70,6 +72,15 @@ export const migrations = [
     await make(db, 'email_queue', (t) => { id(t); t.string('dedupe_key', 120).notNullable().unique(); t.string('kind', 20).notNullable(); t.string('to_address', 254).notNullable(); ref(t, 'order_id', 'orders', 'CASCADE'); t.json('data'); t.dateTime('send_at').notNullable(); t.string('status', 10).notNullable().defaultTo('waiting'); t.integer('attempts').unsigned().notNullable().defaultTo(0); t.string('last_error', 200); t.dateTime('sent_at'); t.dateTime('created_at').notNullable(); t.index(['status', 'send_at']); });
     // Checksums let "Download all" send a ZIP without building one on request.
     if (!(await db.schema.hasColumn('book_files', 'crc32'))) await db.schema.alterTable('book_files', (t) => { t.integer('crc32').unsigned(); });
+  }],
+  ['006_emails', async (db) => {
+    // Only the emails staff have rewritten. The others use src/data/emails.js.
+    await make(db, 'email_texts', (t) => { t.string('kind', 20).primary(); t.string('subject', 200).notNullable(); t.string('preview', 200).notNullable().defaultTo(''); t.text('body').notNullable(); times(t, db); });
+    await make(db, 'email_sequences', (t) => { id(t); t.string('name', 120).notNullable(); t.string('trigger_type', 10).notNullable().defaultTo('any'); t.string('trigger_value', 20).notNullable().defaultTo(''); t.boolean('is_active').notNullable().defaultTo(false); times(t, db); });
+    // A step with no sequence is a letter, sent once to everyone on a list.
+    await make(db, 'email_steps', (t) => { id(t); ref(t, 'sequence_id', 'email_sequences', 'CASCADE'); t.string('topic', 40).notNullable().defaultTo('recommendations'); t.string('name', 120).notNullable(); t.integer('day').unsigned().notNullable().defaultTo(0); t.string('hour', 5).notNullable().defaultTo('09:00'); t.string('subject', 200).notNullable().defaultTo(''); t.string('preview', 200).notNullable().defaultTo(''); t.text('body').notNullable(); t.string('coupon_code', 30); t.boolean('is_active').notNullable().defaultTo(true); t.dateTime('sent_at'); times(t, db); });
+    if (!(await db.schema.hasColumn('email_queue', 'token'))) await db.schema.alterTable('email_queue', (t) => { ref(t, 'step_id', 'email_steps', 'SET NULL'); t.specificType('token', 'char(64)').unique(); t.dateTime('clicked_at'); t.dateTime('unsubscribed_at'); t.index(['to_address', 'status']); });
+    if (!(await db('email_sequences').first())) { const [sequence_id] = await db('email_sequences').insert({ name: DEFAULT_SEQUENCE.name, is_active: true }); await db('email_steps').insert(DEFAULT_SEQUENCE.steps.map((s) => ({ ...s, sequence_id }))); }
   }],
 ];
 

@@ -80,3 +80,24 @@ Try everything with test keys first, then change to live keys.
 5. Buy something in test mode. The order should appear in admin as paid, and the confirmation email should arrive.
 
 An order stays "Not paid" until the payment company confirms it. If a webhook is missed, the order is still confirmed when the customer comes back to the shop.
+
+## Emails and the cron job
+
+1. Add your mailbox: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` and `MAIL_FROM`.
+2. Set `CRON_SECRET` to a long random text, 20 characters or more.
+3. In hPanel, open Advanced, then Cron Jobs. Add this command, every 5 minutes, with your own address and secret:
+
+```bash
+curl -fsS -m 110 -H "X-Cron-Secret: YOUR_SECRET" https://your-domain/cron/run
+```
+
+4. Wait ten minutes, then open Emails in admin. If the cron job is not running, a notice at the top says so.
+5. In admin, open Settings and set "Most emails in an hour" to match your mailbox plan.
+
+The job sends planned emails, checks payments whose message never arrived, and clears out old records.
+
+So that emails reach the inbox, add three DNS records for your domain. hPanel shows the exact values under Emails:
+
+- **SPF** says which servers may send for you. Keep one SPF record only.
+- **DKIM** signs each email. Turn it on for the domain.
+- **DMARC** says what to do with fakes. Start with `v=DMARC1; p=none; rua=mailto:you@your-domain`, and move to `p=quarantine` once your own emails pass.

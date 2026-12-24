@@ -9,6 +9,7 @@ import { settingOf } from '../lib/settings.js';
 import { refresh, store } from '../lib/store.js';
 import { audit } from './audit.js';
 import { newLink, queueEmail, sendSoon } from './outbox.js';
+import { enroll, stopForOrder } from './sequences.js';
 import { keyStatus } from './payments.js';
 import { providers } from './providers.js';
 
@@ -99,6 +100,7 @@ async function fulfil(trx, order, origin) {
   if (short.length) await flag(trx, order.id, `Paid, but not enough printed copies were left: ${short.join(', ')}. Restock, or refund.`);
   if (order.kind === 'quote') await trx('quotes').where({ order_id: order.id }).update({ status: 'paid' });
   if (order.email && order.kind !== 'code') await queueEmail('order', { key: `order:${order.id}`, to: order.email, order_id: order.id, data: { origin, digital: digital || codes.length > 0, codes: codes.length > 0 && !gift?.email, items: listed(items) } }, trx);
+  if (order.kind !== 'code') await enroll(trx, order, items, origin);
   if (gift?.email) for (const c of codes.filter((x) => x.sent_to)) { const i = items.find((x) => x.book_id === c.book_id && x.type === c.type); await queueEmail('gift', { key: `gift:${c.code}`, to: gift.email, order_id: order.id, data: { origin, code: c.code, title: i.title, label: i.label, to: gift.to, msg: gift.msg, from: order.name }, send_at: gift.on ? new Date(`${gift.on}T08:00:00+01:00`) : new Date() }, trx); }
   if (codes.some((c) => c.sent_to)) await trx('codes').where({ order_id: order.id }).whereNotNull('sent_to').update({ sent_at: gift.on ? sqlDate(`${gift.on}T08:00:00+01:00`) : sqlDate() });
   await audit(null, order.kind === 'code' ? 'Opened a code' : 'Order paid', order.number, { who: { id: order.user_id, email: order.email || 'guest', role: 'customer' }, after: { total: Number(order.total_kobo) / 100 }, trx });
@@ -151,6 +153,7 @@ export async function changeDelivery(req, number, { status, courier = '', tracki
     const after = { status, courier: courier || null, tracking_number: tracking_number || null }, before = { status: o.status, courier: o.courier, tracking_number: o.tracking_number };
     await trx('orders').where({ id: o.id }).update(after); if (o.status !== status) await event(trx, o.id, status, STATUS[status][1], req.res.locals.viewer.id);
     if (restock && ['returned', 'cancelled'].includes(status)) await putBack(trx, o, req);
+    if (['returned', 'cancelled'].includes(status)) await stopForOrder(o.id, trx);
     await audit(req, 'Updated delivery', number, { before, after, trx });
     if (tell && o.email && o.status !== 'pending' && JSON.stringify(before) !== JSON.stringify(after)) await queueEmail('status', { key: `status:${o.id}:${digest(JSON.stringify([after, Date.now()])).slice(0, 16)}`, to: o.email, order_id: o.id, data: { origin, label: STATUS[status][0], text: STATUS[status][1], courier, tracking: tracking_number } }, trx);
     return {};
@@ -183,6 +186,7 @@ export async function refundOrder(req, number, { amount, reason, origin }) {
   }
   await db.transaction(async (trx) => {
     await event(trx, o.id, 'refund', `Refunded ₦${(kobo.data / 100).toLocaleString('en-NG')}. ${reason}`, req.res.locals.viewer.id); await audit(req, 'Refunded an order', o.number, { after: { amount: kobo.data / 100, full, reason }, trx });
+    if (full) await stopForOrder(o.id, trx);
     if (full && o.status === 'complete') await trx('orders').where({ id: o.id }).update({ status: 'cancelled' });
     if (o.email) await queueEmail('refund', { key: `refund:${id}`, to: o.email, order_id: o.id, data: { origin, amount_kobo: kobo.data, full } }, trx);
   });

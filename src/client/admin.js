@@ -47,7 +47,7 @@ if (email) {
   if (small) $$('[data-width]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.width === '375'));
   const draw = async () => {
     try {
-      const res = await post('/admin/emails/preview', { subject: email.elements.subject.value, preview: email.elements.preview.value, body: body.value, is_marketing: email.dataset.marketing === '1' }), mail = await res.json();
+      const res = await post('/admin/emails/preview', { subject: email.elements.subject.value, preview: email.elements.preview.value, body: body.value, is_marketing: email.dataset.marketing === '1', kind: email.dataset.kind, coupon: email.elements.coupon_code?.value || '' }), mail = await res.json();
       $('[data-problems]').replaceChildren(...mail.problems.map((p) => { const li = document.createElement('li'); li.textContent = p; return li; }));
       if (mail.html) { $('[data-subject]').textContent = mail.subject; view.set(mail.html); }
     } catch { $('[data-problems]').textContent = 'The preview could not load. Check your connection.'; }

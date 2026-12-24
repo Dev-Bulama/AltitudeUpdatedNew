@@ -1,24 +1,25 @@
 import express, { Router } from 'express';
 import { z } from 'zod';
 import { readCookie, writeCookie } from '../lib/cookies.js';
-import { checkTemplate, MERGE_TAGS, renderEmail } from '../lib/email-template.js';
+import { checkTemplate, renderEmail, tagsFor } from '../lib/email-template.js';
 import { settingOf } from '../lib/settings.js';
 import { form, sameOrigin } from '../lib/forms.js';
 import { ADMIN_MENU, can, PERMISSIONS, permissionFor, permissionToPost, ROLE_PERMISSIONS, ROLES } from '../lib/permissions.js';
 import * as admin from '../services/admin.js';
-import { getBooksByIds } from '../services/catalogue.js';
 import { db } from '../db/connection.js';
 import { audit } from '../services/audit.js';
 import * as auth from '../services/auth.js';
 import * as sell from '../services/commerce.js';
-import { canSend } from '../services/mail.js';
+import { canSend, sendNow } from '../services/mail.js';
+import { sendSoon } from '../services/outbox.js';
+import * as mails from '../services/sequences.js';
 import { contentRoutes } from './admin-content.js';
 import { adminPayments } from './admin-payments.js';
 
 const { isStaff } = auth;
 
 export const adminRouter = Router();
-const DONE = { done: 'Saved.', resent: 'New links are on their way to the customer.', refunded: 'Refund sent. The customer gets an email.', quoted: 'The price and payment link are on their way.', signout: 'Signed out everywhere.', close: 'Account closed.', reopen: 'Account reopened.', role: 'Role changed. They need to sign in again.', 'two-step': 'Two-step sign-in is off for this person.', invited: 'Invitation sent.', saved: 'Saved. The site shows it now.', added: 'Added. Fill in the rest here.', deleted: 'Deleted.', imported: 'Import finished. New books are drafts.', draft: 'Draft saved. Visitors still see the published page.', published: 'Published. The site shows it now.', scheduled: 'Scheduled. It goes live by itself.', hidden: 'Hidden from visitors.', restored: 'The older version is back as a draft. Publish it to make it live.' };
+const DONE = { letter: 'The letter is on its way. A large list goes out over several hours.', retried: 'Trying it again now.', done: 'Saved.', resent: 'New links are on their way to the customer.', refunded: 'Refund sent. The customer gets an email.', quoted: 'The price and payment link are on their way.', signout: 'Signed out everywhere.', close: 'Account closed.', reopen: 'Account reopened.', role: 'Role changed. They need to sign in again.', 'two-step': 'Two-step sign-in is off for this person.', invited: 'Invitation sent.', saved: 'Saved. The site shows it now.', added: 'Added. Fill in the rest here.', deleted: 'Deleted.', imported: 'Import finished. New books are drafts.', draft: 'Draft saved. Visitors still see the published page.', published: 'Published. The site shows it now.', scheduled: 'Scheduled. It goes live by itself.', hidden: 'Hidden from visitors.', restored: 'The older version is back as a draft. Publish it to make it live.' };
 const str = (v, max = 100) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
 // The role comes from the signed-in person. With no database there are no
@@ -56,15 +57,17 @@ adminRouter.get('/admin/orders/:number/:kind', async (req, res, next) => {
 });
 get('/customers', 'customers', 'Customers', async (req) => { const q = str(req.query.q), customers = await admin.listCustomers(q, Number(req.query.before) || null); return { q, customers, more: db && customers.length === admin.PER_PAGE ? new URLSearchParams({ q, before: customers.at(-1).id }) : '' }; });
 get('/customers/:id', 'customer', (d) => d.person.name, async (req) => { const person = await admin.getCustomer(Number(req.params.id)); return person && { person }; });
-get('/emails', 'emails', 'Emails', async () => admin.getEmails());
-get('/emails/:id', 'email', (d) => d.step.name, async (req) => { const step = await admin.getEmailStep(Number(req.params.id)); return step && { step, tags: MERGE_TAGS }; });
-const Email = z.object({ subject: z.string().max(200), preview: z.string().max(200).default(''), body: z.string().max(20000), is_marketing: z.boolean() });
+get('/emails', 'emails', 'Emails', async () => ({ ...(await admin.getEmails()), problem: '' }));
+// One screen edits all three: an order email (kind), a sequence step, a letter.
+const editor = async (kind, id) => { const step = kind ? await mails.getText(kind) : await admin.getEmailStep(id); return step && { step, tags: tagsFor(kind), triggers: null, topics: mails.TOPICS, canSend: canSend(), posted: null, problem: '' }; };
+get('/emails/texts/:kind', 'email', (d) => d.step.name, async (req) => editor(req.params.kind));
+get('/emails/:id', 'email', (d) => d.step.name, async (req) => editor(null, Number(req.params.id) || 0));
+const Email = z.object({ subject: z.string().max(200), preview: z.string().max(200).default(''), body: z.string().max(20000), is_marketing: z.boolean(), coupon: z.string().max(30).default(''), kind: z.string().max(20).default('') });
 adminRouter.post('/admin/emails/preview', express.json({ limit: '60kb' }), async (req, res) => {
   const parsed = Email.safeParse(req.body);
   if (!sameOrigin(req) || !parsed.success) return res.status(422).json({ problems: ['Something in this email is too long.'] });
-  const { origin, money } = res.locals, books = await getBooksByIds([13, 5, 1]);
-  const mail = renderEmail(parsed.data, { first_name: 'Demo', book_title: 'Salt Roads North', order_number: 'AW-10241', order_link: `${origin}/track`, download_url: `${origin}/track`, unsubscribe_link: `${origin}/unsubscribe`, books: books.map((b) => ({ title: b.title, url: origin + b.url, image: origin + b.images.medium, price: `from ${money(b.from_price_kobo)}` })) }, { origin, isMarketing: parsed.data.is_marketing });
-  return res.json({ ...mail, problems: checkTemplate(`${parsed.data.subject}${parsed.data.preview}${parsed.data.body}`) });
+  const { origin } = res.locals, d = parsed.data, mail = renderEmail(d, await mails.sampleValues(origin, d.coupon.trim().toUpperCase()), { origin, isMarketing: d.is_marketing });
+  return res.json({ ...mail, problems: checkTemplate(`${d.subject}${d.preview}${d.body}`, tagsFor(d.kind)) });
 });
 get('/scripts', 'scripts', 'Chatbot and scripts', async () => ({ scripts: await admin.getScripts() }));
 get('/users', 'users', 'Users and roles', async () => ({ staff: await admin.listStaff(), permissions: PERMISSIONS, rolePermissions: ROLE_PERMISSIONS }));
@@ -104,6 +107,31 @@ if (db) {
     if (!Object.hasOwn(run, b.action || '')) return next();
     const r = await run[b.action](); if (r?.problem) return res.status(422).page('pages/admin/order', { title: `Order ${order.number}`, layout: 'admin', order: await admin.getAdminOrder(order.number), problem: r.problem, posted: b });
     return res.redirect(303, `/admin/orders/${order.number}?did=${{ resend: 'resent', refund: 'refunded' }[b.action] || 'done'}`);
+  });
+  adminRouter.post('/admin/emails', change, async (req, res) => {
+    const b = req.body, id = Number(b.id) || 0, run = { sequence: () => mails.saveSequence(req, id, b), copy: () => mails.copySequence(req, id), remove: () => mails.removeSequence(req, id), step: () => mails.addStep(req, id), letter: () => mails.addStep(req), retry: () => admin.retryEmail(req, id) };
+    const r = Object.hasOwn(run, b.action || '') && await run[b.action](); if (!r) return res.redirect(303, '/admin/emails');
+    if (b.action === 'retry') sendSoon();
+    if (r.problem) return res.status(422).page('pages/admin/emails', { title: 'Emails', layout: 'admin', ...(await admin.getEmails()), problem: r.problem });
+    return res.redirect(303, ['step', 'letter'].includes(b.action) ? `/admin/emails/${r.id}` : `/admin/emails?did=${b.action === 'retry' ? 'retried' : 'done'}`);
+  });
+  const mailPost = (path, run) => adminRouter.post(path, change, async (req, res, next) => {
+    const kind = req.params.kind, id = Number(req.params.id) || 0, here = kind ? `/admin/emails/texts/${kind}` : `/admin/emails/${id}`, data = await editor(kind, id); if (!data) return next();
+    const show = (problem) => res.status(422).page('pages/admin/email', { title: data.step.name, layout: 'admin', ...data, posted: req.body, problem });
+    if (req.body.action === 'test') {
+      const d = Email.safeParse({ ...req.body, is_marketing: !kind }), bad = d.success ? checkTemplate(`${d.data.subject}${d.data.preview}${d.data.body}`, tagsFor(kind))[0] : 'Something in this email is too long.'; if (bad) return show(bad);
+      if (!canSend()) return show('Add your mailbox to the hosting settings first. The shop cannot send email yet.');
+      const { origin, viewer } = res.locals; return (await sendNow(viewer.email, { ...d.data, subject: `Test: ${d.data.subject}` }, await mails.sampleValues(origin, str(req.body.coupon_code, 30).toUpperCase()), { origin, isMarketing: !kind })) ? res.page('pages/admin/email', { title: data.step.name, layout: 'admin', ...data, posted: req.body, tested: viewer.email }) : show('The mail server did not take the test. Check the mailbox settings.');
+    }
+    const r = await run(req, res, { kind, id }); if (!r) return next(); if (r.problem) return show(r.problem);
+    if (r.people !== undefined) sendSoon();
+    return res.redirect(303, r.go || `${here}?did=${r.people !== undefined ? 'letter' : 'done'}`);
+  });
+  mailPost('/admin/emails/texts/:kind', (req, res, { kind }) => (req.body.action === 'reset' ? mails.resetText(req, kind) : mails.saveText(req, kind, req.body)));
+  mailPost('/admin/emails/:id', async (req, res, { id }) => {
+    const { action } = req.body; if (action === 'copy') { const r = await mails.copyStep(req, id); return r && { go: `/admin/emails/${r.id}` }; }
+    if (action === 'remove') { const r = await mails.removeStep(req, id); return r && { go: '/admin/emails?did=done' }; }
+    const saved = await mails.saveStep(req, id, req.body); return !saved || saved.problem || action !== 'send' ? saved : mails.sendLetter(req, id, res.locals.origin);
   });
   adminRouter.post('/admin/quotes/:id', change, async (req, res, next) => {
     const id = Number(req.params.id) || 0, r = await sell.answerQuote(req, id, { total: req.body.total, delivery: str(req.body.delivery), note: str(req.body.note, 400), action: req.body.action, origin: res.locals.origin }); if (!r) return next();

@@ -25,7 +25,7 @@ const hook = (reference, event = 'charge.success', data = {}) => { const raw = J
 const stock = async () => (await db('book_formats').where({ book_id: 13, type: 'physical' }).first()).stock;
 const order = (id) => db('orders').where({ id }).first();
 /** Emails also leave on their own after a change, so wait for those too. */
-const mail = async (text) => { for (let i = 0; i < 40; i += 1) { await sendDue(50); if (!(await db('email_queue').where({ status: 'sending' }).first())) break; await new Promise((r) => { setTimeout(r, 25); }); } return sent.filter((m) => `${m.subject} ${m.text}`.includes(text)); };
+const mail = async (text) => { for (let i = 0; i < 40; i += 1) { await sendDue(50); if (!(await db('email_queue').where({ status: 'sending' }).first())) break; await new Promise((r) => { setTimeout(r, 25); }); } return sent.filter((m) => `${m.subject} ${m.text}`.toLowerCase().includes(text.toLowerCase())); };
 
 function makeBank() {
   const paid = new Map(), pp = new Map(), calls = [], json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -181,7 +181,7 @@ describe.skipIf(!TEST_DB_NAME)('buying', () => {
     const [r] = await db('refunds').where({ order_id: o.id, status: 'sent' }).orderBy('id', 'desc'); await hook(null, 'refund.failed', { id: r.provider_id, amount: 1 }); expect(Number((await order(o.id)).refunded_kobo)).toBe(200000); expect((await order(o.id)).problem).toContain('could not complete a refund');
   });
   it('a failing mailbox never loses an email or the order', async () => {
-    const { mailer } = await import('../src/services/mail.js'), ok = mailer.transport; mailer.transport = { sendMail: async () => { throw new Error('mailbox full'); } }; const o = await buy(browserFor(app), [['ebook', 1]], { email: 'later@example.com' }); await sendDue(50); mailer.transport = ok;
+    const { mailer } = await import('../src/services/mail.js'), ok = mailer.transport; mailer.transport = { sendMail: async () => { throw new Error('mailbox full'); } }; const o = await buy(browserFor(app), [['ebook', 1]], { email: 'later@example.com' }); await mail(''); mailer.transport = ok;
     const row = () => db('email_queue').where({ order_id: o.id }).first(); await expect.poll(async () => (await row()).status, { timeout: 4000 }).toBe('waiting'); expect((await row()).attempts).toBeGreaterThan(0); sent = []; await db('email_queue').where({ order_id: o.id }).update({ send_at: '2026-01-01 00:00:00' }); expect(await mail('is confirmed')).toHaveLength(1); expect((await row()).status).toBe('sent');
   });
   it('shows real figures, orders and records to staff', async () => {

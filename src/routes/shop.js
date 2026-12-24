@@ -3,6 +3,9 @@ import { z } from 'zod';
 import * as catalogue from '../services/catalogue.js';
 import { listEntries } from '../services/content.js';
 import { breadcrumbLd } from '../lib/breadcrumbs.js';
+import { fieldErrors, form } from '../lib/forms.js';
+import { db } from '../db/connection.js';
+import { getLibrary, myReview, saveReview } from '../services/account.js';
 
 export const shop = Router();
 
@@ -73,6 +76,20 @@ shop.get('/categories/:slug', async (req, res, next) => {
   const category = await catalogue.getCategory(req.params.slug);
   return category ? shopPage(req, res, category) : next();
 });
+
+// A review comes from someone who has the book, and waits for staff to read it.
+const Review = z.object({ rating: z.coerce.number('Choose a rating.').int().min(1, 'Choose a rating.').max(5), body: z.string().trim().min(20, 'Write a sentence or two.').max(2000), reviewer: z.string().trim().min(1, 'Enter a name to show.').max(60) });
+const reviewPage = async (req, res, next, data) => {
+  const book = db && await catalogue.getBook(req.params.slug), viewer = res.locals.viewer; if (!book) return next();
+  if (!viewer) return res.redirect(303, `/sign-in?next=${encodeURIComponent(req.path)}`);
+  if (!(await getLibrary(viewer)).some((r) => r.book.id === book.id)) return res.status(403).page('pages/message', { title: 'Reviews come from readers', message: 'We could not find this book in your orders. If you bought it as a guest, confirm the same email address on your account.', action: ['Back to the book', book.url], noindex: true });
+  const r = await data(book, viewer); return res.status(Object.keys(r.errors || {}).length ? 422 : 200).page('pages/review', { title: `Review ${book.title}`, noindex: true, book, errors: {}, sent: false, ...r });
+};
+shop.get('/books/:slug/review', (req, res, next) => reviewPage(req, res, next, async (book, viewer) => ({ values: await myReview(viewer, book.id) || { reviewer: viewer.name.split(' ')[0] } })));
+shop.post('/books/:slug/review', form, (req, res, next) => reviewPage(req, res, next, async (book, viewer) => {
+  const p = Review.safeParse(req.body); if (!p.success) return { values: req.body, errors: fieldErrors(p.error) };
+  await saveReview(req, viewer, book, p.data); return { values: {}, sent: true };
+}));
 
 shop.get('/collections', async (req, res) => res.page('pages/collections', {
   title: 'Collections', description: 'Short shelves put together by hand, each for a particular mood.',

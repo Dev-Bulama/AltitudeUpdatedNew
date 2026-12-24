@@ -2,6 +2,8 @@
 import * as demo from '../data/demo/account.js';
 import { demoOrders } from '../data/demo/commerce.js';
 import { db, iso } from '../db/connection.js';
+import { refresh } from '../lib/store.js';
+import { audit } from './audit.js';
 import * as auth from './auth.js';
 import { getBooksByIds } from './catalogue.js';
 import { digitalFor, findOrder, presentMany } from './orders.js';
@@ -59,4 +61,12 @@ export const getPreferences = async (user) => (db ? auth.latestConsents(user.ema
 export async function setPreferences(req, user, wanted, source) {
   const now = await getPreferences(user);
   for (const t of TOPICS) if (Boolean(now[t]) !== Boolean(wanted[t])) await auth.saveConsent(req, user, t, Boolean(wanted[t]), source);
+}
+
+export const myReview = async (user, book_id) => db('reviews').where({ user_id: user.id, book_id }).first('rating', 'body', 'reviewer');
+/** One review per person and book. A changed one is read by staff again. */
+export async function saveReview(req, user, book, values) {
+  const old = await myReview(user, book.id), row = { ...values, status: 'pending', is_verified: true };
+  if (old) await db('reviews').where({ user_id: user.id, book_id: book.id }).update(row); else await db('reviews').insert({ ...row, user_id: user.id, book_id: book.id });
+  await audit(req, 'Wrote a review', book.title, { after: { rating: values.rating } }); await refresh();
 }

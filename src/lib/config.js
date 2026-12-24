@@ -14,6 +14,7 @@ export const config = {
   database: env.DB_HOST && env.DB_NAME && env.DB_USER ? { host: env.DB_HOST, port: Number(env.DB_PORT) || 3306, database: env.DB_NAME, user: env.DB_USER, password: env.DB_PASSWORD || '' } : null,
   mail: env.SMTP_HOST && env.MAIL_FROM ? { host: env.SMTP_HOST, port: Number(env.SMTP_PORT) || 465, user: env.SMTP_USER || '', pass: env.SMTP_PASSWORD || '', from: env.MAIL_FROM } : null,
   encryptionKey: (env.ENCRYPTION_KEY || '').length >= 32 ? env.ENCRYPTION_KEY : '',
+  cronSecret: (env.CRON_SECRET || '').length >= 20 ? env.CRON_SECRET : '',
   setupToken: (env.SETUP_TOKEN || '').length >= 20 ? env.SETUP_TOKEN : '',
   storagePath: env.STORAGE_PATH || '',
   appUrl: (env.APP_URL || '').replace(/\/+$/, ''),

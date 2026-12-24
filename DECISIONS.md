@@ -79,3 +79,15 @@
 | 75 | Tax is treated as part of the price and shown on the invoice | Shop prices then match what is charged |
 | 76 | A payment method without keys is not offered | A customer never meets a button that cannot work |
 | 77 | Custom bundles of several titles are not built yet | Complete Editions and quantity discounts cover the launch. They need the owner's pricing rules |
+| 78 | Consent is checked when an email is planned and again as it is sent | Someone who unsubscribes this minute gets nothing the next |
+| 79 | Opening an unsubscribe link asks first; mail apps can stop emails in one step | Mail scanners open links, and would unsubscribe people who never asked |
+| 80 | The newsletter needs a click from the address itself | Nobody can sign up someone else |
+| 81 | A new purchase replaces the emails still planned from the last one | Nobody gets two sequences at once |
+| 82 | Emails that fall due while a sequence is paused are dropped | Starting again must not send a pile of old emails |
+| 83 | An email with no book to recommend is not sent | An empty suggestion is worse than none. This matters while the shop has one title |
+| 84 | Click links only lead to pages of this shop | An open redirect could be used in scams |
+| 85 | Sales are credited to the last email clicked in the 30 days before | One order counts once |
+| 86 | Order emails go before letters when the hourly limit is near | A receipt matters more than an offer |
+| 87 | Bestsellers come from the last 90 days of sales, then from the order staff set | The list stays honest without upkeep |
+| 88 | Reviews come only from people who have the book, and wait for staff | Real reviews, and no spam |
+| 89 | Abandoned-cart reminders are left for the second release | The brief puts them there |
