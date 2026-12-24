@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { getBooksByIds } from '../services/catalogue.js';
+import { ownsBook } from '../services/account.js';
 import { getEntry, listEntries, listTags } from '../services/content.js';
 
 export const journal = Router();
@@ -13,7 +14,8 @@ journal.get('/journal', async (req, res) => {
 });
 
 journal.get('/journal/:slug', async (req, res, next) => {
-  const entry = await getEntry(req.params.slug);
+  const about = (await listEntries()).find((e) => e.slug === req.params.slug);
+  const entry = about && await getEntry(about.slug, { owns: await ownsBook(res.locals.viewer, about.book_id) });
   if (!entry) return next();
   const [[book], all] = await Promise.all([getBooksByIds([entry.book_id]), listEntries()]);
   const { origin } = res.locals, image = `/img/scenes/${entry.cover}-1200.webp`;

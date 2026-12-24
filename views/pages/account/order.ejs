@@ -1,0 +1,2 @@
+<%- include('../../partials/account-nav', { heading: `Order ${order.number}` }) %>
+<div class="wrap section grid grid-cols-[minmax(0,1fr)] gap-14 lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-20"><div><%- include('../../partials/order-status', { order }) %></div><aside class="self-start"><%- include('../../partials/order-items', { order }) %><a class="link mt-4" href="/contact#write">Get help with this order</a></aside></div>

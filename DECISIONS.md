@@ -37,3 +37,7 @@
 | 33 | One digital copy opens for the buyer. Extra copies become codes | Each reader needs their own copy and library |
 | 34 | Tracking gives the same answer for a wrong number and a wrong email | Nobody can use the form to find out who has ordered |
 | 35 | Delivery dates skip weekends and fixed public holidays | Moving holidays, such as Eid and Easter, are added by admin later |
+| 36 | About, Contact and the policies are page-builder pages, answered by one last route | Anything made in the builder later appears without new code |
+| 37 | Policies are marked as drafts on the page | They follow the brief's rules, but only the owner can approve legal wording |
+| 38 | Sign-in pages warn people off real passwords, and offer a demo account | No accounts exist until Phase 2 |
+| 39 | `MAINTENANCE=1` closes the shop with a 503 page, while `/health` keeps answering | The host does not restart a healthy app |

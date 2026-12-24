@@ -43,6 +43,8 @@ export const getAuthor = async (id) => {
   const author = authors.find((a) => a.id === id);
   return author && { ...author, url: `/authors/${author.slug}`, books: published().filter((b) => b.authors.includes(id)).map(hydrate) };
 };
+export const listAuthors = async () => Promise.all([...authors].sort((a, b) => Number(a.is_demo) - Number(b.is_demo)).map((a) => getAuthor(a.id)));
+export const getAuthorBySlug = async (slug) => { const a = authors.find((x) => x.slug === slug); return a ? getAuthor(a.id) : null; };
 const withBooks = (c) => ({ ...c, url: `/collections/${c.slug}`, books: inOrder(c.book_ids) });
 export const getCollections = async (ids) => ids.map((id) => collections.find((c) => c.id === id)).filter(Boolean)
   .map(withBooks);

@@ -10,5 +10,6 @@ export const config = {
   isProduction: env.NODE_ENV === 'production',
   // Left as given: some hosts pass a socket path rather than a number.
   port: env.PORT || 3000,
+  maintenance: env.MAINTENANCE === '1',
   appUrl: (env.APP_URL || '').replace(/\/+$/, ''),
 };

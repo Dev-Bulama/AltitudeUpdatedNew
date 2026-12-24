@@ -9,6 +9,7 @@ import * as format from './lib/format.js';
 import { renderer } from './lib/render.js';
 import { getMenus, getSettings } from './services/content.js';
 import { readCookie } from './lib/cookies.js';
+import { getViewer } from './services/account.js';
 import { countItems, parseCart } from './services/cart.js';
 import { site } from './routes/site.js';
 
@@ -43,12 +44,13 @@ app.use('/fonts', statics('fonts', '1y', true));
 app.use('/img', statics('img', '7d'));
 app.use('/audio', statics('audio', '7d')); // express.static answers Range requests
 
+if (config.maintenance) app.use(renderer(path.join(root, 'views')), (req, res) => res.status(503).set('Retry-After', '1800').fragment('pages/maintenance', { asset }));
 app.use(renderer(path.join(root, 'views')));
 app.use(async (req, res, next) => {
   const cookie = /(?:^|;\s*)theme=(light|dark)\b/.exec(req.headers.cookie || '');
-  const [settings, menus] = await Promise.all([getSettings(), getMenus()]);
+  const [settings, menus, viewer] = await Promise.all([getSettings(), getMenus(), getViewer(readCookie(req, 'viewer'))]);
   const origin = config.appUrl || `${req.protocol}://${req.get('host')}`;
-  Object.assign(res.locals, { ...format, asset, settings, menus, cartCount: countItems(parseCart(readCookie(req, 'cart'))), themeScript, theme: cookie?.[1] || '', path: req.path, origin, canonical: origin + (req.path === '/' ? '/' : req.path.replace(/\/$/, '')) });
+  Object.assign(res.locals, { ...format, asset, settings, menus, viewer, cartCount: countItems(parseCart(readCookie(req, 'cart'))), themeScript, theme: cookie?.[1] || '', path: req.path, origin, canonical: origin + (req.path === '/' ? '/' : req.path.replace(/\/$/, '')) });
   // Pages with someone's cart in them must not be stored by shared caches.
   res.set('Cache-Control', 'private, no-cache');
   next();

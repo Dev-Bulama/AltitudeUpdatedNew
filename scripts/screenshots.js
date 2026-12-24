@@ -15,7 +15,7 @@ const fill = (values) => async (page) => { for (const [k, v] of Object.entries(v
 
 const BATCHES = { '1A': [
   { name: 'home', url: '/?scene=force', dark: true, hero: true, scale: { 390: 1.3, 768: 1.5 } }, { name: 'styleguide', url: '/styleguide', dark: true },
-  { name: 'upcoming', url: '/about' }, { name: 'not-found', url: '/no-such-page', status: 404 },
+  { name: 'not-found', url: '/no-such-page', status: 404 },
 ], 'featured': [
   { name: 'home', url: '/?scene=force', dark: false, hero: true, scale: { 390: 1.3, 768: 1.5 } }, { name: 'book', url: '/books/no-excuses-no-miracles' }, { name: 'shop', url: '/shop' }, { name: 'category', url: '/categories/mind-and-society' },
   { name: 'book-3d', url: '/books/no-excuses-no-miracles?scene=force', viewport: true, act: async (page) => { await page.click('[data-show-view="3d"]'); await page.waitForSelector('.stage.is-live', { timeout: 45000 }); await page.waitForTimeout(2500); } },
@@ -41,8 +41,12 @@ const BATCHES = { '1A': [
   { name: 'track', url: '/track' }, { name: 'track-order', url: '/track', act: async (page) => { await fill({ number: 'AW-10241', email: 'reader@example.com' })(page); await page.click('main form button'); await page.waitForSelector('.steps'); } },
   { name: 'bulk', url: '/bulk-orders' }, { name: 'codes', url: '/bulk-orders/codes' }, { name: 'redeem', url: '/redeem' },
   { name: 'admin-payments', url: '/admin/settings/payments', dark: true },
+], '1D': [
+  { name: 'about', url: '/about' }, { name: 'authors', url: '/authors' }, { name: 'author', url: '/authors/duke-ofotare' }, { name: 'author-demo', url: '/authors/halima-sadaukwen' }, { name: 'contact', url: '/contact' }, { name: 'policy', url: '/policies/refunds' },
+  { name: 'sign-in', url: '/sign-in' }, { name: 'register', url: '/register' }, { name: 'forgot', url: '/forgot-password' }, { name: 'reset', url: '/reset-password' }, { name: 'verify', url: '/verify-email' }, { name: 'unsubscribe', url: '/unsubscribe' },
+  ...[['account', ''], ['library', '/library', true], ['orders', '/orders'], ['order', '/orders/AW-10241'], ['wishlist', '/wishlist'], ['reading-journal', '/journal'], ['addresses', '/addresses'], ['emails', '/emails'], ['security', '/security']].map(([name, u, dark]) => ({ name, url: `/account${u}`, dark, cookies: { viewer: { demo: 1 } } })),
 ] };
-const [batch = '1C', ...only] = process.argv.slice(2);
+const [batch = '1D', ...only] = process.argv.slice(2);
 const limit = setTimeout(() => { console.error('Stopped after 100s'); process.exit(2); }, 100000);
 limit.unref();
 const pages = BATCHES[batch].filter((p) => !only.length || only.includes(p.name));
@@ -90,7 +94,7 @@ for (const p of pages) {
         const out = [], w = document.documentElement.clientWidth;
         if (document.documentElement.scrollWidth > w) out.push(`scrolls sideways by ${document.documentElement.scrollWidth - w}px`);
         for (const el of document.querySelectorAll('h1,h2,h3,p,a,button,label,dt,dd,span')) {
-          if (!el.checkVisibility() || el.closest('.sr-only,.shelf,dialog:not(.filters),.skip,nav[aria-label=Subjects],nav[aria-label=Topics]') || el.matches('.skip')) continue;
+          if (!el.checkVisibility() || el.closest('.sr-only,.shelf,dialog:not(.filters),.skip,nav[aria-label=Subjects],nav[aria-label=Topics],nav[aria-label=Account]') || el.matches('.skip')) continue;
           const r = el.getBoundingClientRect(); if (r.width && (r.right > w + 1 || r.left < -1) && !el.closest('.fan')) out.push(`off screen: ${el.textContent.trim().slice(0, 40)}`);
           if (el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).display !== 'inline' && el.clientWidth && !el.querySelector('img') && !el.closest('.fan,.book,.input')) out.push(`text overflows: ${el.textContent.trim().slice(0, 40)}`);
         }

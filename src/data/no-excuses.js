@@ -9,7 +9,7 @@ const about = [
 
 export const dukeOfotare = {
   id: 5, slug: 'duke-ofotare', name: 'Duke Ofotare', is_demo: false, role: 'Author of No Excuses. No Miracles.', portrait: 'duke-ofotare', is_photo: true,
-  short_bio: about[0], quote: null,
+  short_bio: about[0], biography: about, quote: null,
   statement: 'Truth that exposes, discipline that rebuilds, and the kind of seriousness that can actually alter a life.',
   feature_image: { src: '/img/scenes/no-excuses-no-miracles-stack', alt: 'Three hardback copies of No Excuses. No Miracles. on a yellow background, one standing on the other two' },
 };

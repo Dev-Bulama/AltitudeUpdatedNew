@@ -1,4 +1,5 @@
 import { journalEntries, menus, pages, settings } from '../data/demo/content.js';
+import { sitePages } from '../data/demo/pages.js';
 import { authors, books } from '../data/demo/catalogue.js';
 import * as catalogue from './catalogue.js';
 
@@ -10,8 +11,8 @@ const withLinks = (e) => {
   return { ...e, url: `/journal/${e.slug}`, author: authors.find((a) => a.id === e.author_id), book: { ...book, url: `/books/${book.slug}` } };
 };
 /** Published entries, newest first. Bodies are left out of lists. */
-export const listEntries = async ({ book_id = null, tag = null, limit = Infinity } = {}) => journalEntries
-  .filter((e) => e.status === 'published' && (!book_id || e.book_id === book_id) && (!tag || e.tags.includes(tag)))
+export const listEntries = async ({ book_id = null, author_id = null, tag = null, limit = Infinity } = {}) => journalEntries
+  .filter((e) => e.status === 'published' && (!book_id || e.book_id === book_id) && (!author_id || e.author_id === author_id) && (!tag || e.tags.includes(tag)))
   .sort((a, b) => b.published_at.localeCompare(a.published_at)).slice(0, limit)
   .map(({ body, ...e }) => withLinks(e));
 export const listTags = async () => [...new Set(journalEntries.flatMap((e) => e.tags))].sort();
@@ -37,12 +38,12 @@ const loaders = {
   featured_author: async (p) => ({ author: await catalogue.getAuthor(p.author_id) }),
   journal_latest: async (p) => ({ entries: await listEntries({ limit: p.limit }) }),
   reviews: async (p) => ({ reviews: await catalogue.getReviews(p.review_ids) }),
-  newsletter: async () => ({}),
+  ...Object.fromEntries(['newsletter', 'page_header', 'rich_text', 'image_text', 'timeline', 'faq', 'contact_form', 'call_to_action'].map((type) => [type, async () => ({})])),
 };
 
 /** A published page with visible sections in order and their data attached. */
 export async function getPage(slug) {
-  const page = pages.find((p) => p.slug === slug && p.status === 'published');
+  const page = [...pages, ...sitePages].find((p) => p.slug === slug && p.status === 'published');
   if (!page) return null;
   const sections = await Promise.all(page.sections.filter((s) => !s.is_hidden && loaders[s.type])
     .map(async (s) => ({ ...s, data: await loaders[s.type](s.props) })));

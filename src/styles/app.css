@@ -220,6 +220,15 @@
   .steps li.is-done::before { background: var(--gold); border-color: var(--gold-deep); }
   .steps li.is-done:not(:last-child)::after { background: var(--gold-deep); }
 
+  .meter { height: 0.4rem; background: var(--border); }
+  .meter > span { display: block; height: 100%; background: var(--gold); }
+  .auth { display: grid; min-height: 80svh; }
+  @media (min-width: 1024px) { .auth { grid-template-columns: 1fr 1fr; } }
+  .faq summary { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; min-height: 4rem; cursor: pointer; font-family: var(--font-serif); font-size: 1.4rem; line-height: 1.2; list-style: none; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary svg { transition: transform 0.2s; color: var(--accent-text); }
+  .faq details[open] summary svg { transform: rotate(45deg); }
+
   /* Rich text from the editor */
   .rich { max-width: 66ch; font-size: 1.08rem; line-height: 1.7; }
   .rich > * + * { margin-top: 1.15em; }

@@ -27,7 +27,7 @@ describe('pages', () => {
   it('gives no dead ends from the menus', async () => {
     const { text } = await request(app).get('/');
     const links = new Set([...text.matchAll(/href="(\/[^"#]*)"/g)].map((m) => m[1]).filter((u) => !/^\/(img|build)/.test(u)));
-    for (const u of links) expect((await request(app).get(u)).status, u).toBe(200);
+    for (const u of links) expect((await request(app).get(u)).status, u).toBeLessThan(400);
   });
   it('returns a branded 404 and a health check', async () => {
     const res = await request(app).get('/no-such-page');

@@ -1,8 +1,8 @@
 # Altitude Within
 
 Online bookstore selling each title in print, ebook, audiobook, or as a Complete Edition.
-Work goes phase by phase; **stop for the owner's approval after each batch**. Current: Phase 1 (frontend on demo data), batches 1A to 1C built.
-Next: 1D about, account, policies. 1E admin. Then Phases 2 to 7.
+Work goes phase by phase; **the owner has approved continuing from batch to batch without stopping**. Current: Phase 1 (frontend on demo data), batches 1A to 1D built.
+Next: 1E admin. Then Phases 2 to 7.
 The full brief is `docs/BRIEF.md`.
 
 ## Stack

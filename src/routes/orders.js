@@ -6,6 +6,7 @@ import { fieldErrors, form } from '../lib/forms.js';
 import { listTiers, MAX_LINES, MAX_QTY, priceCart, setItem } from '../services/cart.js';
 import { FORMAT_LABELS, listTitles } from '../services/catalogue.js';
 import { findCode, findOrder, getCodeBatch, newOrderNumber, openOrder, owns } from '../services/orders.js';
+import { ownsBook } from '../services/account.js';
 import { listPaymentMethods } from '../services/payments.js';
 import { readCart, saveCart } from './cart.js';
 
@@ -23,7 +24,7 @@ orders.get('/download/:slug/:file', async (req, res, next) => {
   const kind = { pdf: ['ebook', 'demo-ebook.pdf'], epub: ['ebook', 'demo-ebook.epub'], mp3: ['audio', '../../../../public/audio/demo-sample.mp3'] }[req.params.file];
   const order = await openOrder(readCookie(req, 'order')), book = (await listTitles()).find((b) => b.slug === req.params.slug);
   if (!kind || !book) return next();
-  if (!owns(order, book.id, kind[0])) return res.status(403).page('pages/message', { title: 'That download is not open', message: 'The link has expired, or belongs to a different order. If you bought this book, find your order to get a fresh link.', action: ['Track an order', '/track'], noindex: true });
+  if (!owns(order, book.id, kind[0]) && !(await ownsBook(res.locals.viewer, book.id, kind[0]))) return res.status(403).page('pages/message', { title: 'That download is not open', message: 'The link has expired, or belongs to a different order. If you bought this book, find your order to get a fresh link.', action: ['Track an order', '/track'], noindex: true });
   res.set('Cache-Control', 'private, no-store');
   return res.download(path.join(FILES, kind[1]), `${book.slug}.${req.params.file}`, { cacheControl: false }, (err) => { if (err && err.code !== 'ECONNABORTED' && !res.headersSent) next(err); });
 });

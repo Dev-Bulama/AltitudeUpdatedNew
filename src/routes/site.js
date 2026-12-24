@@ -8,6 +8,8 @@ import { sameOrigin } from '../lib/forms.js';
 import { cart } from './cart.js';
 import { checkout } from './checkout.js';
 import { orders } from './orders.js';
+import { accountRouter } from './account.js';
+import { pagesRouter } from './pages.js';
 import { adminPayments } from './admin-payments.js';
 
 export const site = Router();
@@ -45,8 +47,5 @@ site.use(cart);
 site.use(checkout);
 site.use(orders);
 site.use(adminPayments);
-
-// Links that already exist in menus but belong to later Phase 1 batches.
-// Each batch removes its own prefixes; the list is empty when Phase 1 ends.
-const UPCOMING = ['/authors', '/about', '/contact', '/policies', '/sign-in', '/account'];
-site.get(UPCOMING.flatMap((p) => [p, `${p}/*rest`]), (req, res) => res.page('pages/upcoming', { title: 'Still being shelved', noindex: true }));
+site.use(accountRouter);
+site.use(pagesRouter); // last: answers any address made in the page builder
