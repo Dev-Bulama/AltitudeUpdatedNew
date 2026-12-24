@@ -1,0 +1,4 @@
+<div class="wrap section max-w-[46rem]!"><p class="notice mb-8">Preview only. No money moves. On the live shop, <%= method.name %>’s own secure page opens here.</p>
+<h1 class="text-[clamp(2.5rem,1.7rem+3vw,4rem)]"><%= method.name %> would ask for <%= moneyIn(order.charge.amount_minor, order.charge.currency) %></h1>
+<p class="mt-5 text-lg">Order <%= order.n %><% if (order.charge.currency !== 'NGN') { %>, <%= money(order.t) %> in our shop<% } %>. Choose how the payment should turn out, so you can see what a customer sees next.</p>
+<form action="/checkout/pay" method="post" class="mt-8 grid gap-3 sm:max-w-md"><button class="btn" name="result" value="paid">The payment works</button><button class="btn btn-line" name="result" value="declined">The payment is declined</button><button class="btn btn-line" name="result" value="cancelled">The customer goes back</button></form></div>

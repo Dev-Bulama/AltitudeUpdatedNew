@@ -28,3 +28,12 @@
 | 24 | *No Excuses. No Miracles.* leads the hero, shop, Complete Edition and author sections | Owner's choice. It is a real title, so its wording comes only from the jacket, unknown facts are left out, and it has no demo reviews or sales rank |
 | 25 | The shop sorts by "Featured" first | Puts the chosen title on top without calling it a bestseller |
 | 26 | Its covers are flattened from the supplied mock-ups by `scripts/art/no-excuses.py` | No print file yet. Replace when it arrives |
+| 27 | PayPal sits beside Paystack, and charges in US dollars, pounds or euros at a rate the admin sets | Owner's request. PayPal's REST currency list could not be confirmed to include naira. The buyer sees the exact foreign amount before paying |
+| 28 | Foreign amounts round up to the next cent | The shop never receives less than the naira price |
+| 29 | Payment keys are visible but switched off on the admin screen until Phase 2 | There is no sign-in or encrypted storage yet. Accepting a key now would be unsafe |
+| 30 | In Phase 1 the cart, order and payment choices live in the visitor's own cookies | No database yet, and memory is lost when the host stops the app. Cookies hold ids and quantities; prices are always worked out on the server |
+| 31 | The order is priced again when payment returns, and refused if anything changed | The brief's payment rule. Phase 4 adds the check with the payment company |
+| 32 | Codes and quantity discounts do not combine | Keeps the largest orders from being sold at a loss. Owner can change it |
+| 33 | One digital copy opens for the buyer. Extra copies become codes | Each reader needs their own copy and library |
+| 34 | Tracking gives the same answer for a wrong number and a wrong email | Nobody can use the form to find out who has ordered |
+| 35 | Delivery dates skip weekends and fixed public holidays | Moving holidays, such as Eid and Easter, are added by admin later |

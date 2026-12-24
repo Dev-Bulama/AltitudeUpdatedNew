@@ -1,8 +1,8 @@
 # Altitude Within
 
 Online bookstore selling each title in print, ebook, audiobook, or as a Complete Edition.
-Work goes phase by phase; **stop for the owner's approval after each batch**. Current: Phase 1 (frontend on demo data), batches 1A and 1B built.
-Next: 1C cart and checkout. 1D about, account, policies. 1E admin. Then Phases 2 to 7.
+Work goes phase by phase; **stop for the owner's approval after each batch**. Current: Phase 1 (frontend on demo data), batches 1A to 1C built.
+Next: 1D about, account, policies. 1E admin. Then Phases 2 to 7.
 The full brief is `docs/BRIEF.md`.
 
 ## Stack
@@ -14,7 +14,7 @@ No React, Redis, Docker, WebSockets, second service or CDN assets.
 - `npm run build` compile to `public/build` (**committed**; skips when sources are unchanged)
 - `npm test` unit, route and contrast tests
 - `npm run check:deploy` rehearse a host deploy in a clean folder. Run before every push
-- `npm run screenshots -- 1B [page]` captures and layout checks into `screenshots/` (not committed)
+- `npm run screenshots -- 1C [page]` captures and layout checks into `screenshots/` (not committed)
 - `npm run art` redraw demo covers, scenes and brand images
 
 ## Structure
@@ -22,6 +22,9 @@ No React, Redis, Docker, WebSockets, second service or CDN assets.
 - `src/services` **all data access**, async, shaped like the final tables. Templates never import data
 - `src/data/demo` demo rows, every one `is_demo: true`. Phase 2 replaces these, not the templates. The one real title is `src/data/no-excuses.js`: never invent facts, reviews or sales for it
 - `views/layouts|pages|sections|partials`. `views/sections/<type>.ejs` = one page-builder section type
+- Money: `services/cart.js` prices everything on the server; `services/payments.js` lists Paystack and PayPal. PayPal charges a foreign currency at an admin-set rate
+- Phase 1 only: cart, preview order and payment choices live in httpOnly cookies (`src/lib/cookies.js`); `/checkout/pay` stands in for the payment company. Phase 4 replaces both. `/admin/settings/payments` has no sign-in yet and must never read or store a key until it does
+- Forms with buttons named `action`: read the URL with `getAttribute('action')`
 - `src/client` browser modules; `three/` is shared by the live hero and the poster renderer
 - `src/styles/tokens.css` design tokens. `.tinted` with `--cover` is the only way to tint a page from a cover (contrast is tested)
 

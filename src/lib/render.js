@@ -10,7 +10,7 @@ export const renderer = (views) => {
     res.page = async (view, data = {}) => {
       const locals = { description: '', noindex: false, title: '', scripts: [], jsonLd: null, ogImage: '/img/brand/og.jpg', ...res.locals, ...data };
       const body = await render(view, locals);
-      res.type('html').send(await render('layouts/main', { ...locals, body }));
+      res.type('html').send(await render(`layouts/${data.layout || 'main'}`, { ...locals, body }));
     };
     res.fragment = async (view, data = {}) => { res.type('html').send(await render(view, { ...res.locals, ...data })); };
     next();

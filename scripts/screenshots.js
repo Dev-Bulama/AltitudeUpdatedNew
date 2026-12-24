@@ -5,10 +5,17 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import { pack } from '../src/lib/cookies.js';
+
+// Example baskets and orders for the 1C pages, set as cookies.
+const mixed = { i: [[13, 'physical', 1], [2, 'ebook', 1], [5, 'complete', 1]], c: '', g: null }, digital = { i: [[13, 'ebook', 1], [2, 'audiobook', 1]], c: 'WELCOME10', g: null };
+const person = { name: 'Demo Reader', email: 'reader@example.com', recipient: 'Demo Reader', phone: '0800 000 0000', country: 'NG', state: 'Lagos', city: 'Ikeja', lga: 'Ikeja', address: '1 Example Street', landmark: 'Opposite the demo library', note: '' };
+const order = (cart, s, p, extra = {}) => ({ n: 'AW-P20417', s, at: new Date().toISOString(), cart, d: person, m: cart === mixed ? 'lagos-standard' : '', p, t: cart === mixed ? 3800000 : 1440000, charge: p === 'paypal' ? { currency: 'USD', amount_minor: cart === mixed ? 2534 : 960 } : { currency: 'NGN', amount_minor: cart === mixed ? 3800000 : 1440000 }, ...extra });
+const fill = (values) => async (page) => { for (const [k, v] of Object.entries(values)) await page.locator(`[name=${k}]`).fill(v); };
 
 const BATCHES = { '1A': [
   { name: 'home', url: '/?scene=force', dark: true, hero: true, scale: { 390: 1.3, 768: 1.5 } }, { name: 'styleguide', url: '/styleguide', dark: true },
-  { name: 'upcoming', url: '/cart' }, { name: 'not-found', url: '/no-such-page', status: 404 },
+  { name: 'upcoming', url: '/about' }, { name: 'not-found', url: '/no-such-page', status: 404 },
 ], 'featured': [
   { name: 'home', url: '/?scene=force', dark: false, hero: true, scale: { 390: 1.3, 768: 1.5 } }, { name: 'book', url: '/books/no-excuses-no-miracles' }, { name: 'shop', url: '/shop' }, { name: 'category', url: '/categories/mind-and-society' },
   { name: 'book-3d', url: '/books/no-excuses-no-miracles?scene=force', viewport: true, act: async (page) => { await page.click('[data-show-view="3d"]'); await page.waitForSelector('.stage.is-live', { timeout: 45000 }); await page.waitForTimeout(2500); } },
@@ -22,8 +29,20 @@ const BATCHES = { '1A': [
   { name: 'book-sold-out', url: '/books/maps-my-mother-folded?format=physical' },
   { name: 'book-journal', url: '/books/what-the-river-lent-us/journal' }, { name: 'book-journal-empty', url: '/books/small-fires-kept/journal' },
   { name: 'journal', url: '/journal' }, { name: 'entry', url: '/journal/the-hill-behind-the-clinic' }, { name: 'entry-buyers', url: '/journal/low-water-notes' },
+], '1C': [
+  { name: 'cart', url: '/cart', dark: true, cookies: { cart: { ...mixed, g: { to: 'Demo Friend', msg: 'For the long train home.' } } } }, { name: 'cart-empty', url: '/cart' },
+  { name: 'cart-problem', url: '/cart', cookies: { cart: { i: [[7, 'physical', 6]], c: 'HARMATTAN', g: null } } },
+  { name: 'added', url: '/books/no-excuses-no-miracles', viewport: true, act: async (page) => { await page.click('[data-buy-btn]'); await page.waitForSelector('#cart-added[open]'); await page.waitForTimeout(500); } },
+  { name: 'checkout-mixed', url: '/checkout', dark: true, cookies: { cart: mixed, order: order(mixed, 'pending', 'paystack') } },
+  { name: 'checkout-digital-paypal', url: '/checkout', cookies: { cart: digital, order: order(digital, 'pending', 'paypal') } },
+  { name: 'checkout-errors', url: '/checkout', cookies: { cart: { i: [[13, 'physical', 1]], c: '', g: null } }, status: 422, act: async (page) => { await page.click('button[value=pay]'); await page.waitForSelector('[data-errors]'); } },
+  { name: 'pay-preview', url: '/checkout/pay', cookies: { order: order(digital, 'pending', 'paypal') } },
+  { name: 'order-complete', url: '/order/complete', cookies: { order: order(mixed, 'paid', 'paypal') } },
+  { name: 'track', url: '/track' }, { name: 'track-order', url: '/track', act: async (page) => { await fill({ number: 'AW-10241', email: 'reader@example.com' })(page); await page.click('main form button'); await page.waitForSelector('.steps'); } },
+  { name: 'bulk', url: '/bulk-orders' }, { name: 'codes', url: '/bulk-orders/codes' }, { name: 'redeem', url: '/redeem' },
+  { name: 'admin-payments', url: '/admin/settings/payments', dark: true },
 ] };
-const [batch = '1B', ...only] = process.argv.slice(2);
+const [batch = '1C', ...only] = process.argv.slice(2);
 const limit = setTimeout(() => { console.error('Stopped after 100s'); process.exit(2); }, 100000);
 limit.unref();
 const pages = BATCHES[batch].filter((p) => !only.length || only.includes(p.name));
@@ -39,10 +58,11 @@ const problems = [];
 
 async function visit(p, width, theme, scale, work, options = {}) {
   const t0 = Date.now(), context = await browser.newContext({ viewport: { width, height: width < 600 ? 844 : width < 1000 ? 1024 : 900 }, deviceScaleFactor: scale, colorScheme: theme, ...options });
+  await context.addCookies(Object.entries(p.cookies || {}).map(([name, value]) => ({ name, value: pack(value), url: base })));
   const page = await context.newPage(), where = `${p.name} ${width}px ${theme}`;
   const report = (m) => problems.push(`${where}: ${m}`);
   page.on('pageerror', (e) => report(e.message));
-  page.on('console', (m) => { if (m.type() === 'error' && !(p.status === 404 && /404/.test(m.text()))) report(m.text()); });
+  page.on('console', (m) => { if (m.type() === 'error' && !(p.status && m.text().includes(String(p.status)))) report(m.text()); });
   page.on('response', (r) => { if (r.status() >= 400 && !(r.url().includes(p.url) && r.status() === p.status)) report(`${r.status()} ${r.url()}`); });
   try {
     await page.goto(base + p.url, { waitUntil: 'load' });
@@ -63,6 +83,7 @@ for (const p of pages) {
   }
   // One load, resized through every width: layout only, so no 3D scene.
   tasks.push(() => visit({ ...p, url: p.url.replace('?scene=force', '') }, 320, 'light', 1, async (page, report) => {
+    if (p.act && p.status === 422) await p.act(page, 320);
     for (const width of [320, 360, 390, 768, 1024, 1440, 1920]) {
       await page.setViewportSize({ width, height: 900 }); await page.waitForTimeout(150);
       const bad = await page.evaluate(() => {
@@ -71,7 +92,7 @@ for (const p of pages) {
         for (const el of document.querySelectorAll('h1,h2,h3,p,a,button,label,dt,dd,span')) {
           if (!el.checkVisibility() || el.closest('.sr-only,.shelf,dialog:not(.filters),.skip,nav[aria-label=Subjects],nav[aria-label=Topics]') || el.matches('.skip')) continue;
           const r = el.getBoundingClientRect(); if (r.width && (r.right > w + 1 || r.left < -1) && !el.closest('.fan')) out.push(`off screen: ${el.textContent.trim().slice(0, 40)}`);
-          if (el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).display !== 'inline' && el.clientWidth && !el.querySelector('img') && !el.closest('.fan,.book')) out.push(`text overflows: ${el.textContent.trim().slice(0, 40)}`);
+          if (el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).display !== 'inline' && el.clientWidth && !el.querySelector('img') && !el.closest('.fan,.book,.input')) out.push(`text overflows: ${el.textContent.trim().slice(0, 40)}`);
         }
         for (const el of document.querySelectorAll('a.btn,button,.nav-link,.input,.format,.chip,.tab,.icon-btn,.check,.link')) { const r = el.getBoundingClientRect(); if (r.width && el.checkVisibility() && Math.min(r.width, r.height) < 43.5) out.push(`small target ${Math.round(r.width)}x${Math.round(r.height)}: ${el.ariaLabel || el.textContent.trim().slice(0, 30)}`); }
         return [...new Set(out)];

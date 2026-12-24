@@ -46,6 +46,7 @@ for (const form of $$('[data-newsletter]')) {
   });
 }
 
+if (document.querySelector('[data-add],[data-live],[data-autostart],[data-errors],[data-chapters]')) import('./cart.js');
 if (document.querySelector('[data-filter-form]')) import('./shop.js');
 if (document.querySelector('[data-buy-box]')) import('./book-page.js');
 

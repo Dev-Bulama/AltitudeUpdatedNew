@@ -4,6 +4,11 @@ import { getPage } from '../services/content.js';
 import { getBooksByIds, searchBooks } from '../services/catalogue.js';
 import { shop } from './shop.js';
 import { journal } from './journal.js';
+import { sameOrigin } from '../lib/forms.js';
+import { cart } from './cart.js';
+import { checkout } from './checkout.js';
+import { orders } from './orders.js';
+import { adminPayments } from './admin-payments.js';
 
 export const site = Router();
 
@@ -20,7 +25,6 @@ site.get('/search/suggest', async (req, res) => {
   await res.fragment('partials/search-results', { q, books: await searchBooks(q) });
 });
 
-const sameOrigin = (req) => { const s = req.get('sec-fetch-site'); return !s || s === 'same-origin' || s === 'none'; };
 site.post('/newsletter', express.urlencoded({ extended: false, limit: '2kb' }), async (req, res) => {
   const wantsJson = req.accepts(['html', 'json']) === 'json';
   const parsed = z.object({ email: z.email().max(254) }).safeParse(req.body ?? {});
@@ -37,8 +41,12 @@ site.get('/styleguide', async (req, res) => res.page('pages/styleguide', { title
 
 site.use(shop);
 site.use(journal);
+site.use(cart);
+site.use(checkout);
+site.use(orders);
+site.use(adminPayments);
 
 // Links that already exist in menus but belong to later Phase 1 batches.
 // Each batch removes its own prefixes; the list is empty when Phase 1 ends.
-const UPCOMING = ['/cart', '/checkout', '/track', '/bulk-orders', '/redeem', '/authors', '/about', '/contact', '/policies', '/sign-in', '/account'];
+const UPCOMING = ['/authors', '/about', '/contact', '/policies', '/sign-in', '/account'];
 site.get(UPCOMING.flatMap((p) => [p, `${p}/*rest`]), (req, res) => res.page('pages/upcoming', { title: 'Still being shelved', noindex: true }));

@@ -36,6 +36,7 @@ const published = () => books.filter((b) => b.status === 'published');
 const inOrder = (ids) => ids.map((id) => published().find((b) => b.id === id)).filter(Boolean).map(hydrate);
 
 export const getBooksByIds = async (ids) => inOrder(ids);
+export const listTitles = async () => published().map(hydrate).sort((a, b) => a.title.localeCompare(b.title));
 export const getNewArrivals = async (limit) => published().sort((a, b) => b.published_at.localeCompare(a.published_at)).slice(0, limit).map(hydrate);
 export const getBestsellers = async (limit) => inOrder(salesRank).slice(0, limit);
 export const getAuthor = async (id) => {

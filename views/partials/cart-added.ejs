@@ -1,0 +1,5 @@
+<div class="p-5 md:p-8"><div class="flex items-center justify-between gap-4"><h2 class="text-3xl!"><%= problem ? 'That did not go in' : 'In your cart' %></h2><button type="button" class="icon-btn" data-close aria-label="Close"><%- include('icon', { name: 'close' }) %></button></div>
+<% if (problem) { %><p class="mt-4 text-lg" role="alert"><%= problem %></p><button type="button" class="btn mt-6" data-close>Back to the book</button>
+<% } else { %><div class="mt-5 grid grid-cols-[5rem_1fr] items-center gap-5" data-count="<%= cartCount %>"><span class="book"><span class="book-in"><%- include('cover', { book, sizes: '80px' }) %></span></span><div><p class="font-serif text-2xl leading-tight"><%= book.title %></p><p class="mt-1 text-muted"><%= format.label %>, <%= money(format.current_price_kobo) %></p></div></div>
+<p class="mt-5 border-t border-border pt-4 font-semibold"><%= totals.count %> <%= totals.count === 1 ? 'item' : 'items' %>, <%= money(totals.goods_kobo) %></p>
+<div class="mt-5 grid gap-3 sm:grid-cols-2"><a class="btn" href="/checkout">Check out</a><a class="btn btn-line" href="/cart">See your cart</a></div><% } %></div>

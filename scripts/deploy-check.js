@@ -26,7 +26,7 @@ try {
       let up = false;
       for (let i = 0; i < 50 && !up; i += 1) { await new Promise((r) => { setTimeout(r, 100); }); up = await fetch(`http://localhost:${port}/health`).then((r) => r.ok, () => false); }
       if (!up) throw new Error(`${label}: did not answer`);
-      for (const [url, status] of [['/', 200], ['/styleguide', 200], ['/shop', 200], ['/missing', 404]]) { const r = await fetch(`http://localhost:${port}${url}`); if (r.status !== status) throw new Error(`${label}: ${url} gave ${r.status}`); }
+      for (const [url, status] of [['/', 200], ['/styleguide', 200], ['/shop', 200], ['/cart', 200], ['/track', 200], ['/missing', 404]]) { const r = await fetch(`http://localhost:${port}${url}`); if (r.status !== status) throw new Error(`${label}: ${url} gave ${r.status}`); }
       const loads = await Promise.all(Array.from({ length: 200 }, () => fetch(`http://localhost:${port}/`).then((r) => r.status)));
       if (loads.some((s) => s !== 200)) throw new Error(`${label}: failed under 200 requests at once`);
       ok(`${label}: pages answer, 200 requests at once all succeed`);

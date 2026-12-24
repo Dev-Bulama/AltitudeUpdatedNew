@@ -8,6 +8,8 @@ import { asset } from './lib/assets.js';
 import * as format from './lib/format.js';
 import { renderer } from './lib/render.js';
 import { getMenus, getSettings } from './services/content.js';
+import { readCookie } from './lib/cookies.js';
+import { countItems, parseCart } from './services/cart.js';
 import { site } from './routes/site.js';
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -46,7 +48,9 @@ app.use(async (req, res, next) => {
   const cookie = /(?:^|;\s*)theme=(light|dark)\b/.exec(req.headers.cookie || '');
   const [settings, menus] = await Promise.all([getSettings(), getMenus()]);
   const origin = config.appUrl || `${req.protocol}://${req.get('host')}`;
-  Object.assign(res.locals, { ...format, asset, settings, menus, themeScript, theme: cookie?.[1] || '', path: req.path, origin, canonical: origin + (req.path === '/' ? '/' : req.path.replace(/\/$/, '')) });
+  Object.assign(res.locals, { ...format, asset, settings, menus, cartCount: countItems(parseCart(readCookie(req, 'cart'))), themeScript, theme: cookie?.[1] || '', path: req.path, origin, canonical: origin + (req.path === '/' ? '/' : req.path.replace(/\/$/, '')) });
+  // Pages with someone's cart in them must not be stored by shared caches.
+  res.set('Cache-Control', 'private, no-cache');
   next();
 });
 app.use(site);
