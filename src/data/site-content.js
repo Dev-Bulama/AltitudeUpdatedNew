@@ -553,23 +553,14 @@ export const pages = [
     }
    },
    {
-    "id": "free",
-    "type": "free_resources",
-    "is_hidden": false,
-    "props": {
-     "heading": "Free tools to start today",
-     "body": "Give us your email once and every one of them opens.",
-     "limit": 3
-    }
-   },
-   {
     "id": "partners",
     "type": "statement",
     "is_hidden": false,
     "props": {
      "kicker": "Institutional partnerships",
      "heading": "Bring this work to your program, team, or community",
-     "body": "Altitude Within works with organizations, institutions, leadership programs, youth initiatives, conferences, and communities that understand a simple truth: weak thinking eventually becomes weak culture, weak leadership, and subsequently, weak communities and institutions.",
+     "body": "Altitude Within works with organizations, institutions, leadership programs, youth initiatives, conferences, and communities that understand a simple truth: weak thinking eventually becomes weak culture, weak leadership, and subsequently, weak communities and institutions.\n\nThis work is built for serious environments that are trying to develop stronger minds, sharper judgment, deeper responsibility, and people who can do more than consume inspiration. It is especially relevant to youth empowerment, leadership formation, student development, entrepreneurship ecosystems, mentorship spaces, reform-minded dialogue, civic development, and any setting where real growth demands more than performance.\n\nNo Excuses. No Miracles. is not just a book to distribute; it is a serious tool for confrontation, reflection, and transformation. Through bulk orders, sponsored distribution, and program-based integration, it can be placed where it can do what the softest material never will: unsettle passivity, expose excuse culture, and push people toward discipline, structure, and stronger standards.",
+     "tone": "night",
      "cta": {
       "label": "Request bulk pricing",
       "url": "/partnership"
@@ -578,6 +569,16 @@ export const pages = [
       "label": "Price an order yourself",
       "url": "/bulk-orders"
      }
+    }
+   },
+   {
+    "id": "free",
+    "type": "free_resources",
+    "is_hidden": false,
+    "props": {
+     "heading": "Free tools to start today",
+     "body": "Give us your email once and every one of them opens.",
+     "limit": 3
     }
    },
    {

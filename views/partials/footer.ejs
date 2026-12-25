@@ -1,5 +1,6 @@
 <footer class="night border-t border-border">
-  <div class="wrap grid gap-12 py-16 lg:grid-cols-[1.1fr_2fr] lg:gap-20">
+<% if (!locals.body?.includes('data-newsletter') && !/^\/(cart|checkout|pay|order|orders|join|u|read|sign-in|register|setup|two-step|forgot-password|reset-password|account)(\/|$)/.test(locals.path || '')) { %>  <section class="border-b border-border" aria-labelledby="nl-title"><div class="wrap grid gap-8 py-14 lg:grid-cols-2 lg:gap-16"><div><h2 id="nl-title">Join the Altitude list</h2><p class="mt-4 max-w-[42ch] text-lg text-muted">Updates, resources, and book and product news. Unsubscribe whenever you like.</p></div><%- include('join-form') %></div></section>
+<% } %>  <div class="wrap grid gap-12 py-16 lg:grid-cols-[1.1fr_2fr] lg:gap-20">
     <div>
       <img src="/img/brand/logo-stacked.webp" width="426" height="316" alt="<%= settings.store_name %>" loading="lazy" class="w-44">
       <p class="mt-6 max-w-[38ch] text-muted"><%= company.about %></p>

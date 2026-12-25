@@ -6,6 +6,7 @@ import { readCookie, writeCookie } from '../lib/cookies.js';
 import { fieldErrors, form } from '../lib/forms.js';
 import { newToken } from '../lib/secrets.js';
 import * as growth from '../services/growth.js';
+import { canSend } from '../services/mail.js';
 import { allow } from '../services/limits.js';
 import { queueEmail, sendSoon } from '../services/outbox.js';
 
@@ -37,7 +38,12 @@ growthRouter.get('/audit/results/:type', async (req, res, next) => {
 });
 
 const open = (req) => readCookie(req, 'free')?.ok === 1;
-const resourcePage = (req, res, r, data = {}) => res.page('pages/free-resource', { title: `${r.title}, free`, description: r.body.slice(0, 155), ogImage: r.image ? `${r.image}-800.webp` : undefined, resource: r, others: growth.listResources().filter((x) => x.slug !== r.slug).slice(0, 4), is_open: open(req), start: req.query.ready === '1' && open(req), values: values({}), errors: {}, ...data });
+const resourcePage = (req, res, r, data = {}) => {
+  // The pop-up asks for only the form. Same address, so caches must keep them apart.
+  const common = { is_open: open(req), mailed: canSend(), values: values({}), errors: {} }; res.vary('X-Fragment');
+  if (req.get('x-fragment')) return res.set('Cache-Control', 'private, no-store').fragment('partials/free-popup', { ...common, r, popup: common.is_open ? 'again' : 'first', start: common.is_open, ...data });
+  return res.page('pages/free-resource', { title: `${r.title}, free`, description: r.body.slice(0, 155), ogImage: r.image ? `${r.image}-800.webp` : undefined, resource: r, others: growth.listResources().filter((x) => x.slug !== r.slug).slice(0, 4), ...common, start: req.query.ready === '1' && open(req), ...data });
+};
 growthRouter.get('/free-resources/:slug', async (req, res, next) => {
   const r = growth.getResource(req.params.slug); if (!r) return next();
   // The link from the email: it opens the downloads here, then leaves the address bar.
@@ -53,7 +59,8 @@ growthRouter.post('/free-resources/:slug', form, async (req, res, next) => {
     const { email, name, join } = person.data, k = await growth.saveLead({ source: 'resource', email, name, item: r.title, wants_letters: join });
     await queueEmail('resource', { key: `free:${k.slice(0, 32)}`, to: email, data: { origin: res.locals.origin, name, title: r.title, slug: r.slug, k, join } }); sendSoon();
   }
-  writeCookie(res, 'free', { ok: 1 }, YEAR); return res.redirect(303, `${r.url}?ready=1`);
+  writeCookie(res, 'free', { ok: 1 }, YEAR); if (req.get('x-fragment')) return resourcePage(req, res, r, { is_open: true, start: true, popup: 'first' });
+  return res.redirect(303, `${r.url}?ready=1`);
 });
 growthRouter.get('/free-resources/:slug/file', async (req, res, next) => {
   const r = growth.getResource(req.params.slug); if (!r) return next(); if (!open(req)) return res.redirect(303, r.url);

@@ -80,7 +80,7 @@ export async function saveResource(req, id, form) {
 export async function deleteResource(req, id) { const old = await db('resources').where({ id }).first(); if (!old) return; await db('resources').where({ id }).del(); if (old.file_key && !old.file_key.startsWith('bundled/')) await storage.remove('private', old.file_key); await audit(req, 'Deleted a free resource', old.title); await refresh(); }
 
 // People ----------------------------------------------------------------------
-export const SOURCES = { audit: 'Altitude Audit', resource: 'Free resource' };
+export const SOURCES = { audit: 'Altitude Audit', resource: 'Free resource', newsletter: 'Email list' };
 /** Returns a token that opens the downloads from an email. Only its
  *  fingerprint is kept. */
 export async function saveLead({ source, email, name = '', item, scores = null, wants_letters }) {

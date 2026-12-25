@@ -25,5 +25,5 @@ export function createStage(canvas, options = {}) {
   g.fillStyle = r; g.fillRect(0, 0, 256, 256);
   const shadow = new Mesh(new PlaneGeometry(3.7, 1.7), new MeshBasicMaterial({ map: new CanvasTexture(c), transparent: true, opacity: 0.8, depthWrite: false }));
   shadow.rotation.x = -Math.PI / 2; shadow.position.set(0.05, -1.78, 0.1); scene.add(shadow);
-  return { renderer, scene, camera, shadow, key };
+  return { renderer, scene, camera, shadow, key, rim };
 }

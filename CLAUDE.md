@@ -38,7 +38,7 @@ No React, Redis, Docker, WebSockets, second service or CDN assets.
 - `priceCart(cart, { owned })` gives reader prices (`printOwner`); a line's price is `unit_kobo`, which includes a signature
 - Forms with buttons named `action`: read the URL with `getAttribute('action')`
 - `/admin/checks` (`services/checks.js`) tests the live setup. `client/can-3d.js` keeps the 3D book off devices without a graphics chip
-- Altitude Audit, free downloads and sign-ups: `services/growth.js`, `routes/growth.js`, `client/audit.js`. Free PDFs ship in `assets/free`; paid files are uploaded in admin and never committed. Old WordPress addresses: `lib/old-links.js`
+- Altitude Audit, free downloads and sign-ups: `services/growth.js`, `routes/growth.js`, `client/audit.js`, `client/free.js` (pop-up; the same address answers `X-Fragment`). Consent words are the `consent_text` setting, drawn by `partials/consent`. Free PDFs ship in `assets/free`; paid files are uploaded in admin and never committed. Old WordPress addresses: `lib/old-links.js`
 - Tests that need prices use `examplePrices()` from `tests/fixtures.js`, never the real ones
 - Admin: `src/lib/permissions.js` guards every `/admin` route; `src/lib/sections.js` defines page-builder sections; `src/lib/email-template.js` renders emails; `views/pages/admin/*` with `partials/admin/{head,table}`. In the preview nothing saves; the catch-all POST says so
 - `src/client` browser modules; `three/` is shared by the live hero and the poster renderer

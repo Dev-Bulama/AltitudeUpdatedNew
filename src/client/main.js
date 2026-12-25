@@ -35,13 +35,13 @@ q?.addEventListener('input', () => {
 for (const form of $$('[data-newsletter]')) {
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    const input = form.elements.email, button = form.querySelector('button'), message = form.querySelector('[data-message]');
+    const inputs = ['email', 'agree'].map((n) => form.elements[n]), button = form.querySelector('button'), message = form.querySelector('[data-message]');
     button.disabled = true; message.textContent = 'Sending…';
     try {
       const res = await fetch(form.action, { method: 'POST', headers: { Accept: 'application/json' }, body: new URLSearchParams(new FormData(form)) });
       const data = await res.json();
-      message.textContent = data.message; input.toggleAttribute('aria-invalid', false);
-      if (data.ok) form.reset(); else { input.setAttribute('aria-invalid', 'true'); input.focus(); }
+      message.textContent = data.message; inputs.forEach((i) => i.removeAttribute('aria-invalid'));
+      if (data.ok) form.reset(); else { const input = form.elements[data.field] || inputs[0]; input.setAttribute('aria-invalid', 'true'); input.focus(); }
     } catch { message.textContent = 'We could not reach the shop. Check your connection and try again.'; }
     button.disabled = false;
   });
@@ -82,7 +82,7 @@ if (hero) {
     if (!force && !can3d()) return;
     try {
       const { startHero } = await import('./hero.js');
-      scene = await startHero({ hero, book: books[current], force, onFail: () => { scene = null; } });
+      scene = await startHero({ hero, book: books[current], force, tour: true, onFail: () => { scene = null; } });
       if (scene && books[current] !== scene.book()) scene.show(books[current]);
     } catch (err) { console.warn('3D view unavailable, keeping the still image.', err); }
   };
@@ -94,6 +94,7 @@ if (hero) {
 }
 
 if (document.getElementById('embeds')) { const go = () => import('./embeds.js'); if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true }); }
+if (document.querySelector('[data-free]')) import('./free.js');
 if (document.querySelector('[data-audit]')) import('./audit.js');
 if (document.querySelector('[data-reader]')) import('./reader.js');
 if (document.querySelector('[data-sound]')) import('./sound.js');

@@ -53,7 +53,7 @@ describe('search and newsletter', () => {
     expect(res.text).not.toContain('<script>');
   });
   it('checks the email address and the origin', async () => {
-    const post = (email, h = {}) => request(app).post('/newsletter').set({ Accept: 'application/json', ...h }).type('form').send({ email });
+    const post = (email, h = {}) => request(app).post('/newsletter').set({ Accept: 'application/json', ...h }).type('form').send({ email, agree: '1' });
     expect((await post('reader@example.com')).status).toBe(200);
     expect((await post('nope')).status).toBe(422);
     expect((await post('reader@example.com', { 'Sec-Fetch-Site': 'cross-site' })).status).toBe(403);

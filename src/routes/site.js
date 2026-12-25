@@ -17,6 +17,7 @@ import { filesRouter } from './files.js';
 import { emailRouter } from './email.js';
 import { accountRouter } from './account.js';
 import { pagesRouter } from './pages.js';
+import { saveLead } from '../services/growth.js';
 import { growthRouter } from './growth.js';
 import { adminRouter } from './admin.js';
 
@@ -37,15 +38,16 @@ site.get('/search/suggest', async (req, res) => {
 
 site.post('/newsletter', express.urlencoded({ extended: false, limit: '2kb' }), async (req, res) => {
   const wantsJson = req.accepts(['html', 'json']) === 'json';
-  const parsed = z.object({ email: z.email().max(254) }).safeParse(req.body ?? {});
-  const email = parsed.data?.email.toLowerCase(), live = db && sameOrigin(req) && parsed.success;
+  const parsed = z.object({ email: z.string().trim().max(254).pipe(z.email()), name: z.string().trim().max(80).catch('') }).safeParse(req.body ?? {}), agreed = req.body?.agree === '1';
+  const email = parsed.data?.email.toLowerCase(), live = db && sameOrigin(req) && parsed.success && agreed;
   // The address joins the list only when its owner follows the link we send.
-  if (live && await allow(`join:${req.ip}`, 10, 60) && await allow(`join:${email}`, 3, 1440)) { await queueEmail('subscribe', { key: `join:${digest(email).slice(0, 40)}:${Math.floor(Date.now() / 600_000)}`, to: email, data: { origin: res.locals.origin } }); sendSoon(); }
+  if (live && await allow(`join:${req.ip}`, 10, 60) && await allow(`join:${email}`, 3, 1440)) { await saveLead({ source: 'newsletter', email, name: parsed.data.name, item: 'Email list', wants_letters: true }); await queueEmail('subscribe', { key: `join:${digest(email).slice(0, 40)}:${Math.floor(Date.now() / 600_000)}`, to: email, data: { origin: res.locals.origin } }); sendSoon(); }
   const [status, message] = !sameOrigin(req) ? [403, 'Please sign up from our own page.']
     : !parsed.success ? [422, 'That email address looks incomplete. Check it and try again.']
+      : !agreed ? [422, 'Tick the box to say you want our emails.']
       : live ? [200, canSend() ? 'Thank you. Check your inbox and tap the link to confirm.' : 'Thank you. We will email you a link to confirm as soon as we can.']
       : [200, 'Thank you. This is a preview, so your address was not saved.'];
-  if (wantsJson) return res.status(status).json({ ok: status === 200, message });
+  if (wantsJson) return res.status(status).json({ ok: status === 200, message, field: parsed.success ? 'agree' : 'email' });
   return res.status(status).page('pages/message', { title: status === 200 ? 'Thank you' : 'Please try again', message, noindex: true });
 });
 

@@ -1,0 +1,3 @@
+<%# The words people agree to, from Settings. "Privacy Policy" in them is the link. -%>
+<% const [before, ...after] = company.consent_text.split('Privacy Policy'); -%>
+<%= before %><% if (!after.length) { %> <% } %><a class="underline underline-offset-4 hover:text-accent" href="/policies/privacy">Privacy Policy</a><%= after.join('Privacy Policy') %>

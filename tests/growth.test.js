@@ -83,6 +83,26 @@ describe.skipIf(!TEST_DB_NAME)('with a database', () => {
     await db('leads').insert({ source: 'audit', email: 'evil@example.com', name: '=SUM(A1)', item: 'The Drifter', created_at: '2026-01-01 00:00:00' }); expect((await staff.get('/admin/signups?q=ada')).text).toContain('ada@example.com'); const csv = (await staff.get('/admin/signups/export.csv?source=audit')).text; expect(csv).toContain('ada@example.com'); expect(csv).not.toMatch(/(^|,)"?=SUM/m); expect(csv).not.toContain('free@example.com');
     expect((await support.get('/admin/signups/export.csv')).status).toBe(403); const { id } = await db('leads').where({ email: 'ada@example.com' }).first(); await staff.post('/admin/signups', { id }); expect(await db('leads').where({ email: 'ada@example.com' })).toHaveLength(0);
   });
+  it('asks for the email in a pop-up, then gives the file in the same place', async () => {
+    const b = browserFor(app), at = '/free-resources/boundary-arsenal', pop = { 'X-Fragment': '1' }; const list = (await b.get('/free-resources')).text; expect(list).toContain('data-free'); expect(list).toContain('id="free-popup"');
+    const ask = await b.agent.get(at).set(pop); expect(ask.text).not.toContain('<html'); expect(ask.text).toContain('name="email"'); expect(ask.text).toContain('operated by Altitude Formation Inc., including updates'); expect(ask.text).toContain('href="/policies/privacy"');
+    const bad = await b.agent.post(at).set(pop).type('form').send({ email: 'x' }); expect(bad.status).toBe(422); expect(bad.text).toContain('data-errors'); expect(bad.text).not.toContain('<html');
+    const good = await b.agent.post(at).set(pop).type('form').send({ email: 'popup@example.com', join: '1' }); expect(good.status).toBe(200); expect(good.text).toContain('data-autostart'); expect(await db('leads').where({ email: 'popup@example.com' }).first()).toMatchObject({ source: 'resource' });
+    expect((await b.agent.get(at).set(pop)).text).toContain('already have your email');
+  });
+  it('joins the email list only with the box ticked, from every page', async () => {
+    const b = browserFor(app); for (const u of ['/shop', '/about', '/']) expect((await b.get(u)).text.match(/data-newsletter/g), u).toHaveLength(1); expect((await b.get('/cart')).text).not.toContain('data-newsletter');
+    const send = (body) => b.agent.post('/newsletter').set('Accept', 'application/json').type('form').send(body); const no = await send({ email: 'list@example.com' }); expect([no.status, no.body.field]).toEqual([422, 'agree']); expect(await db('leads').where({ email: 'list@example.com' })).toHaveLength(0);
+    expect((await send({ email: 'list@example.com', name: 'Lil', agree: '1' })).status).toBe(200); expect(await db('leads').where({ email: 'list@example.com' }).first()).toMatchObject({ source: 'newsletter', name: 'Lil' }); expect((await staff.get('/admin/signups?source=newsletter')).text).toContain('list@example.com');
+  });
+  it('puts the full partnerships part on a home page that still has the short one', async () => {
+    const { importPartners } = await import('../src/db/site-import.js'), get = async () => { const v = (await db('pages').where({ slug: 'home' }).first()).sections; return typeof v === 'string' ? JSON.parse(v) : v; }, now = await get(), full = now.find((s) => s.id === 'partners');
+    expect(await importPartners(db)).toBe(false); const again = () => db('settings').where({ name: 'site_import_partners' }).del(), put = (s) => db('pages').where({ slug: 'home' }).update({ sections: JSON.stringify(s) });
+    const { tone, ...props } = full.props, old = now.filter((s) => s.id !== 'partners'); old.splice(old.findIndex((s) => s.id === 'free') + 1, 0, { ...full, props: { ...props, heading: 'Their heading', body: props.body.split('\n\n')[0] } });
+    await put(old); await again(); expect((await Promise.all([importPartners(db), importPartners(db)])).sort()).toEqual([false, true]); const next = await get(); expect(next.map((s) => s.id)).toEqual(now.map((s) => s.id)); expect(next.find((s) => s.id === 'partners').props).toEqual({ ...full.props, heading: 'Their heading' });
+    const theirs = old.map((s) => (s.id === 'partners' ? { ...s, props: { ...s.props, body: 'Their words' } } : s)); await put(theirs); await again(); await importPartners(db); expect(await get()).toEqual(theirs);
+    await put(now); await store.refresh(); const html = (await request(app).get('/')).text; expect(html).toContain('Bring this work to your program, team, or community'); expect(html).toContain('It is especially relevant to youth empowerment');
+  });
   it('takes a partnership request into quotes, by email too', async () => {
     const b = browserFor(app); await b.get('/partnership'); expect((await b.post('/partnership', { contact: 'Ada' })).status).toBe(422);
     const r = await b.post('/partnership', { contact: 'Ada', organisation: 'River School', email: 'school@example.com', phone: '+234 803 000 0000', kind: 'University or school', amount: '100 to 249', uses: ['Youth program', '<script>'], message: 'For our final year.' }); expect(r.text).toContain('We have your request');

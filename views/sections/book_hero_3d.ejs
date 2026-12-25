@@ -12,6 +12,7 @@ const payload = books.map((b) => ({ id: b.id, title: b.title, author: b.authors[
           <% books.forEach((b, i) => { %><button type="button" class="thumb book" data-pick="<%= i %>" aria-pressed="<%= i === 0 %>" aria-label="Show <%= b.title %>"><img src="<%= b.images.small %>" width="200" height="300" alt="" decoding="async"></button><% }) %>
         </div><% } %>
         <button type="button" class="link" data-book-open hidden aria-pressed="false"><%- include('../partials/icon', { name: 'open' }) %><span>Open the book</span></button>
+        <p class="basis-full text-center text-[0.95rem] text-muted" data-turn-hint hidden>Drag the book to turn it</p>
       </div>
     </div>
     <div class="min-w-0" data-panels>

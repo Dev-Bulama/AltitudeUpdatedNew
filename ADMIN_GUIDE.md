@@ -85,6 +85,8 @@ It never runs in admin, on account or sign-in pages, or on private order links. 
 | Read and answer reviews | Reviews |
 | Invite staff or change what they may do | Users and roles |
 | See everything one person did | Customers, then their name |
+| Change the words beside the box for joining the email list | Settings, Company and social links |
+| See who joined the email list | Sign-ups, came from Email list |
 | Change delivery prices, tax, download limits or the price for owners of the printed book | Settings |
 | Add Paystack or PayPal | Payments |
 | See what still needs setting up | Launch checks |

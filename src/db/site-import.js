@@ -73,3 +73,23 @@ export const importSite = (db) => db.transaction(async (trx) => {
   await trx('audit_logs').insert({ actor: 'system', role: '', action: 'Imported content', item: 'Books, pages, audit and free resources from altitudewithin.com', created_at: sqlDate() });
   return true;
 });
+
+const SHORT = 'Altitude Within works with organizations, institutions, leadership programs, youth initiatives, conferences, and communities that understand a simple truth: weak thinking eventually becomes weak culture, weak leadership, and subsequently, weak communities and institutions.';
+/** Once: the partnerships part of the home page in full, and higher up. Only
+ *  where it still has our first, shortened words. */
+export const importPartners = (db) => db.transaction(async (trx) => {
+  const [{ affectedRows }] = await trx.raw('INSERT IGNORE INTO settings (name, value) VALUES (?, ?)', ['site_import_partners', JSON.stringify({ at: new Date().toISOString() })]); if (!affectedRows) return false;
+  const fresh = site.pages[0].sections.find((s) => s.id === 'partners');
+  const better = (sections) => {
+    const at = sections?.findIndex?.((s) => s.id === 'partners' && s.type === 'statement' && s.props?.body === SHORT) ?? -1; if (at < 0) return null;
+    const next = [...sections], [s] = next.splice(at, 1), free = next.findIndex((x) => x.id === 'free'); next.splice(free >= 0 && free < at ? free : at, 0, { ...s, props: { ...s.props, body: fresh.props.body, tone: fresh.props.tone } }); return next;
+  };
+  const home = await trx('pages').where({ slug: 'home' }).first(); if (!home) return true;
+  const { title, seo, sections } = fromRow('pages', home), next = better(sections);
+  if (next) {
+    await trx('page_versions').insert({ page_id: home.id, kind: 'published', content: JSON.stringify({ title, seo, sections: next }), created_at: sqlDate() });
+    await trx('pages').where({ id: home.id }).update({ sections: JSON.stringify(next) }); await trx('audit_logs').insert({ actor: 'system', role: '', action: 'Changed a page', item: 'Home: the partnerships part in full', created_at: sqlDate() });
+  }
+  for (const v of await trx('page_versions').where({ page_id: home.id }).whereNot({ kind: 'published' })) { const c = json(v.content), n = better(c?.sections); if (n) await trx('page_versions').where({ id: v.id }).update({ content: JSON.stringify({ ...c, sections: n }) }); }
+  return true;
+});

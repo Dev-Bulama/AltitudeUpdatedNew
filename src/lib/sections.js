@@ -10,7 +10,7 @@ export const SECTION_TYPES = {
   book_hero_3d: { label: '3D book hero', fields: [f('book_ids', 'Books, up to five', 'books', { max: 5 })] },
   rich_text: { label: 'Rich text', fields: [f('html', 'Text', 'rich', { required: true })] },
   image_text: { label: 'Image and text', fields: [heading, f('body', 'Text', 'rich'), f('image', 'Image', 'image'), f('alt', 'Describe the image'), f('cta', 'Link', 'link'), f('cta2', 'Second link', 'link')] },
-  statement: { label: 'Statement', fields: [f('kicker', 'Small line above'), heading, body, f('cta', 'Button', 'link'), f('cta2', 'Second link', 'link')] },
+  statement: { label: 'Statement', fields: [f('kicker', 'Small line above'), heading, f('body', 'Text. Leave an empty line between paragraphs', 'area'), f('tone', 'Background', 'choice', { choices: { plain: 'Plain', night: 'Dark' } }), f('cta', 'Button', 'link'), f('cta2', 'Second link', 'link')] },
   features: { label: 'List of points', fields: [heading, body, f('items', 'Points', 'list', { of: [f('title', 'Point', 'text', { required: true }), f('body', 'Text', 'area')] })] },
   link_list: { label: 'Big links', fields: [f('heading', 'Heading'), f('items', 'Links', 'list', { of: [f('label', 'Label', 'text', { required: true }), f('url', 'Goes to', 'url', { required: true })] })] },
   audit_invite: { label: 'Altitude Audit', fields: [heading, body, f('label', 'Button text', 'text', { required: true })] },

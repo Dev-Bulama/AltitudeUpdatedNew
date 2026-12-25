@@ -69,7 +69,7 @@ app.use(async (req, res, next) => {
 });
 app.use(mediaRouter); // before anyone is looked up: pictures need no session
 // If the database blinks, the shop stays open and people are simply signed out for a moment.
-const COMPANY = ['legal_name', 'about', 'location', 'hours', 'facebook', 'instagram', 'youtube', 'tiktok'];
+const COMPANY = ['legal_name', 'about', 'consent_text', 'location', 'hours', 'facebook', 'instagram', 'youtube', 'tiktok'];
 const viewerFor = (req) => readSession(readSessionToken(req)).catch((err) => { console.error('Could not read a session:', err.code || err.message); return null; });
 app.use(async (req, res, next) => {
   const cookie = /(?:^|;\s*)theme=(light|dark)\b/.exec(req.headers.cookie || '');

@@ -120,3 +120,6 @@
 | 116 | The owner's content joins an existing database once, and never replaces what staff changed | A page they edited gets the new version as a draft |
 | 117 | A price may be typed in dollars, but naira is what is kept | One price per format keeps coupons, delivery and refunds in one currency. PayPal charges the typed amount exactly while the rate stays the same |
 | 118 | PayPal is offered without a webhook ID, and Launch checks says so | The return page and the cron job confirm payments too. An unsigned webhook is still refused |
+| 119 | Free downloads ask for the email in a pop-up; the resource's own page has the same form | Works without JavaScript, and search engines and emails still have a page to link to |
+| 120 | The hero book turns by itself three times, then rests. A touch or scroll stops it | It shows the book is real 3D without endless movement. People who ask for less motion see the still picture |
+| 121 | The box is required to join the email list, and optional for the audit and downloads | Joining is the whole point of the first. For the others it would be a forced yes |
