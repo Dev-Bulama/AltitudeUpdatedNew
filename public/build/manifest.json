@@ -1,5 +1,5 @@
 {
-  "source": "2e9c585a915bb4e5f968ee7301abad305060c1d72c4c51096f21cafa34d110ea",
+  "source": "a35091c97581df812911e6a4c470df1647225ffd87a363477d3d04a9d1020a85",
   "files": {
     "jakarta-latin-ext.woff2": "jakarta-latin-ext-38e3b8fd80.woff2",
     "jakarta-latin.woff2": "jakarta-latin-153fc85b70.woff2",
@@ -7,7 +7,7 @@
     "newsreader-display-latin.woff2": "newsreader-display-latin-e286b9d86c.woff2",
     "newsreader-text-latin-ext.woff2": "newsreader-text-latin-ext-c5e34acd34.woff2",
     "newsreader-text-latin.woff2": "newsreader-text-latin-446edc73b8.woff2",
-    "app.css": "app-881616f3e8.css",
+    "app.css": "app-d9fac4a788.css",
     "main.js": "main-MDMYRZ66.js"
   }
 }

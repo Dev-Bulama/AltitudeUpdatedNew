@@ -75,21 +75,28 @@ export const importSite = (db) => db.transaction(async (trx) => {
 });
 
 const SHORT = 'Altitude Within works with organizations, institutions, leadership programs, youth initiatives, conferences, and communities that understand a simple truth: weak thinking eventually becomes weak culture, weak leadership, and subsequently, weak communities and institutions.';
-/** Once: the partnerships part of the home page in full, and higher up. Only
- *  where it still has our first, shortened words. */
-export const importPartners = (db) => db.transaction(async (trx) => {
-  const [{ affectedRows }] = await trx.raw('INSERT IGNORE INTO settings (name, value) VALUES (?, ?)', ['site_import_partners', JSON.stringify({ at: new Date().toISOString() })]); if (!affectedRows) return false;
-  const fresh = site.pages[0].sections.find((s) => s.id === 'partners');
-  const better = (sections) => {
-    const at = sections?.findIndex?.((s) => s.id === 'partners' && s.type === 'statement' && s.props?.body === SHORT) ?? -1; if (at < 0) return null;
-    const next = [...sections], [s] = next.splice(at, 1), free = next.findIndex((x) => x.id === 'free'); next.splice(free >= 0 && free < at ? free : at, 0, { ...s, props: { ...s.props, body: fresh.props.body, tone: fresh.props.tone } }); return next;
-  };
+/** One later improvement to the home page we made, applied once, to the live
+ *  page and to any draft. `better` returns new sections, or null to leave them. */
+const improveHome = (db, name, item, better) => db.transaction(async (trx) => {
+  const [{ affectedRows }] = await trx.raw('INSERT IGNORE INTO settings (name, value) VALUES (?, ?)', [name, JSON.stringify({ at: new Date().toISOString() })]); if (!affectedRows) return false;
   const home = await trx('pages').where({ slug: 'home' }).first(); if (!home) return true;
   const { title, seo, sections } = fromRow('pages', home), next = better(sections);
   if (next) {
     await trx('page_versions').insert({ page_id: home.id, kind: 'published', content: JSON.stringify({ title, seo, sections: next }), created_at: sqlDate() });
-    await trx('pages').where({ id: home.id }).update({ sections: JSON.stringify(next) }); await trx('audit_logs').insert({ actor: 'system', role: '', action: 'Changed a page', item: 'Home: the partnerships part in full', created_at: sqlDate() });
+    await trx('pages').where({ id: home.id }).update({ sections: JSON.stringify(next) }); await trx('audit_logs').insert({ actor: 'system', role: '', action: 'Changed a page', item, created_at: sqlDate() });
   }
   for (const v of await trx('page_versions').where({ page_id: home.id }).whereNot({ kind: 'published' })) { const c = json(v.content), n = better(c?.sections); if (n) await trx('page_versions').where({ id: v.id }).update({ content: JSON.stringify({ ...c, sections: n }) }); }
   return true;
+});
+/** The partnerships part in full, and higher up. Only where it still has our
+ *  first, shortened words. */
+export const importPartners = (db) => improveHome(db, 'site_import_partners', 'Home: the partnerships part in full', (sections) => {
+  const at = sections?.findIndex?.((s) => s.id === 'partners' && s.type === 'statement' && s.props?.body === SHORT) ?? -1; if (at < 0) return null;
+  const { body, tone } = site.pages[0].sections.find((s) => s.id === 'partners').props, next = [...sections], [s] = next.splice(at, 1), free = next.findIndex((x) => x.id === 'free');
+  next.splice(free >= 0 && free < at ? free : at, 0, { ...s, props: { ...s.props, body, tone } }); return next;
+});
+/** The channel in place of one video, where the button is still ours. */
+export const importChannel = (db) => improveHome(db, 'site_import_channel', 'Home: the link to the YouTube channel', (sections) => {
+  const old = (s) => s.props?.cta2?.url === 'https://www.youtube.com/watch?v=MLpWrANjFbI', { cta2 } = site.pages[0].sections.find((s) => s.id === 'truth').props;
+  return sections?.some?.(old) ? sections.map((s) => (old(s) ? { ...s, props: { ...s.props, cta2: { label: s.props.cta2.label === 'Play our reels' ? cta2.label : s.props.cta2.label, url: cta2.url } } } : s)) : null;
 });

@@ -502,8 +502,8 @@ export const pages = [
       "url": "/audit"
      },
      "cta2": {
-      "label": "Play our reels",
-      "url": "https://www.youtube.com/watch?v=MLpWrANjFbI"
+      "label": "Watch on YouTube",
+      "url": "https://www.youtube.com/@AltitudeWithin"
      }
     }
    },

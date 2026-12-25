@@ -103,6 +103,12 @@ describe.skipIf(!TEST_DB_NAME)('with a database', () => {
     const theirs = old.map((s) => (s.id === 'partners' ? { ...s, props: { ...s.props, body: 'Their words' } } : s)); await put(theirs); await again(); await importPartners(db); expect(await get()).toEqual(theirs);
     await put(now); await store.refresh(); const html = (await request(app).get('/')).text; expect(html).toContain('Bring this work to your program, team, or community'); expect(html).toContain('It is especially relevant to youth empowerment');
   });
+  it('sends the home page button to the channel, and draws the social icons', async () => {
+    const { importChannel } = await import('../src/db/site-import.js'), row = () => db('pages').where({ slug: 'home' }), get = async () => { const v = (await row().first()).sections; return typeof v === 'string' ? JSON.parse(v) : v; }, now = await get(); expect(await importChannel(db)).toBe(false);
+    const was = now.map((s) => (s.id === 'truth' ? { ...s, props: { ...s.props, heading: 'Theirs', cta2: { label: 'Play our reels', url: 'https://www.youtube.com/watch?v=MLpWrANjFbI' } } } : s)); await row().update({ sections: JSON.stringify(was) }); await db('settings').where({ name: 'site_import_channel' }).del(); await importChannel(db);
+    expect((await get()).find((s) => s.id === 'truth').props).toMatchObject({ heading: 'Theirs', cta2: { label: 'Watch on YouTube', url: 'https://www.youtube.com/@AltitudeWithin' } }); await row().update({ sections: JSON.stringify(now) }); await store.refresh();
+    const html = (await request(app).get('/')).text; expect(html).not.toContain('watch?v='); for (const n of ['Instagram', 'YouTube', 'Facebook', 'TikTok']) expect(html).toMatch(new RegExp(`aria-label="[^"]+ on ${n}"><svg`));
+  });
   it('takes a partnership request into quotes, by email too', async () => {
     const b = browserFor(app); await b.get('/partnership'); expect((await b.post('/partnership', { contact: 'Ada' })).status).toBe(422);
     const r = await b.post('/partnership', { contact: 'Ada', organisation: 'River School', email: 'school@example.com', phone: '+234 803 000 0000', kind: 'University or school', amount: '100 to 249', uses: ['Youth program', '<script>'], message: 'For our final year.' }); expect(r.text).toContain('We have your request');

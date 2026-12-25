@@ -4,7 +4,7 @@
     <div>
       <img src="/img/brand/logo-stacked.webp" width="426" height="316" alt="<%= settings.store_name %>" loading="lazy" class="w-44">
       <p class="mt-6 max-w-[38ch] text-muted"><%= company.about %></p>
-      <ul class="mt-4 flex flex-wrap gap-x-6"><% for (const [k, l] of [['instagram', 'Instagram'], ['youtube', 'YouTube'], ['facebook', 'Facebook'], ['tiktok', 'TikTok']]) if (company[k]) { %><li><a class="link" href="<%= company[k] %>" rel="noopener"><%= l %></a></li><% } %></ul>
+      <ul class="mt-4 -ml-2.5 flex flex-wrap gap-1"><% for (const [k, l] of [['instagram', 'Instagram'], ['youtube', 'YouTube'], ['facebook', 'Facebook'], ['tiktok', 'TikTok']]) if (company[k]) { %><li><a class="icon-btn" href="<%= company[k] %>" rel="noopener" aria-label="<%= settings.store_name %> on <%= l %>"><%- include('icon', { name: k, size: 24 }) %></a></li><% } %></ul>
       <div class="mt-5"><%- include('sound') %></div>
     </div>
     <nav aria-label="Footer" class="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3">
