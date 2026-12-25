@@ -123,6 +123,11 @@ describe.skipIf(!TEST_DB_NAME)('buying', () => {
     expect((await b.get('/order/complete')).text).toContain('US$4.34');
     expect((await staff.post(`/admin/orders/${(await order(p.order_id)).number}`, { action: 'refund', amount: '3250', reason: 'Half back' })).status).toBe(303); const call = bank.calls.at(-1); expect(call.url).toContain(`/captures/CAP${p.provider_id}/refund`); expect(JSON.parse(call.body).amount).toEqual({ currency_code: 'USD', value: '2.17' });
   });
+  it('PayPal works before a webhook is added, and says plainly when keys are wrong', async () => {
+    const id = process.env.PAYPAL_WEBHOOK_ID; delete process.env.PAYPAL_WEBHOOK_ID; const { testKeys } = await import('../src/services/providers.js');
+    const b = browserFor(app), p = await checkout(b, [['ebook', 1]], { payment: 'paypal', email: 'nohook@example.com' }); bank.approve(p.provider_id); expect((await b.get(`/checkout/return/${p.reference}?token=${p.provider_id}&PayerID=X`)).headers.location).toBe('/order/complete'); expect((await order(p.order_id)).status).toBe('complete');
+    expect((await testKeys('paypal')).ok).toBe(true); const real = net.fetch; net.fetch = async () => new Response('{"error":"invalid_client","error_description":"Client Authentication failed"}', { status: 401 }); const bad = await testKeys('paypal'); net.fetch = real; process.env.PAYPAL_WEBHOOK_ID = id; expect(bad).toMatchObject({ ok: false }); expect(bad.note).toContain('Sandbox');
+  });
   it('a full discount needs no payment, and the choice about emails is recorded', async () => {
     await staff.post('/admin/marketing', { action: 'coupon', code: 'FREE', kind: 'percent', value: '100' }); const b = browserFor(app); await add(b, 'ebook'); await b.post('/cart/coupon', { code: 'free' }); const n = bank.calls.length; const r = await b.post('/checkout', { name: 'Ada', email: 'free@example.com', payment: 'paystack', offers: '1', action: 'pay' });
     expect(r.headers.location).toBe('/order/complete'); expect(bank.calls).toHaveLength(n); expect((await b.get('/order/complete')).text).toContain('Nothing to pay'); expect(await db('consents').where({ email: 'free@example.com', is_granted: true })).toHaveLength(2);

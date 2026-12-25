@@ -7,7 +7,7 @@ import { settingOf } from '../lib/settings.js';
 import { store } from '../lib/store.js';
 import { lastRun } from './cron.js';
 import { canSend, mailer } from './mail.js';
-import { getPaymentMethods, keyStatus } from './payments.js';
+import { getPaymentMethods, keyStatus, paymentKeys } from './payments.js';
 import * as storage from './storage.js';
 
 const within = (job, ms) => Promise.race([job, new Promise((_, no) => { setTimeout(no, ms, new Error('No answer in time')).unref(); })]);
@@ -30,6 +30,7 @@ export async function runChecks(req) {
     ['Files', ...stored], ['Email', ...mailed],
     ['Cron job', Boolean(cron && !cron.is_late), !config.cronSecret ? 'Add CRON_SECRET, then the cron job. DEPLOYMENT.md has the command.' : !cron ? 'It has never run. Add the cron job in hPanel.' : cron.is_late ? 'It has not run for over half an hour. Check the cron job in hPanel.' : 'It ran in the last half hour.'],
     ['Payments', methods.length > 0 && !test.length, !methods.length ? 'No way to pay is ready. Add keys under Payments.' : test.length ? `${test.map((m) => m.name).join(' and ')} still in test mode. No real money moves.` : `${methods.map((m) => m.name).join(' and ')} ready, with live keys.`],
+    ...(keyStatus('paypal').ready && !paymentKeys('paypal').webhook_id ? [['PayPal webhook', false, 'Payments work without it, but add the webhook ID so an order is confirmed even when the buyer closes PayPal early.']] : []),
     ['Encryption key', canEncrypt, canEncrypt ? 'Set. Keep a copy somewhere safe.' : 'Add ENCRYPTION_KEY, 32 characters or more. Payment keys and two-step sign-in need it.'],
     ['Setup token', !config.setupToken, config.setupToken ? 'Remove SETUP_TOKEN. It has done its job.' : 'Removed.'],
     ['Books on sale', priced.length > 0 && !demos, demos ? 'Example books are still in the shop. Remove them with: npm run db -- remove-demo' : priced.length ? `${priced.length} published with a price.` : 'No published book has a price yet.'],

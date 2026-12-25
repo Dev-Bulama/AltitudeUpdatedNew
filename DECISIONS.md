@@ -118,3 +118,5 @@
 | 114 | Marketing emails are optional after the audit and downloads, and confirmed by email | The old site made them a condition, which its own privacy policy rules out |
 | 115 | The audit scores each part as a share of its questions | A question added to one part does not tilt the result. With three each it matches the old one |
 | 116 | The owner's content joins an existing database once, and never replaces what staff changed | A page they edited gets the new version as a draft |
+| 117 | A price may be typed in dollars, but naira is what is kept | One price per format keeps coupons, delivery and refunds in one currency. PayPal charges the typed amount exactly while the rate stays the same |
+| 118 | PayPal is offered without a webhook ID, and Launch checks says so | The return page and the cron job confirm payments too. An unsigned webhook is still refused |

@@ -19,6 +19,8 @@ const safeEqual = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(
 
 const PS = 'https://api.paystack.co', psHead = () => ({ Authorization: `Bearer ${paymentKeys('paystack').secret_key}`, 'Content-Type': 'application/json' });
 const paystack = {
+  /** Fails when the keys are wrong. Moves nothing. */
+  async ping() { await call(`${PS}/balance`, { headers: psHead() }); },
   async start({ reference, email, currency, amount_minor, number, back, cancel }) {
     const { data } = await call(`${PS}/transaction/initialize`, { method: 'POST', headers: psHead(), body: JSON.stringify({ email, amount: amount_minor, currency, reference, callback_url: back, metadata: { order_number: number, cancel_action: cancel } }) });
     return { url: data.authorization_url, provider_id: null };
@@ -42,12 +44,16 @@ const paystack = {
 
 const ppBase = () => (paymentKeys('paypal').mode === 'live' ? 'https://api-m.paypal.com' : 'https://api-m.sandbox.paypal.com');
 const amount = (currency, minor) => ({ currency_code: currency, value: (Number(minor) / 100).toFixed(2) });
+async function signIn() {
+  const k = paymentKeys('paypal');
+  return (await call(`${ppBase()}/v1/oauth2/token`, { method: 'POST', headers: { Authorization: `Basic ${Buffer.from(`${k.client_id}:${k.client_secret}`).toString('base64')}`, 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=client_credentials' })).access_token;
+}
 async function pp(path, { method = 'GET', body, once } = {}) {
-  const k = paymentKeys('paypal'), base = ppBase();
-  const { access_token } = await call(`${base}/v1/oauth2/token`, { method: 'POST', headers: { Authorization: `Basic ${Buffer.from(`${k.client_id}:${k.client_secret}`).toString('base64')}`, 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=client_credentials' });
-  return call(base + path, { method, headers: { Authorization: `Bearer ${access_token}`, 'Content-Type': 'application/json', Prefer: 'return=representation', ...(once ? { 'PayPal-Request-Id': once } : {}) }, body: body && JSON.stringify(body) });
+  const access_token = await signIn();
+  return call(ppBase() + path, { method, headers: { Authorization: `Bearer ${access_token}`, 'Content-Type': 'application/json', Prefer: 'return=representation', ...(once ? { 'PayPal-Request-Id': once } : {}) }, body: body && JSON.stringify(body) });
 }
 const paypal = {
+  async ping() { await signIn(); },
   async start({ reference, currency, amount_minor, number, back, cancel, shop }) {
     const o = await pp('/v2/checkout/orders', { method: 'POST', once: reference, body: { intent: 'CAPTURE', purchase_units: [{ custom_id: reference, invoice_id: reference, description: `Order ${number}`, amount: amount(currency, amount_minor) }], payment_source: { paypal: { experience_context: { brand_name: shop, user_action: 'PAY_NOW', shipping_preference: 'NO_SHIPPING', return_url: back, cancel_url: cancel } } } } });
     return { url: o.links.find((l) => ['payer-action', 'approve'].includes(l.rel)).href, provider_id: o.id };
@@ -74,3 +80,11 @@ const paypal = {
   },
 };
 export const providers = { paystack, paypal };
+/** Do the saved keys work? { ok, note }, in words staff can act on. */
+export async function testKeys(id) {
+  const name = id === 'paypal' ? 'PayPal' : 'Paystack', { mode } = paymentKeys(id);
+  try { await providers[id].ping(); return { ok: true, note: `${name} accepted these keys.` }; } catch (err) {
+    if (!err.sure) return { ok: false, note: `${name} did not answer. Try the test again in a minute.` };
+    return { ok: false, note: `${name} refused these keys. ${id === 'paypal' ? `They must come from the ${mode === 'live' ? 'Live' : 'Sandbox'} tab of your app, because the mode is set to ${mode === 'live' ? 'Live' : 'Test'}.` : 'Copy them again from your Paystack account.'}` };
+  }
+}

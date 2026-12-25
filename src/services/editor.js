@@ -9,6 +9,7 @@ import { count, flag, line, lines, localTime, many, maybe, naira, picture, slug,
 import { fieldErrors } from '../lib/forms.js';
 import { cleanHtml } from '../lib/sanitize.js';
 import { refresh, store } from '../lib/store.js';
+import { fromDollars } from './payments.js';
 import { audit, changes } from './audit.js';
 import * as storage from './storage.js';
 
@@ -51,7 +52,7 @@ const Book = z.object({
   is_featured: flag, details_pending: flag, binding: line(40), stock: whole, stock_was: whole, weight_g: maybe(count(20000, 'Enter the weight in grams, such as 450.')), pages: whole, dimensions: line(40), isbn: line(20), narrator: line(120),
 });
 export async function saveBook(req, id, form) {
-  const parsed = Book.safeParse(form), formats = Object.fromEntries(TYPES.map((t) => [t, Format.safeParse({ active: form[`${t}_active`], price: form[`${t}_price`], sale: form[`${t}_sale`] })])), errors = parsed.success ? {} : fieldErrors(parsed.error);
+  const parsed = Book.safeParse(form), formats = Object.fromEntries(TYPES.map((t) => [t, Format.safeParse({ active: form[`${t}_active`], price: fromDollars(form[`${t}_price`]), sale: fromDollars(form[`${t}_sale`]) })])), errors = parsed.success ? {} : fieldErrors(parsed.error);
   for (const t of TYPES) { const f = formats[t]; if (!f.success) for (const [k, m] of Object.entries(fieldErrors(f.error))) errors[`${t}_${k}`] = m; else if (f.data.active && !f.data.price) errors[`${t}_price`] = 'Enter a price above zero, or switch this format off.'; else if (f.data.sale !== null && f.data.sale >= f.data.price) errors[`${t}_sale`] = 'The sale price must be lower than the price.'; }
   if (Object.keys(errors).length) return { errors };
   const v = parsed.data, on = TYPES.filter((t) => formats[t].data.active);

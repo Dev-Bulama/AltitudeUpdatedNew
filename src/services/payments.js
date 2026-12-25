@@ -1,6 +1,7 @@
 // Which ways to pay are offered, and what each will charge.
 import { z } from 'zod';
 import { db } from '../db/connection.js';
+import { moneyIn } from '../lib/format.js';
 import { decrypt } from '../lib/secrets.js';
 import { store } from '../lib/store.js';
 
@@ -21,6 +22,17 @@ export function chargeFor(method, total_kobo) {
   return { currency: method.currency, amount_minor: Math.ceil((total_kobo * 100) / method.rate_kobo) };
 }
 
+/** What PayPal would ask for this amount, or null when it is off or in naira. */
+export function foreignPrice(kobo) {
+  const m = store.paymentMethods.find((x) => x.id === 'paypal'); if (!m?.is_enabled || m.currency === 'NGN' || !kobo) return null;
+  return moneyIn(chargeFor(m, kobo).amount_minor, m.currency);
+}
+/** Staff may type a price as $9.99. It is kept in naira, at the saved rate. */
+export function fromDollars(typed) {
+  const [, n] = /^\s*(?:US)?\$\s*(\d{1,6}(?:\.\d{1,2})?)\s*$/i.exec(typed ?? '') || [], m = store.paymentMethods.find((x) => x.id === 'paypal'); if (!n || m?.currency !== 'USD') return typed;
+  return (Math.floor((Math.round(Number(n) * 100) * m.rate_kobo) / 100) / 100).toFixed(2);
+}
+
 const env = process.env;
 // Keys from the hosting settings win over keys saved in admin.
 export const KEY_FIELDS = {
@@ -34,7 +46,7 @@ export function paymentKeys(id) {
 }
 /** What the settings screen may show: never a secret, only its last four. */
 export function keyStatus(id) {
-  const keys = paymentKeys(id), needed = KEY_FIELDS[id].filter(([n]) => n !== 'mode');
+  const keys = paymentKeys(id), needed = KEY_FIELDS[id].filter(([n]) => !['mode', 'webhook_id'].includes(n)); // without a webhook, the return page and the cron job still ask PayPal
   const live = id === 'paystack' ? /^sk_live_/.test(keys.secret_key) : keys.mode === 'live';
   return { from_env: KEY_FIELDS[id].some(([name, v]) => name !== 'mode' && env[v]), ready: needed.every(([n]) => keys[n]), live, shown: Object.fromEntries(KEY_FIELDS[id].map(([n, , secret]) => [n, secret ? (keys[n] ? `ends in ${keys[n].slice(-4)}` : '') : keys[n]])) };
 }

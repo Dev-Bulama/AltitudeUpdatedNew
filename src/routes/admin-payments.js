@@ -7,6 +7,7 @@ import { canEncrypt, encrypt } from '../lib/secrets.js';
 import { audit } from '../services/audit.js';
 import { confirmPassword } from '../services/auth.js';
 import { saveGroup } from '../services/editor.js';
+import { testKeys } from '../services/providers.js';
 import { chargeFor, KEY_FIELDS, keyStatus, listPaymentMethods, PAYPAL_CURRENCIES } from '../services/payments.js';
 
 // Settings > Payments, for Super Admins (checked before this router runs).
@@ -24,9 +25,9 @@ const Keys = {
 
 const page = async (req, res, data = {}) => {
   const [paystack, paypal] = await listPaymentMethods(data.preview ?? readCookie(req, 'pay_preview'));
-  await res.page('pages/admin-payments', { layout: 'admin', title: 'Payments', noindex: true, currencies: PAYPAL_CURRENCIES, errors: {}, saved: false, canEncrypt, status: { paystack: keyStatus('paystack'), paypal: keyStatus('paypal') }, values: { paystack: paystack.is_enabled, paypal: paypal.is_enabled, currency: paypal.currency, rate: String(paypal.rate_kobo / 100) }, examples: [6_500, 15_000, 25_000].map((n) => ({ kobo: n * 100, charge: chargeFor(paypal, n * 100) })), ...data });
+  await res.page('pages/admin-payments', { layout: 'admin', title: 'Payments', noindex: true, currencies: PAYPAL_CURRENCIES, errors: {}, saved: false, tested: null, canEncrypt, status: { paystack: keyStatus('paystack'), paypal: keyStatus('paypal') }, values: { paystack: paystack.is_enabled, paypal: paypal.is_enabled, currency: paypal.currency, rate: String(paypal.rate_kobo / 100) }, examples: [6_500, 15_000, 25_000].map((n) => ({ kobo: n * 100, charge: chargeFor(paypal, n * 100) })), ...data });
 };
-adminPayments.get('/admin/settings/payments', (req, res) => page(req, res, { saved: req.query.saved === '1' }));
+adminPayments.get('/admin/settings/payments', async (req, res) => { const id = db && Object.hasOwn(Keys, req.query.tested || '') && keyStatus(req.query.tested).ready ? req.query.tested : null; return page(req, res, { saved: req.query.saved === '1', tested: id && await testKeys(id) }); });
 // Keys need the password again, are encrypted before they are stored, and are
 // never sent back to a browser.
 adminPayments.post('/admin/settings/payments/keys', form, async (req, res, next) => {
@@ -38,7 +39,7 @@ adminPayments.post('/admin/settings/payments/keys', form, async (req, res, next)
   if (!(await confirmPassword(req, viewer, req.body.current))) return fail({ [`current-${id}`]: 'That is not your current password.' });
   const clear = req.body.action === 'clear', given = Object.fromEntries(Object.entries(parsed.data).filter(([, v]) => v));
   await saveGroup(req, 'payment_keys', (all) => { if (clear) delete all[id]; else all[id] = { ...all[id], ...Object.fromEntries(KEY_FIELDS[id].filter(([n]) => given[n]).map(([n, , secret]) => [n, secret ? encrypt(given[n]) : given[n]])) }; return all; }, { quiet: true, label: `${id === 'paypal' ? 'PayPal' : 'Paystack'} keys` });
-  if (!clear) await audit(req, 'Changed payment keys', `${id}: ${Object.keys(given).join(', ')}`); return res.redirect(303, '/admin/settings/payments?saved=1');
+  if (!clear) await audit(req, 'Changed payment keys', `${id}: ${Object.keys(given).join(', ')}`); return res.redirect(303, `/admin/settings/payments?saved=1${clear ? '' : `&tested=${id}`}`);
 });
 adminPayments.post('/admin/settings/payments', form, async (req, res) => {
   if (!db && req.body.action === 'reset') { clearCookie(res, 'pay_preview'); return res.redirect(303, '/admin/settings/payments'); }

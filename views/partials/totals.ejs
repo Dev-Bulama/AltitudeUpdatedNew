@@ -3,4 +3,4 @@
 <% if (t.tier) { %><div class="money-row text-accent"><dt><%= t.tier.percent ? `Quantity discount, ${t.tier.percent}%` : 'Discount' %></dt><dd>−<%= money(t.tier_discount_kobo) %></dd></div><% } %>
 <% if (t.coupon?.is_valid) { %><div class="money-row text-accent"><dt>Code <%= t.coupon.code %></dt><dd>−<%= money(t.coupon.discount_kobo) %></dd></div><% } %>
 <% if (t.has_physical) { %><div class="money-row"><dt>Delivery</dt><dd><%= t.delivery ? (t.delivery.price_kobo ? money(t.delivery.price_kobo) : 'Free') : (final ? 'Choose a state' : 'Worked out at checkout') %></dd></div><% } %>
-<div class="money-row mt-2 items-baseline border-t-2 border-ink pt-3! text-xl font-bold"><dt>Total</dt><dd><%= money(t.total_kobo) %></dd></div></dl>
+<div class="money-row mt-2 items-baseline border-t-2 border-ink pt-3! text-xl font-bold"><dt>Total</dt><dd><%= money(t.total_kobo) %></dd></div><% if (!final && foreignPrice(t.total_kobo)) { %><div class="money-row pt-0! text-muted"><dt>With PayPal</dt><dd><%= foreignPrice(t.total_kobo) %></dd></div><% } %></dl>

@@ -5,7 +5,8 @@ import { app } from '../src/app.js';
 import { pack } from '../src/lib/cookies.js';
 import { emptyCart, parseCart, priceCart } from '../src/services/cart.js';
 import { COUNTRIES, getDeliveryOptions, NIGERIAN_STATES, workingDays } from '../src/services/delivery.js';
-import { chargeFor } from '../src/services/payments.js';
+import { moneyIn } from '../src/lib/format.js';
+import { chargeFor, foreignPrice, fromDollars } from '../src/services/payments.js';
 
 await examplePrices();
 const cartOf = (i, c = '') => ({ i, c, g: null });
@@ -111,6 +112,11 @@ describe('PayPal and payment settings', () => {
     expect(chargeFor(m, 1500000)).toEqual({ currency: 'USD', amount_minor: 1000 });
     expect(chargeFor(m, 1500001).amount_minor).toBe(1001);
     expect(chargeFor({ currency: 'NGN' }, 1500000)).toEqual({ currency: 'NGN', amount_minor: 1500000 });
+  });
+  it('shows the exact dollar price beside naira, and takes a price typed in dollars', async () => {
+    for (const typed of ['$9.99', 'US$10', '$ 0.01', '$123.45', '$1999.99']) { const kobo = Math.round(Number(fromDollars(typed)) * 100); expect(foreignPrice(kobo), typed).toBe(moneyIn(Math.round(Number(typed.replace(/[^\d.]/g, '')) * 100), 'USD')); }
+    expect(fromDollars('15,000')).toBe('15,000'); expect(fromDollars('$abc')).toBe('$abc');
+    expect((await request(app).get('/books/no-excuses-no-miracles')).text).toContain('or US$10.00 with PayPal'); const b = buyer(cartOf([[13, 'physical', 2]])); expect((await b.get('/cart')).text).toContain('US$20.00');
   });
   it('lets admin switch PayPal off, and change its currency and rate', async () => {
     const b = buyer(cartOf([[13, 'physical', 1]]));

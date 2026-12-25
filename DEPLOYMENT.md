@@ -82,7 +82,7 @@ Try everything with test keys first, then change to live keys.
 1. Set `APP_URL` to the shop's real address. Payment pages and emails send people back to it.
 2. Add the keys in admin under Payments, or in the hosting settings.
 3. In Paystack, open Settings, then API Keys and Webhooks. Set the webhook address to `https://your-domain/webhooks/paystack`.
-4. In the PayPal developer site, add a webhook for `https://your-domain/webhooks/paypal` with the events Checkout order approved, Payment capture completed and Payment capture refunded. Copy its webhook ID into the Payments screen.
+4. In the PayPal developer site, add a webhook for `https://your-domain/webhooks/paypal` with the events Checkout order approved, Payment capture completed and Payment capture refunded. Copy its webhook ID into the Payments screen. PayPal works without this, but with it an order is confirmed even when the buyer closes PayPal early. Then press **Test these keys**.
 5. Buy something in test mode. The order should appear in admin as paid, and the confirmation email should arrive.
 
 An order stays "Not paid" until the payment company confirms it. If a webhook is missed, the order is still confirmed when the customer comes back to the shop.
