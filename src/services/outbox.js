@@ -8,6 +8,7 @@ import { money } from '../lib/format.js';
 import { canSend, sendNow } from './mail.js';
 import { composeStep, textFor } from './sequences.js';
 import { resultValues } from './growth.js';
+import { composeReminder } from './reminders.js';
 
 /** A new way into one order. Only a fingerprint of the token is stored. */
 export async function newLink(order_id, purpose, hours = Number(settingOf(store.groups, 'link_hours')), trx = db) {
@@ -37,11 +38,12 @@ async function deliver(row) {
   if (row.kind === 'contact') return (await sendNow(row.to_address, { subject: 'Message from {{name}}', body: '# Message from {{name}}\n\n{{message}}\n\n{{about}}\n\nTo answer, reply to this email.' }, { name: data.name, message: data.message, about: [data.reason && `About: ${data.reason}`, data.order && `Order ${data.order}`].filter(Boolean).join('. ') }, { origin, replyTo: data.from })) ? 'sent' : 'failed';
   // Whatever is true now counts: a refunded gift must not go out tomorrow.
   if (['gift', 'code'].includes(row.kind) && !(await db('codes').where({ code: data.code, order_id: row.order_id }).whereNull('used_at').first())) return 'skipped';
-  const values = { order_number: order?.number, first_name: (order?.name || '').split(' ')[0], order_link: `${origin}/track`, store_name: store.settings.store_name || 'Altitude Within', ...VALUES[row.kind](order, data) };
+  const extra = row.kind === 'reminder' ? await composeReminder(row, origin) : {}; if (!extra) return 'skipped';
+  const values = { order_number: order?.number, first_name: (order?.name || '').split(' ')[0], order_link: `${origin}/track`, store_name: store.settings.store_name || 'Altitude Within', ...VALUES[row.kind]?.(order, data), ...extra.values };
   if (['order', 'links'].includes(row.kind) && (data.digital || row.kind === 'links')) values.download_url = `${origin}/d/${await newLink(row.order_id, 'email')}`;
   if (row.kind === 'quote') values.pay_link = `${origin}/pay/${await newLink(row.order_id, 'pay', 24 * 30)}`;
   if (row.kind === 'subscribe' || data.join) { if (data.join) values.join_note = 'You also ticked the box for our emails. Confirm it here and we will start. If you do nothing, you will not get them.'; const token = newToken(); await db('email_queue').where({ id: row.id }).update({ token: digest(token) }); values.confirm_link = `${origin}/join/${token}`; }
-  return (await sendNow(row.to_address, await textFor(row.kind), values, { origin })) ? 'sent' : 'failed';
+  return (await sendNow(row.to_address, await textFor(row.kind), values, extra.options || { origin })) ? 'sent' : 'failed';
 }
 export const MAX_TRIES = 5;
 /** Sends what is due. Safe to run from several places at once: each row is
@@ -53,7 +55,7 @@ export async function sendDue(limit = 10, until = Infinity) {
   // A row left "sending" by a stopped process is picked up again.
   await db('email_queue').where({ status: 'sending' }).where('send_at', '<', sqlDate(Date.now() - 15 * 60_000)).update({ status: 'waiting' });
   let n = 0;
-  for (const { id } of await db('email_queue').where({ status: 'waiting' }).where('send_at', '<=', sqlDate()).orderByRaw("kind = 'step', send_at, id").limit(room).select('id')) {
+  for (const { id } of await db('email_queue').where({ status: 'waiting' }).where('send_at', '<=', sqlDate()).orderByRaw("kind IN ('step', 'reminder'), send_at, id").limit(room).select('id')) {
     if (Date.now() > until) break;
     if (!(await db('email_queue').where({ id, status: 'waiting' }).update({ status: 'sending', send_at: sqlDate(), attempts: db.raw('attempts + 1') }))) continue;
     const row = await db('email_queue').where({ id }).first(); let result = 'failed', last_error = null;

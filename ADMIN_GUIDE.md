@@ -61,6 +61,8 @@ Open **Pages** and scroll to **Menus** for the links at the top and bottom, and 
 
 These go only to people who said yes to them. Order emails always go, and you can change their words under **Orders and accounts**. To write to all newsletter readers, use **Write a letter**.
 
+**Cart reminders** are on the same screen. Someone who starts to pay and stops gets one email three hours later, with a button that puts the books back in their cart. You can see how many came back and what they spent, change the words, or switch it off. It needs your mailbox and the cron job.
+
 If a notice says the cron job is not running, planned emails are waiting. See `DEPLOYMENT.md`.
 
 ## Add a chatbot

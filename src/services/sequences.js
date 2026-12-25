@@ -50,6 +50,13 @@ async function recommend(email, bought, { newest = false, limit = 3 } = {}) {
   return pool.map((b) => [tier(b), b]).sort(([a, x], [b, y]) => a - b || rank(x) - rank(y)).slice(0, limit).map(([, b]) => b);
 }
 
+/** What every email that sells needs: counted links and one-click unsubscribe. */
+export function letterOptions(origin, token) {
+  // Links to the shop go through /c so the report can count them. It only ever
+  // leads to a page of this shop.
+  const track = ({ html, text, subject }) => { const hop = (path) => `${origin}/c/${token}?to=${encodeURIComponent(path)}`; const base = origin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), go = (path) => (path.startsWith('/u/') ? origin + path : hop(path)); return { subject, html: html.replace(new RegExp(`href="${base}(/[^"]*)"`, 'g'), (_, p) => `href="${go(p.replace(/&amp;/g, '&')).replace(/&/g, '&amp;')}"`), text: text.replace(new RegExp(`${base}(/[^\\s]*)`, 'g'), (_, p) => go(p)) }; };
+  const stop = `${origin}/u/${token}`; return { origin, isMarketing: true, track, headers: { 'List-Unsubscribe': `<${stop}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } };
+}
 /** One planned email made ready, or null when it should not go out after all. */
 export async function composeStep(row, origin) {
   const step = row.step_id && await db('email_steps').where({ id: row.step_id }).first(), sequence = step?.sequence_id && await db('email_sequences').where({ id: step.sequence_id }).first();
@@ -58,11 +65,8 @@ export async function composeStep(row, origin) {
   const values = await stepValues(step, { email: row.to_address, order, origin }), needs = (tag) => step.body.includes(`{{${tag}`);
   if ((needs('recommended_books') && !values.books.length) || (needs('new_books') && !values.fresh.length)) return null; // nothing to show is worse than no email
   const token = newToken(); await db('email_queue').where({ id: row.id }).update({ token: digest(token) });
-  const stop = `${origin}/u/${token}`; values.unsubscribe_link = stop;
-  // Links to the shop go through /c so the report can count them. It only ever
-  // leads to a page of this shop.
-  const track = ({ html, text, subject }) => { const hop = (path) => `${origin}/c/${token}?to=${encodeURIComponent(path)}`; const base = origin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), go = (path) => (path.startsWith('/u/') ? origin + path : hop(path)); return { subject, html: html.replace(new RegExp(`href="${base}(/[^"]*)"`, 'g'), (_, p) => `href="${go(p.replace(/&amp;/g, '&')).replace(/&/g, '&amp;')}"`), text: text.replace(new RegExp(`${base}(/[^\\s]*)`, 'g'), (_, p) => go(p)) }; };
-  return { step, values, options: { origin, isMarketing: true, track, headers: { 'List-Unsubscribe': `<${stop}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } } };
+  values.unsubscribe_link = `${origin}/u/${token}`;
+  return { step, values, options: letterOptions(origin, token) };
 }
 async function stepValues(step, { email, order, origin }) {
   const bought = order ? await db('order_items').where({ order_id: order.id }).pluck('book_id') : [], [book] = await getBooksByIds(bought), card = (b) => ({ title: b.title, url: origin + b.url, image: `${b.images.medium.startsWith('http') ? '' : origin}${b.images.medium}`, price: `from ${money(b.from_price_kobo)}` });
@@ -75,7 +79,7 @@ async function stepValues(step, { email, order, origin }) {
 /** Made-up values, for the preview and for a test sent to yourself. */
 export async function sampleValues(origin, coupon = '') {
   const books = (await listTitles()).slice(0, 3).map((b) => ({ title: b.title, url: origin + b.url, image: origin + b.images.medium, price: `from ${money(b.from_price_kobo)}` })), [entry] = await listEntries({ limit: 1 }), link = `${origin}/track`;
-  return { first_name: 'Ada', book_title: books[0]?.title || 'Your book', order_number: 'AW-10241', order_link: link, review_link: link, download_url: link, unsubscribe_link: `${origin}/unsubscribe`, confirm_link: link, pay_link: link, store_name: store.settings.store_name, coupon_code: coupon, coupon_note: coupon ? `Use the code ${coupon} at checkout if one takes your fancy.` : '', books, fresh: books, entry: entry ? { title: entry.title, url: origin + entry.url } : null, order_items: `${books[0]?.title || 'A book'} (ebook), 1 copy`, order_total: money(650000), order_notes: 'The button works for a limited time. You can ask for a new one from Track an order whenever you like.', update_title: 'On its way', update_text: 'Your parcel has left us.', tracking: 'Example Courier, tracking number 12345', refund_amount: money(650000), refund_note: 'The digital copies from this order are now closed.', gift_from: 'Bola', gift_to: 'Ada', gift_message: '“I thought of you.”', code: 'ABCD-EFGH-JKMN', organisation: 'Example School', quote_note: 'Thank you for asking.', ...resultValues({ origin, key: auditTest().types[0].key }), resource_title: listResources()[0]?.title || 'Free resource', resource_link: link, join_note: 'You also ticked the box for our emails. Confirm it here and we will start.' };
+  return { first_name: 'Ada', book_title: books[0]?.title || 'Your book', order_number: 'AW-10241', order_link: link, review_link: link, download_url: link, unsubscribe_link: `${origin}/unsubscribe`, confirm_link: link, pay_link: link, store_name: store.settings.store_name, coupon_code: coupon, coupon_note: coupon ? `Use the code ${coupon} at checkout if one takes your fancy.` : '', books, fresh: books, entry: entry ? { title: entry.title, url: origin + entry.url } : null, order_items: `${books[0]?.title || 'A book'} (ebook), 1 copy`, order_total: money(650000), order_notes: 'The button works for a limited time. You can ask for a new one from Track an order whenever you like.', update_title: 'On its way', update_text: 'Your parcel has left us.', tracking: 'Example Courier, tracking number 12345', refund_amount: money(650000), refund_note: 'The digital copies from this order are now closed.', gift_from: 'Bola', gift_to: 'Ada', gift_message: '“I thought of you.”', code: 'ABCD-EFGH-JKMN', organisation: 'Example School', quote_note: 'Thank you for asking.', ...resultValues({ origin, key: auditTest().types[0].key }), resource_title: listResources()[0]?.title || 'Free resource', resource_link: link, cart: books.slice(0, 2), cart_link: `${origin}/cart`, join_note: 'You also ticked the box for our emails. Confirm it here and we will start.' };
 }
 
 // Clicks, unsubscribing, joining ----------------------------------------------
@@ -84,9 +88,10 @@ export async function countClick(token) { const row = await byToken(token); if (
 export const knowsToken = async (token) => Boolean(await byToken(token));
 /** Stops every email about books for the address it was sent to, at once. */
 export async function unsubscribe(req, token) {
-  const row = await byToken(token); if (!row || row.kind !== 'step') return false;
+  const row = await byToken(token); if (!row || !['step', 'reminder'].includes(row.kind)) return false;
   const user = await db('users').where({ email: row.to_address }).first('id'), now = await latestConsents(row.to_address);
   for (const topic of Object.keys(TOPICS)) if (now[topic]) await saveConsent(req, { id: user?.id ?? null, email: row.to_address }, topic, false, 'Unsubscribe link');
+  if (row.kind === 'reminder' && now.reminders !== false) await saveConsent(req, { id: user?.id ?? null, email: row.to_address }, 'reminders', false, 'Unsubscribe link');
   await stopPlanned(row.to_address); await db('email_queue').where({ id: row.id }).whereNull('unsubscribed_at').update({ unsubscribed_at: sqlDate() }); return true;
 }
 /** Someone who followed the link in the confirmation really owns the address. */

@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { clearCookie, readCookie, writeCookie } from '../lib/cookies.js';
 import { form } from '../lib/forms.js';
 import { emptyCart, MAX_QTY, parseCart, priceCart, setItem } from '../services/cart.js';
+import { openLink } from '../services/orders.js';
+import { bringBack } from '../services/reminders.js';
 import { printOwner } from '../services/account.js';
 import { FORMAT_LABELS, getBooksByIds, listBooks, listTitles } from '../services/catalogue.js';
 
@@ -16,6 +18,14 @@ const quantity = z.coerce.number().int().min(0).max(MAX_QTY);
 cart.get('/cart', async (req, res) => {
   const current = readCart(req), totals = await priceCart(current, { owned: await printOwner(res.locals.viewer) });
   await res.page('pages/cart', { title: 'Your cart', noindex: true, cart: current, totals, suggestions: totals.lines.length ? [] : (await listBooks()).items.slice(0, 6) });
+});
+
+// The button in a cart reminder. It brings back the books, never the address:
+// the email may have been typed wrong.
+cart.get('/cart/back/:token', async (req, res) => {
+  const found = await openLink(req.params.token, ['cart']); if (!found) return res.redirect(303, '/cart');
+  const next = await bringBack(found.link.order_id, readCart(req)); if (!next) return res.redirect(303, '/track');
+  saveCart(res, next); return res.redirect(303, '/cart');
 });
 
 cart.post('/cart/add', form, async (req, res) => {

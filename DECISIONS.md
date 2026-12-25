@@ -123,3 +123,6 @@
 | 119 | Free downloads ask for the email in a pop-up; the resource's own page has the same form | Works without JavaScript, and search engines and emails still have a page to link to |
 | 120 | The hero book turns by itself three times, then rests. A touch or scroll stops it | It shows the book is real 3D without endless movement. People who ask for less motion see the still picture |
 | 121 | The box is required to join the email list, and optional for the audit and downloads | Joining is the whole point of the first. For the others it would be a forced yes |
+| 122 | A cart reminder starts from an unpaid order, not from a cart | The cart lives in the browser and has no email. Only people who pressed Pay gave us an address |
+| 123 | One reminder, three hours after, never twice in two weeks, and none to anyone who turned off any email | Helpful once, a nuisance after that. Checkout says it may come |
+| 124 | The button in a reminder brings back the books, never the address | The email address may have been typed wrong |

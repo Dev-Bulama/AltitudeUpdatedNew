@@ -1,7 +1,7 @@
 import express, { Router } from 'express';
 import { z } from 'zod';
 import { readCookie, writeCookie } from '../lib/cookies.js';
-import { checkTemplate, renderEmail, tagsFor } from '../lib/email-template.js';
+import { checkTemplate, REMINDER_WHY, renderEmail, tagsFor } from '../lib/email-template.js';
 import { settingOf } from '../lib/settings.js';
 import { form, sameOrigin } from '../lib/forms.js';
 import { ADMIN_MENU, can, PERMISSIONS, permissionFor, permissionToPost, ROLE_PERMISSIONS, ROLES } from '../lib/permissions.js';
@@ -70,7 +70,7 @@ const Email = z.object({ subject: z.string().max(200), preview: z.string().max(2
 adminRouter.post('/admin/emails/preview', express.json({ limit: '60kb' }), async (req, res) => {
   const parsed = Email.safeParse(req.body);
   if (!sameOrigin(req) || !parsed.success) return res.status(422).json({ problems: ['Something in this email is too long.'] });
-  const { origin } = res.locals, d = parsed.data, mail = renderEmail(d, await mails.sampleValues(origin, d.coupon.trim().toUpperCase()), { origin, isMarketing: d.is_marketing });
+  const { origin } = res.locals, d = parsed.data, mail = renderEmail(d, { ...await mails.sampleValues(origin, d.coupon.trim().toUpperCase()), ...(d.kind === 'reminder' ? { why: REMINDER_WHY } : {}) }, { origin, isMarketing: d.is_marketing });
   return res.json({ ...mail, problems: checkTemplate(`${d.subject}${d.preview}${d.body}`, tagsFor(d.kind)) });
 });
 get('/scripts', 'scripts', 'Chatbot and scripts', async () => ({ scripts: await admin.getScripts(), errors: {}, posted: null }));
@@ -130,9 +130,9 @@ if (db) {
     const kind = req.params.kind, id = Number(req.params.id) || 0, here = kind ? `/admin/emails/texts/${kind}` : `/admin/emails/${id}`, data = await editor(kind, id); if (!data) return next();
     const show = (problem) => res.status(422).page('pages/admin/email', { title: data.step.name, layout: 'admin', ...data, posted: req.body, problem });
     if (req.body.action === 'test') {
-      const d = Email.safeParse({ ...req.body, is_marketing: !kind }), bad = d.success ? checkTemplate(`${d.data.subject}${d.data.preview}${d.data.body}`, tagsFor(kind))[0] : 'Something in this email is too long.'; if (bad) return show(bad);
+      const d = Email.safeParse({ ...req.body, is_marketing: !kind || kind === 'reminder' }), bad = d.success ? checkTemplate(`${d.data.subject}${d.data.preview}${d.data.body}`, tagsFor(kind))[0] : 'Something in this email is too long.'; if (bad) return show(bad);
       if (!canSend()) return show('Add your mailbox to the hosting settings first. The shop cannot send email yet.');
-      const { origin, viewer } = res.locals; return (await sendNow(viewer.email, { ...d.data, subject: `Test: ${d.data.subject}` }, await mails.sampleValues(origin, str(req.body.coupon_code, 30).toUpperCase()), { origin, isMarketing: !kind })) ? res.page('pages/admin/email', { title: data.step.name, layout: 'admin', ...data, posted: req.body, tested: viewer.email }) : show('The mail server did not take the test. Check the mailbox settings.');
+      const { origin, viewer } = res.locals; return (await sendNow(viewer.email, { ...d.data, subject: `Test: ${d.data.subject}` }, { ...await mails.sampleValues(origin, str(req.body.coupon_code, 30).toUpperCase()), ...(kind === 'reminder' ? { why: REMINDER_WHY } : {}) }, { origin, isMarketing: d.data.is_marketing })) ? res.page('pages/admin/email', { title: data.step.name, layout: 'admin', ...data, posted: req.body, tested: viewer.email }) : show('The mail server did not take the test. Check the mailbox settings.');
     }
     const r = await run(req, res, { kind, id }); if (!r) return next(); if (r.problem) return show(r.problem);
     if (r.people !== undefined) sendSoon();

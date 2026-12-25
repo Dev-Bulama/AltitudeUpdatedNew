@@ -9,6 +9,7 @@ import { fromRow } from '../db/rows.js';
 import { listScripts } from './scripts.js';
 import { config } from '../lib/config.js';
 import { hydrate } from './catalogue.js';
+import { reminderReport } from './reminders.js';
 import { lastRun } from './cron.js';
 import { canSend } from './mail.js';
 import { getStep, listSequences, listTexts, listTriggers } from './sequences.js';
@@ -44,7 +45,7 @@ export async function getAdminOrder(number) {
 export async function getQuote(id) { const q = db && await db('quotes as q').leftJoin('orders as o', 'o.id', 'q.order_id').where('q.id', id).first('q.*', 'o.number as order_number'); return q ? { ...q, items: json(q.items), total_kobo: Number(q.total_kobo), created_at: iso(q.created_at) } : null; }
 const QUOTE = { new: 'New', sent: 'Price sent', paid: 'Paid', declined: 'Declined' };
 const listQuotes = async () => (db ? (await db('quotes').orderBy('id', 'desc').limit(100)).map((q) => ({ ...q, total_kobo: Number(q.total_kobo), status: QUOTE[q.status], created_at: iso(q.created_at) })) : demo.quotes);
-const EMAIL = { order: 'Order confirmation and downloads', links: 'New download link', status: 'Delivery news', refund: 'Refund', gift: 'Gift', code: 'Group code', quote: 'Price and payment link', subscribe: 'Newsletter confirmation', contact: 'Message from the contact form', audit: 'Altitude Audit result', resource: 'Free resource' };
+const EMAIL = { reminder: 'Cart reminder', order: 'Order confirmation and downloads', links: 'New download link', status: 'Delivery news', refund: 'Refund', gift: 'Gift', code: 'Group code', quote: 'Price and payment link', subscribe: 'Newsletter confirmation', contact: 'Message from the contact form', audit: 'Altitude Audit result', resource: 'Free resource' };
 const listQueue = async () => (db ? (await db('email_queue as e').leftJoin('email_steps as s', 's.id', 'e.step_id').whereIn('e.status', ['waiting', 'sending', 'failed']).orderByRaw("e.status = 'failed' DESC, e.send_at").limit(100).select('e.*', 's.name as step_name')).map((e) => ({ ...e, to: e.to_address, step: e.step_name || EMAIL[e.kind] || e.kind, send_at: iso(e.send_at) })) : demo.emailQueue);
 /** The same shapes the example figures have, from real orders. */
 async function sales() {
@@ -119,7 +120,7 @@ export async function getAdminPage(id) {
   const draft = rows.find((v) => v.kind !== 'published'); return { ...page, ...(draft ? draft.content : {}), pending: draft?.kind || null, versions: rows.filter((v) => v.kind === 'published') };
 }
 export const listAdminReviews = async () => { const books = everyBook(); return [...store.reviews].sort((a, b) => Number(a.status === 'approved') - Number(b.status === 'approved') || b.id - a.id).map((r) => ({ ...r, book: books.find((b) => b.id === r.book_id) })); };
-export const getEmails = async () => ({ ...(db ? await listSequences() : { sequences: demo.sequences, letters: [] }), queue: await listQueue(), texts: await listTexts(), triggers: await listTriggers(), cron: await lastRun(), hasCron: Boolean(config.cronSecret), canSend: canSend() });
+export const getEmails = async () => ({ ...(db ? await listSequences() : { sequences: demo.sequences, letters: [] }), queue: await listQueue(), texts: await listTexts(), reminders: await reminderReport(), triggers: await listTriggers(), cron: await lastRun(), hasCron: Boolean(config.cronSecret), canSend: canSend() });
 export const getEmailStep = async (id) => (db ? getStep(id) : demo.sequences.flatMap((s) => s.steps.map((step) => ({ ...step, sequence: s }))).find((s) => s.id === id) || null);
 /** Puts failed emails back in line. */
 export async function retryEmail(req, id) { const row = await db('email_queue').where({ id, status: 'failed' }).first(); if (row) { await db('email_queue').where({ id }).update({ status: 'waiting', attempts: 0, send_at: sqlDate() }); await audit(req, 'Tried an email again', row.to_address); } return {}; }

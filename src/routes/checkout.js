@@ -11,6 +11,7 @@ import { createOrder, settle, settleFree, startPayment, takeWebhook } from '../s
 import { newLink } from '../services/outbox.js';
 import { newOrderNumber, openLink } from '../services/orders.js';
 import { providers } from '../services/providers.js';
+import { remindersOn } from '../services/reminders.js';
 import { allow } from '../services/limits.js';
 import { COUNTRIES, NIGERIAN_STATES } from '../services/delivery.js';
 import { chargeFor, getPaymentMethods } from '../services/payments.js';
@@ -41,7 +42,7 @@ async function show(req, res, values, { status = 200, errors = {}, notice = '' }
   const totals = await priceCart(readCart(req), { ...values, owned: await printOwner(res.locals.viewer) });
   if (!totals.lines.length || totals.has_problem) return res.redirect(303, '/cart');
   const methods = (await getPaymentMethods(previewSettings(req))).map((m) => ({ ...m, charge: chargeFor(m, totals.total_kobo) }));
-  return res.status(status).page('pages/checkout', { title: 'Checkout', noindex: true, totals, values, errors, notice, methods, chosen: methods.find((m) => m.id === values.payment) || methods[0], countries: COUNTRIES, states: NIGERIAN_STATES });
+  return res.status(status).page('pages/checkout', { title: 'Checkout', noindex: true, reminds: Boolean(db) && remindersOn(), totals, values, errors, notice, methods, chosen: methods.find((m) => m.id === values.payment) || methods[0], countries: COUNTRIES, states: NIGERIAN_STATES });
 }
 
 const NOTICES = { declined: 'The payment did not go through, and you have not been charged. Try again, or choose another way to pay.', cancelled: 'You left before paying. Nothing was charged, and your details are still here.', changed: 'The price of something in your cart changed while you were paying. You have not been charged. Check the new total below.' };
