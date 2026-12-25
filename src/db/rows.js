@@ -11,9 +11,10 @@ const COLUMNS = {
   journal_entries: ['id', 'slug', 'title', 'kind', 'excerpt', 'body', 'access', 'status', 'published_at', 'author_id', 'book_id', 'is_demo'],
   pages: ['id', 'slug', 'title', 'status', 'published_at', 'seo', 'sections'],
   delivery_zones: ['id', 'name', 'country', 'states'], delivery_rates: ['id', 'zone_id', 'name', 'base_kobo', 'per_kg_kobo', 'min_days', 'max_days', 'is_free_eligible', 'is_pickup'],
+  resources: ['id', 'slug', 'title', 'body', 'image', 'file_key', 'size_bytes', 'position', 'is_active', 'downloads'],
   coupons: ['id', 'code', 'kind', 'value', 'min_kobo', 'ends_at', 'is_active', 'is_demo'],
 };
-const JSONS = ['seo', 'sections', 'states'], PLAIN = ['reviews', 'delivery_zones', 'coupons'];
+const JSONS = ['seo', 'sections', 'states'], PLAIN = ['reviews', 'delivery_zones', 'coupons', 'resources'];
 
 /** An object as a row for `table`. `skip` names fields kept in other tables. */
 export function toRow(table, object, skip = []) {

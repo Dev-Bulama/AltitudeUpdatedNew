@@ -219,10 +219,13 @@ export async function saveQuote(values, totals) {
   const [id] = await db('quotes').insert({ ...values, items: JSON.stringify(totals.lines.map((l) => ({ book_id: l.book.id, type: l.format.type, title: l.book.title, label: l.format.label, qty: l.qty, unit_kobo: l.format.current_price_kobo }))), copies: totals.count, total_kobo: totals.total_kobo });
   await audit(null, 'Asked for a quote', values.organisation, { who: { id: null, email: values.email, role: 'customer' } }); return id;
 }
+/** A partnership request: no titles chosen yet, so nothing to price. */
+export async function saveEnquiry(values) { await db('quotes').insert({ ...values, items: '[]', total_kobo: 0 }); await audit(null, 'Asked about a partnership', values.organisation, { who: { id: null, email: values.email, role: 'customer' } }); }
 /** Staff set the price. The customer gets a link that shows it and takes payment. */
 export async function answerQuote(req, id, { total, delivery, note, action, origin }) {
   const goods = naira.safeParse(total), post = naira.safeParse(delivery || '0'); const quote = await db('quotes').where({ id }).first(); if (!quote) return null;
   if (action === 'decline') { await db('quotes').where({ id }).whereNull('order_id').update({ status: 'declined' }); await audit(req, 'Declined a quote', quote.organisation); return {}; }
+  if (!json(quote.items).length) return { problem: 'They have not chosen titles yet. Reply by email.' };
   if (quote.order_id) return { problem: 'This quote already has a price. Send the link again from its order.' };
   if (!goods.success || !goods.data) return { problem: 'Enter the price for the books in naira.' }; if (!post.success) return { problem: 'Enter the delivery price in naira, or 0.' };
   const items = json(quote.items), subtotal_kobo = items.reduce((n, i) => n + i.unit_kobo * i.qty, 0); if (goods.data > subtotal_kobo) return { problem: `That is more than the list price of ₦${(subtotal_kobo / 100).toLocaleString('en-NG')}.` };

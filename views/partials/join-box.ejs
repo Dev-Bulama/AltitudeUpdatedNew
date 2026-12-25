@@ -1,0 +1,3 @@
+<%# Letters are a choice of their own. The result or the download never waits for it. -%>
+<label class="check mt-4 items-start! py-3"><input type="checkbox" name="join" value="1"<% if (values.join) { %> checked<% } %>><span class="max-w-[62ch]">Email me updates, resources, and book and product news too. <span class="text-muted">Optional. You can unsubscribe at any time.</span></span></label>
+<p class="mt-1 max-w-[62ch] text-[0.95rem] text-muted">Sent by <%= company.legal_name || settings.store_name %>. See our <a class="underline underline-offset-4 hover:text-ink" href="/policies/privacy">privacy policy</a>.</p>

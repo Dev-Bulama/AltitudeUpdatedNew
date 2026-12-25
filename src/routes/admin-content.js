@@ -11,6 +11,8 @@ import * as admin from '../services/admin.js';
 import { listCollections } from '../services/catalogue.js';
 import { attachData } from '../services/content.js';
 import * as edit from '../services/editor.js';
+import * as growth from '../services/growth.js';
+import { PARTNER } from './pages.js';
 import * as media from '../services/media.js';
 
 const str = (v, max = 100) => (typeof v === 'string' ? v.trim().slice(0, max) : ''), num = (v) => (/^\d{1,9}$/.test(v) ? Number(v) : 0);
@@ -73,16 +75,16 @@ export function contentRoutes(router, get, change) {
     if (!sameOrigin(req)) return res.status(403).type('text').send('Refused');
     const parsed = Sections.safeParse(req.body?.sections);
     if (!parsed.success) { const i = parsed.error.issues[0]; return res.status(422).json({ section: i.path[0] ?? 0, message: i.message }); }
-    return res.page('pages/page', { layout: 'main', title: 'Preview', noindex: true, values: {}, errors: {}, sent: false, page: { sections: await attachData(parsed.data) } });
+    return res.page('pages/page', { partner: PARTNER, reasons: [''], layout: 'main', title: 'Preview', noindex: true, values: {}, errors: {}, sent: false, page: { sections: await attachData(parsed.data) } });
   });
   // One menu per form: rows of a label and an address, an "up" button each.
   post('/pages/menus', async (req, res) => {
-    const list = (v) => [v ?? []].flat().map((x) => str(x, 200)), labels = list(req.body.label), urls = list(req.body.url), up = Number(req.body.up), column = Number(req.body.column);
+    const list = (v) => [v ?? []].flat().map((x) => str(x, 200)), button = { label: str(req.body.button_label, 40), url: str(req.body.button_url, 200) }, labels = list(req.body.label), urls = list(req.body.url), up = Number(req.body.up), column = Number(req.body.column);
     const links = labels.map((label, i) => ({ label: label.slice(0, 60), url: urls[i] || '' })).filter((l) => l.label);
-    const problem = links.some((l) => !l.url || !safeUrl(l.url)) ? 'Every link needs an address that starts with / or https://' : links.length > 12 ? 'A menu can hold up to 12 links.' : req.body.where !== 'footer' && !links.length ? 'The top menu needs at least one link.' : '';
+    const problem = links.some((l) => !l.url || !safeUrl(l.url)) || (button.label && !safeUrl(button.url)) ? 'Every link needs an address that starts with / or https://' : links.length > 12 ? 'A menu can hold up to 12 links.' : req.body.where !== 'footer' && !links.length ? 'The top menu needs at least one link.' : '';
     if (problem) return page(res, 'pages', 'Pages', { pages: await admin.listPages(), problem }, 422);
     if (up > 0 && links[up]) links.splice(up - 1, 0, ...links.splice(up, 1));
-    await edit.saveGroup(req, 'menus', (m) => { if (req.body.where === 'footer') { if (m.footer[column]) m.footer[column] = { heading: str(req.body.heading, 40) || m.footer[column].heading, links }; } else m.header = links; return m; }, { label: 'Menus' });
+    await edit.saveGroup(req, 'menus', (m) => { if (req.body.where === 'footer') { if (m.footer[column]) m.footer[column] = { heading: str(req.body.heading, 40) || m.footer[column].heading, links }; } else { m.header = links; m.button = button.label ? button : null; } return m; }, { label: 'Menus' });
     return done(res, '/pages');
   });
   post('/pages/:id', async (req, res, next) => {
@@ -93,6 +95,21 @@ export function contentRoutes(router, get, change) {
     const r = bad ? { errors: bad } : await edit.savePage(req, id === 'new' ? null : data.page.id, req.body, parsed.data);
     return r.errors ? page(res, 'builder', data.page.title, { ...data, errors: r.errors, posted: req.body }, 422) : done(res, `/pages/${r.id}`, r.did);
   });
+
+  // The Altitude Audit, the free downloads and the people who used them.
+  const auditScreen = async (more = {}) => ({ test: growth.auditTest(), results: await growth.countResults(), titles: await admin.listAdminBooks(), resources: growth.listAllResources(), errors: {}, posted: null, ...more });
+  get('/altitude-audit', 'altitude-audit', 'Altitude Audit', async () => auditScreen());
+  post('/altitude-audit', async (req, res) => { const r = await growth.saveAudit(req, req.body); return r.errors ? page(res, 'altitude-audit', 'Altitude Audit', await auditScreen({ errors: r.errors, posted: req.body }), 422) : done(res, '/altitude-audit'); });
+  const resource = async (id) => { const row = id === 'new' ? undefined : growth.listAllResources().find((r) => r.id === num(id)) || null; return row === null ? null : { row, pictures: await admin.listPictures(), storageProblem: media.storageProblem, errors: {}, posted: null }; };
+  get('/free-resources', 'resources', 'Free resources', async () => ({ resources: growth.listAllResources() }));
+  get('/free-resources/:id', 'resource', (d) => d.row?.title || 'Add a free resource', async (req) => resource(req.params.id));
+  post('/free-resources/:id', async (req, res, next) => {
+    const data = await resource(req.params.id); if (!data) return next(); if (data.row && req.body.action === 'delete') { await growth.deleteResource(req, data.row.id); return done(res, '/free-resources', 'deleted'); }
+    const r = await growth.saveResource(req, data.row?.id || null, req.body); return r.errors ? page(res, 'resource', data.row?.title || 'Add a free resource', { ...data, errors: r.errors, posted: req.body }, 422) : done(res, `/free-resources/${r.id}`);
+  });
+  const leadFilters = (q) => ({ source: Object.hasOwn(growth.SOURCES, str(q.source)) ? q.source : '', q: str(q.q) });
+  get('/signups', 'signups', 'Sign-ups', async (req) => { const filters = leadFilters(req.query), leads = await growth.listLeads({ ...filters, before: num(req.query.before) || null }); return { filters, leads, sources: growth.SOURCES, more: db && leads.length === 100 ? new URLSearchParams({ ...filters, before: leads.at(-1).id }) : '' }; });
+  post('/signups', async (req, res) => { await growth.deleteLead(req, num(req.body.id)); return done(res, '/signups', 'deleted'); });
 
   get('/media', 'media', 'Media', async () => ({ media: await media.listMedia(), focuses: media.FOCUS, storageProblem: media.storageProblem }));
   const json = (res, r) => res.status(r.problem ? 422 : 200).json(r);
@@ -105,14 +122,14 @@ export function contentRoutes(router, get, change) {
     const Start = z.object({ name: z.string().trim().min(1).max(200), size: z.number().int().min(1), purpose: z.enum(Object.keys(media.PURPOSES)), book_id: z.number().int().positive().nullable().default(null) });
     router.post('/admin/media/uploads', express.json({ limit: '4kb' }), mine, async (req, res) => {
       const p = Start.safeParse(req.body); if (!p.success) return json(res, { problem: 'That file could not be read.' });
-      const needsBook = p.data.purpose !== 'video'; if (needsBook && (!res.locals.allowed('books.manage') || !(await admin.getAdminBook(p.data.book_id)))) return json(res, { problem: 'Save the book first.' });
+      const needsBook = !['video', 'resource'].includes(p.data.purpose); if (needsBook && (!res.locals.allowed('books.manage') || !(await admin.getAdminBook(p.data.book_id)))) return json(res, { problem: 'Save the book first.' });
       return json(res, await media.startUpload(res.locals.viewer, { ...p.data, book_id: needsBook ? p.data.book_id : null }));
     });
     const found = async (req, res, next) => { req.upload = await media.findUpload(res.locals.viewer, req.params.id); return req.upload ? next() : json(res, { problem: 'That upload ran out. Choose the file again.' }); };
     router.put('/admin/media/uploads/:id', mine, found, async (req, res) => {
       try { return json(res, await media.addPiece(req.upload, num(req.query.offset), req)); } catch (err) { if (!res.headersSent && !req.destroyed) return res.status(400).json({ again: true, message: err.code === 'ENOSPC' ? 'The server is out of space.' : 'That piece did not arrive.' }); return undefined; }
     });
-    router.post('/admin/media/uploads/:id', express.json({ limit: '4kb' }), mine, found, async (req, res) => json(res, await media.finishUpload(req, req.upload, { title: str(req.body?.title, 200), seconds: Number.isFinite(req.body?.seconds) && req.body.seconds > 0 && req.body.seconds < 1e6 ? Math.round(req.body.seconds) : null })));
+    router.post('/admin/media/uploads/:id', express.json({ limit: '4kb' }), mine, found, async (req, res) => json(res, await media.finishUpload(req, req.upload, { title: str(req.body?.title, 200), seconds: Number.isFinite(req.body?.seconds) && req.body.seconds > 0 && req.body.seconds < 1e6 ? Math.round(req.body.seconds) : null, item: num(req.body?.item) })));
   }
   post('/media', async (req, res) => {
     const problem = await media.changeMedia(req, num(req.body.id), { action: req.body.action, alt: str(req.body.alt, 300), focus: Object.hasOwn(media.FOCUS, req.body.focus || '') ? req.body.focus : 'center' });

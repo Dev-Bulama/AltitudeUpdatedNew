@@ -38,10 +38,12 @@ async function moved(trx, from, to) {
 }
 
 export const TYPES = ['physical', 'ebook', 'audiobook', 'complete'];
+/** Questions and answers typed as text: a question, then its answer below it. */
+export const questions = z.string().max(30000).default('').transform((v) => v.split(/\r?\n\s*\r?\n/).map((b) => b.split(/\r?\n/).map((x) => x.trim()).filter(Boolean)).filter((b) => b.length).map(([q, ...a]) => ({ q: q.slice(0, 200), a: a.join(' ').slice(0, 2000) })).slice(0, 40)).refine((v) => v.every((x) => x.a), 'Write each question on one line, its answer on the next, and leave an empty line between them.');
 const Format = z.object({ active: flag, price: maybe(naira), sale: maybe(naira) });
 const whole = maybe(count(100000));
 const Book = z.object({
-  title: line(200, 'Enter the title.'), subtitle: line(200), hook: line(200, 'Write one sentence about the book.'), description: z.string().max(40000).default('').transform(cleanHtml), toc: lines(200), who_for: lines(12),
+  title: line(200, 'Enter the title.'), subtitle: line(200), hook: line(200, 'Write one sentence about the book.'), description: z.string().max(40000).default('').transform(cleanHtml), toc: lines(200), who_for: lines(12), faq: questions,
   sample_heading: line(120), sample_text: z.string().max(12000).default('').transform((v) => v.split(/\n\s*\n|\r\n\s*\r\n/).map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean)),
   slug, seo_title: line(120), seo_description: line(300), language: line(60, 'Enter the language.'), status: z.enum(['published', 'draft', 'scheduled', 'archived']), publish_at: localTime,
   author: count(1e9, 'Choose an author.'), category: count(1e9, 'Choose a subject.'), series: maybe(count(1e9)), related: many, cover: picture, back_cover: picture, cover_color: z.string().regex(/^#[0-9a-f]{6}$/i, 'Choose a colour.').default('#5b4214'),
@@ -131,7 +133,7 @@ export async function saveEntry(req, id, form) {
 export const deleteEntry = async (req, id) => save(async (trx) => { const old = await read(trx, 'journal_entries', id); await trx('journal_entries').where({ id }).del(); await audit(req, 'Deleted a journal entry', old.title, { trx }); return { ok: true }; });
 
 // The public site owns these first words; a page there would never be seen.
-const TAKEN = ['admin', 'account', 'authors', 'books', 'bulk-orders', 'build', 'cart', 'categories', 'checkout', 'collections', 'fonts', 'forgot-password', 'health', 'img', 'audio', 'journal', 'media', 'newsletter', 'order', 'orders', 'redeem', 'register', 'reset-password', 'search', 'setup', 'shop', 'sign-in', 'sign-out', 'styleguide', 'track', 'unsubscribe', 'verify-email', 'webhooks', 'downloads', 'cron', 'gift'];
+const TAKEN = ['admin', 'account', 'authors', 'books', 'bulk-orders', 'build', 'cart', 'categories', 'checkout', 'collections', 'fonts', 'forgot-password', 'health', 'img', 'audio', 'journal', 'media', 'newsletter', 'order', 'orders', 'redeem', 'register', 'reset-password', 'search', 'setup', 'shop', 'sign-in', 'sign-out', 'styleguide', 'track', 'unsubscribe', 'verify-email', 'webhooks', 'downloads', 'cron', 'gift', 'audit', 'free-resources', 'join'];
 const Page = z.object({ title: line(120, 'Enter the page title.'), slug: z.string().max(160).default('').transform((v) => v.split('/').map(slugify).filter(Boolean).join('/')), seo_title: line(120), description: line(300), publish_at: localTime, menu: z.enum(['', 'header', 'footer']).default('') });
 /**
  * Drafts and older versions live in page_versions, so nothing unfinished can
@@ -236,7 +238,7 @@ export async function importBooks(req, text, { dry }) {
       if (!book) {
         const subject = await trx('categories').where({ name: r.subject }).first(); if (!r.author || !subject) { problems.push(`Row ${i + 2}: a new book needs an author, and a subject that already exists.`); continue; }
         let author = await trx('authors').where({ name: r.author }).first(); if (!author) { const id = await write(trx, 'authors', { name: r.author, slug: slugify(r.author), is_demo: false, short_bio: '', biography: [], portrait: null }); author = { id }; done.push([r.author, 'New author', '']); }
-        const id = await write(trx, 'books', { title: r.title, slug: s, subtitle: '', hook: r.hook, description: '', status: 'draft', language: 'English', cover_color: '#5b4214', category_id: subject.id, series_id: null, published_at: null, is_featured: false, is_demo: false, art: null, tags: [], toc: [], who_for: [], sample: null, inside: null }); await trx('book_authors').insert({ book_id: id, author_id: author.id, position: 0 }); book = { id, title: r.title }; done.push([r.title, 'New book', 'Saved as a draft']);
+        const id = await write(trx, 'books', { title: r.title, slug: s, subtitle: '', hook: r.hook, description: '', status: 'draft', language: 'English', cover_color: '#5b4214', category_id: subject.id, series_id: null, published_at: null, is_featured: false, is_demo: false, art: null, tags: [], toc: [], who_for: [], faq: [], sample: null, inside: null }); await trx('book_authors').insert({ book_id: id, author_id: author.id, position: 0 }); book = { id, title: r.title }; done.push([r.title, 'New book', 'Saved as a draft']);
       }
       const old = await trx('book_formats').where({ book_id: book.id, type: r.format }).forUpdate().first(), next = { price_kobo: r.price, sale_price_kobo: r.sale_price, ...(r.weight_g !== null ? { weight_g: r.weight_g } : {}), ...(r.isbn ? { isbn: r.isbn } : {}) };
       const format_id = old ? old.id : await write(trx, 'book_formats', { book_id: book.id, type: r.format, sku: `AW-${String(book.id).padStart(3, '0')}-${r.format.slice(0, 2).toUpperCase()}`, stock: r.format === 'physical' ? 0 : null, is_active: true, ...(r.format === 'physical' ? { binding: 'Paperback' } : {}), ...next });

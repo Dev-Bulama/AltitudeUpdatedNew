@@ -1,11 +1,13 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
+import { examplePrices } from './fixtures.js';
 import { app } from '../src/app.js';
 import { pack } from '../src/lib/cookies.js';
 import { emptyCart, parseCart, priceCart } from '../src/services/cart.js';
 import { COUNTRIES, getDeliveryOptions, NIGERIAN_STATES, workingDays } from '../src/services/delivery.js';
 import { chargeFor } from '../src/services/payments.js';
 
+await examplePrices();
 const cartOf = (i, c = '') => ({ i, c, g: null });
 const contact = { name: 'Demo Reader', email: 'reader@example.com' };
 const address = { recipient: 'Demo Reader', phone: '0800 000 0000', country: 'NG', state: 'Lagos', city: 'Ikeja', lga: 'Ikeja', address: '1 Example Street', method: 'lagos-standard' };

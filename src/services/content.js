@@ -1,5 +1,6 @@
 import { store } from '../lib/store.js';
 import * as catalogue from './catalogue.js';
+import { auditTest, listResources } from './growth.js';
 
 export const getSettings = async () => store.settings;
 export const getMenus = async () => store.menus;
@@ -39,8 +40,10 @@ const loaders = {
   complete_edition: async (p) => ({ book: (await catalogue.getBooksByIds([p.book_id]))[0] }),
   featured_author: async (p) => ({ author: await catalogue.getAuthor(p.author_id) }),
   journal_latest: async (p) => ({ entries: await listEntries({ limit: p.limit }) }),
+  audit_invite: async () => ({ types: auditTest().types }),
+  free_resources: async (p) => ({ resources: listResources().slice(0, p.limit || 12) }),
   reviews: async (p) => ({ reviews: await catalogue.getReviews(p.review_ids || []) }),
-  ...Object.fromEntries(['newsletter', 'page_header', 'rich_text', 'image_text', 'timeline', 'faq', 'contact_form', 'call_to_action', 'gallery', 'quote', 'video', 'statistics', 'team', 'spacer'].map((type) => [type, async () => ({})])),
+  ...Object.fromEntries(['newsletter', 'page_header', 'rich_text', 'image_text', 'timeline', 'faq', 'contact_form', 'call_to_action', 'gallery', 'quote', 'video', 'statistics', 'team', 'spacer', 'statement', 'features', 'link_list', 'partner_form'].map((type) => [type, async () => ({})])),
 };
 
 /** Visible sections in order, each with the data its template needs. */

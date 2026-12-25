@@ -1,0 +1,2 @@
+<%# A link from a page-builder field: { label, url }. -%>
+<a class="<%= cls %>" href="<%= link.url %>"<% if (link.url.startsWith('http')) { %> rel="noopener"<% } %>><%= link.label %><% if (cls.startsWith('link')) { %> <%- include('icon', { name: 'arrow', cls: 'go', size: 19 }) %><% } %></a>

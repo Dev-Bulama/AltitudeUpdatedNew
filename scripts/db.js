@@ -2,11 +2,12 @@
 import { config } from '../src/lib/config.js';
 import { db } from '../src/db/connection.js';
 import { migrate } from '../src/db/migrations.js';
+import { importSite } from '../src/db/site-import.js';
 import { removeDemo, seedBase, seedDemo } from '../src/db/seed.js';
 
 const [command, email, name] = process.argv.slice(2);
 const commands = {
-  migrate: async () => { const done = await migrate(db); await seedBase(db); return done.length ? `Updated: ${done.join(', ')}` : 'Already up to date.'; },
+  migrate: async () => { const done = await migrate(db); await seedBase(db); await importSite(db); return done.length ? `Updated: ${done.join(', ')}` : 'Already up to date.'; },
   demo: async () => { await commands.migrate(); await seedDemo(db); return 'Demo books added.'; },
   'remove-demo': async () => { await removeDemo(db); return 'Demo books removed.'; },
   'super-admin': async () => {

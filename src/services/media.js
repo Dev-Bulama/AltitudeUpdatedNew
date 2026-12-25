@@ -45,7 +45,7 @@ export async function addImage(req, { name, width, height, sizes }, body) {
 // Large files come in pieces of about 5 MB, so none meets the host's 120
 // second limit, and a broken connection carries on from where it stopped.
 const MB = 1024 * 1024;
-export const PURPOSES = { ebook: { group: 'ebook', max: 300 * MB }, audio: { group: 'audio', max: 700 * MB }, sample: { group: 'audio', max: 20 * MB }, video: { group: 'video', max: 500 * MB } };
+export const PURPOSES = { ebook: { group: 'ebook', max: 300 * MB }, audio: { group: 'audio', max: 700 * MB }, sample: { group: 'audio', max: 20 * MB }, video: { group: 'video', max: 500 * MB }, resource: { group: 'ebook', max: 50 * MB } };
 export const MAX_PIECE = 6 * MB;
 const clean = async () => { for (const u of await db('uploads').where('created_at', '<', sqlDate(Date.now() - 2 * 86400_000)).limit(20)) { await storage.remove('parts', u.id); await db('uploads').where({ id: u.id }).del(); } };
 export async function startUpload(user, { name, size, purpose, book_id = null }) {
@@ -65,18 +65,21 @@ export async function addPiece(upload, offset, stream) {
   return { received: await storage.sizeOf('parts', upload.id) };
 }
 const checksum = async (part) => { let crc = 0; for await (const chunk of createReadStream(await storage.partPath(part))) crc = zlib.crc32(chunk, crc); return crc; };
-export async function finishUpload(req, upload, { title = '', seconds = null }) {
+export async function finishUpload(req, upload, { title = '', seconds = null, item = null }) {
   if (await storage.sizeOf('parts', upload.id) !== Number(upload.size_bytes)) return { problem: 'Part of that file is missing. Choose it again to carry on.' };
   const type = sniff(await storage.firstBytes('parts', upload.id)), wanted = PURPOSES[upload.purpose];
   const drop = async () => { await storage.remove('parts', upload.id); await db('uploads').where({ id: upload.id }).del(); };
-  if (type?.group !== wanted.group) { await drop(); return { problem: { ebook: 'Choose a PDF or an EPUB.', audio: 'Choose MP3 or M4A files.', video: 'Choose an MP4 video.' }[wanted.group] }; }
+  if (type?.group !== wanted.group || (upload.purpose === 'resource' && type.ext !== 'pdf')) { await drop(); return { problem: upload.purpose === 'resource' ? 'Choose a PDF.' : { ebook: 'Choose a PDF or an EPUB.', audio: 'Choose MP3 or M4A files.', video: 'Choose an MP4 video.' }[wanted.group] }; }
   // Taking the row first means two finishes at once cannot both add the file.
   if (!(await db('uploads').where({ id: upload.id }).del())) return { problem: 'That file was already added.' };
   const key = newKey(), size_bytes = upload.size_bytes, shared = ['video', 'sample'].includes(upload.purpose), file = `${key}.${type.ext}`;
   const crc32 = shared ? null : await checksum(upload.id);
   await storage.keepPart(upload.id, shared ? 'public' : 'private', file);
   if (shared) await db('media').insert({ media_key: key, kind: type.group, name: upload.name, ext: type.ext, mime: type.mime, size_bytes });
-  if (upload.purpose === 'sample') {
+  if (upload.purpose === 'resource') {
+    const old = await db('resources').where({ id: item }).first(); if (!old) { await storage.remove('private', file); return { problem: 'That resource was deleted.' }; }
+    await db('resources').where({ id: item }).update({ file_key: file, size_bytes }); if (old.file_key && !old.file_key.startsWith('bundled/')) await storage.remove('private', old.file_key);
+  } else if (upload.purpose === 'sample') {
     const f = await db('book_formats').where({ book_id: upload.book_id, type: 'audiobook' }).first(); if (f) await db('book_formats').where({ id: f.id }).update({ details: JSON.stringify({ ...(typeof f.details === 'string' ? JSON.parse(f.details) : f.details), sample_url: `/media/${file}` }) });
   } else if (!shared) {
     const kind = type.group === 'audio' ? 'audio' : type.ext;
@@ -91,7 +94,7 @@ export async function finishUpload(req, upload, { title = '', seconds = null }) 
 /** Titles of everything that shows a file. */
 function usedIn(key) {
   const has = (o) => JSON.stringify(o).includes(key), out = [];
-  for (const [rows, name] of [[store.books, (b) => b.title], [store.authors, (a) => a.name], [store.journalEntries, (e) => e.title], [store.pages, (p) => `${p.title} page`], [store.bookFormats, (f) => `${store.books.find((b) => b.id === f.book_id)?.title}, sample`]]) for (const r of rows) if (has(r)) out.push(name(r));
+  for (const [rows, name] of [[store.books, (b) => b.title], [store.authors, (a) => a.name], [store.journalEntries, (e) => e.title], [store.pages, (p) => `${p.title} page`], [store.resources, (r) => r.title], [store.bookFormats, (f) => `${store.books.find((b) => b.id === f.book_id)?.title}, sample`]]) for (const r of rows) if (has(r)) out.push(name(r));
   return out;
 }
 const builtIn = () => [1, 2, 3, 4, 5, 6].map((n) => `journal-${n}`).map((name) => ({ id: null, kind: 'image', name: `${name}.webp`, base: `/img/scenes/${name}`, src: `/img/scenes/${name}-480.webp`, alt: '', focus: 'center', size: '1200 x 857', used: store.journalEntries.filter((e) => e.cover === name).map((e) => e.title) }));

@@ -14,6 +14,7 @@ import { canSend, sendNow } from '../services/mail.js';
 import { sendSoon } from '../services/outbox.js';
 import * as mails from '../services/sequences.js';
 import { changeScript } from '../services/scripts.js';
+import { listLeads, SOURCES } from '../services/growth.js';
 import { runChecks } from '../services/checks.js';
 import { contentRoutes } from './admin-content.js';
 import { adminPayments } from './admin-payments.js';
@@ -75,7 +76,7 @@ adminRouter.post('/admin/emails/preview', express.json({ limit: '60kb' }), async
 get('/scripts', 'scripts', 'Chatbot and scripts', async () => ({ scripts: await admin.getScripts(), errors: {}, posted: null }));
 get('/users', 'users', 'Users and roles', async () => ({ staff: await admin.listStaff(), permissions: PERMISSIONS, rolePermissions: ROLE_PERMISSIONS }));
 const auditFilters = (q) => ({ user: str(q.user), role: Object.hasOwn(ROLES, str(q.role)) ? q.role : '', action: str(q.action), from: /^\d{4}-\d\d-\d\d$/.test(q.from) ? q.from : '', to: /^\d{4}-\d\d-\d\d$/.test(q.to) ? q.to : '' });
-get('/audit', 'audit', 'Audit', async (req) => { const filters = auditFilters(req.query), logs = await admin.listAudit({ ...filters, before_id: Number(req.query.before) || null }); return { filters, logs, more: db && logs.length === 100 ? new URLSearchParams({ ...filters, before: logs.at(-1).id }) : '', actions: await admin.listAuditActions(), exportUrl: `/admin/audit/export.csv?${new URLSearchParams(filters)}` }; });
+get('/audit', 'audit', 'Activity log', async (req) => { const filters = auditFilters(req.query), logs = await admin.listAudit({ ...filters, before_id: Number(req.query.before) || null }); return { filters, logs, more: db && logs.length === 100 ? new URLSearchParams({ ...filters, before: logs.at(-1).id }) : '', actions: await admin.listAuditActions(), exportUrl: `/admin/audit/export.csv?${new URLSearchParams(filters)}` }; });
 // A leading = + - or @ would run as a formula in a spreadsheet.
 const csv = (v) => { const s = v === null || v === undefined ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v); return `"${(/^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`; };
 adminRouter.get('/admin/audit/export.csv', requires('audit.export'), async (req, res) => {
@@ -87,6 +88,13 @@ adminRouter.get('/admin/audit/export.csv', requires('audit.export'), async (req,
     if (rows.length) res.write(`\r\n${rows.map((r) => cols.map((c) => csv(r[c])).join(',')).join('\r\n')}`);
     if (!db || rows.length < 1000) break; before_id = rows.at(-1).id;
   }
+  res.end();
+});
+
+adminRouter.get('/admin/signups/export.csv', async (req, res) => {
+  const cols = ['created_at', 'source', 'item', 'name', 'email', 'wants_letters'], source = Object.hasOwn(SOURCES, str(req.query.source)) ? req.query.source : ''; await audit(req, 'Exported sign-ups', source);
+  res.attachment('sign-ups.csv').type('text/csv'); res.write(`\ufeff${cols.join(',')}`);
+  for (let before = null; ;) { const rows = await listLeads({ source, before, limit: 1000 }); if (rows.length) res.write(`\r\n${rows.map((r) => cols.map((c) => csv(r[c])).join(',')).join('\r\n')}`); if (!db || rows.length < 1000) break; before = rows.at(-1).id; }
   res.end();
 });
 

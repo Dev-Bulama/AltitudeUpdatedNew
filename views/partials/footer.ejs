@@ -2,7 +2,8 @@
   <div class="wrap grid gap-12 py-16 lg:grid-cols-[1.1fr_2fr] lg:gap-20">
     <div>
       <img src="/img/brand/logo-stacked.webp" width="426" height="316" alt="<%= settings.store_name %>" loading="lazy" class="w-44">
-      <p class="mt-6 max-w-[34ch] text-muted">Books in print, ebook and audio. Prices are in naira, and printed books are delivered across Nigeria and abroad.</p>
+      <p class="mt-6 max-w-[38ch] text-muted"><%= company.about %></p>
+      <ul class="mt-4 flex flex-wrap gap-x-6"><% for (const [k, l] of [['instagram', 'Instagram'], ['youtube', 'YouTube'], ['facebook', 'Facebook'], ['tiktok', 'TikTok']]) if (company[k]) { %><li><a class="link" href="<%= company[k] %>" rel="noopener"><%= l %></a></li><% } %></ul>
       <div class="mt-5"><%- include('sound') %></div>
     </div>
     <nav aria-label="Footer" class="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3">
@@ -12,8 +13,9 @@
       </div><% } %>
     </nav>
   </div>
-  <div class="wrap"><div class="flex flex-wrap justify-between gap-2 border-t border-border py-6 text-[0.95rem] text-muted">
-    <p>© <%= new Date().getFullYear() %> <%= settings.store_name %></p>
-    <% if (hasDemo) { %><p>Preview. Apart from No Excuses. No Miracles., titles, authors and reviews are invented.</p><% } %>
+  <div class="wrap"><div class="grid gap-2 border-t border-border py-6 text-[0.95rem] text-muted lg:grid-cols-[1fr_auto]">
+    <p>© <%= new Date().getFullYear() %> <%= company.legal_name || settings.store_name %></p>
+    <p><% if (settings.support_email) { %><a class="underline underline-offset-4 hover:text-ink" href="mailto:<%= settings.support_email %>"><%= settings.support_email %></a><% } %><%= [company.location, company.hours].filter(Boolean).map((x) => `, ${x}`).join('') %></p>
+    <% if (hasDemo) { %><p>Preview. Books by other authors, and their reviews, are invented.</p><% } %>
   </div></div>
 </footer>

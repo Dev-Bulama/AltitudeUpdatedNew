@@ -31,7 +31,7 @@ export const seedBase = (db) => db.transaction(async (trx) => {
   await addBooks(trx, [book]);
   await add(trx, 'pages', [...content.pages, ...sitePages]);
   await add(trx, 'delivery_zones', commerce.deliveryZones); await add(trx, 'delivery_rates', commerce.deliveryRates);
-  const values = { store: { ...content.settings, announcement: { is_active: true, text: 'Preview store. Prices are examples.' } }, menus: content.menus, delivery: commerce.deliverySettings, bulk_tiers: commerce.bulkTiers, payment_methods: commerce.paymentMethods, seeded: true };
+  const values = { store: { ...content.settings, announcement: { is_active: true, text: content.settings.tagline } }, menus: content.menus, delivery: commerce.deliverySettings, bulk_tiers: commerce.bulkTiers, payment_methods: commerce.paymentMethods, seeded: true };
   await trx('settings').insert(Object.entries(values).map(([name, value]) => ({ name, value: JSON.stringify(value) })));
   return true;
 });

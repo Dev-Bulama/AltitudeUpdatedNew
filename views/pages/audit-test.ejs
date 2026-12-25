@@ -1,0 +1,13 @@
+<% const F = (f) => include('../partials/field', { f, values, errors }); let n = 0; -%>
+<div class="night min-h-[80svh]"><div class="wrap max-w-[52rem]! py-10 lg:py-16">
+<h1 class="text-[clamp(2.2rem,1.6rem+2.4vw,3.6rem)]">The Altitude Audit</h1>
+<p class="no-js mt-4 max-w-[52ch] text-lg">Read each line and choose the answer that is true most weeks. Not the answer you would like.</p>
+<form action="/audit/test" method="post" novalidate data-audit class="mt-8"><%- include('../partials/errors', { errors }) %>
+<div class="needs-js" data-audit-top hidden><div class="flex items-baseline justify-between gap-4"><p class="font-semibold" role="status" data-audit-count></p><button type="button" class="link" data-audit-back><%- include('../partials/icon', { name: 'back', size: 19 }) %>Back</button></div><div class="meter mt-1"><span data-audit-bar style="width:0"></span></div></div>
+<% for (const t of test.types) t.questions.forEach((q, i) => { n += 1; const name = `a-${t.key}-${i}`, now = answers[t.key]?.[i]; %><fieldset class="mt-10" id="f-<%= name %>" data-step tabindex="-1"><legend class="font-serif text-[clamp(1.7rem,1.3rem+1.6vw,2.6rem)] leading-tight"><span class="no-js"><%= n %>. </span><%= q %></legend><% if (t.blurb) { %><p class="mt-3 text-muted"><%= t.blurb %></p><% } %>
+<div class="mt-6"><% test.options.forEach((o, v) => { %><label class="choice"><input type="radio" name="<%= name %>" value="<%= v %>"<% if (now === v) { %> checked<% } %>><span class="text-lg"><%= o %></span></label><% }) %></div></fieldset><% }) %>
+<div class="mt-10" data-step data-last><h2>Where should we send it?</h2><p class="mt-3 max-w-[52ch] text-lg">You see your result straight away. We also email it, so you have the seven days to hand.</p>
+<div class="mt-6 grid gap-5 sm:grid-cols-2"><%- F({ name: 'name', label: 'First name', autocomplete: 'given-name' }) %><%- F({ name: 'email', label: 'Email', type: 'email', inputmode: 'email', autocomplete: 'email', max: 254 }) %></div>
+<%- include('../partials/join-box', { values }) %><button class="btn mt-5 max-sm:w-full">Show my result</button></div>
+<p class="needs-js mt-8" data-audit-next hidden><button type="button" class="btn">Next</button></p>
+</form></div></div>

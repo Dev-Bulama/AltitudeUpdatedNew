@@ -1,6 +1,7 @@
 // Emails after a purchase, and letters. What to send lives in email_steps; each
 // planned email is a row in email_queue. Consent is checked when an email is
 // planned and again at the moment it is sent.
+import { auditTest, listResources, resultValues } from './growth.js';
 import { z } from 'zod';
 import { db, iso, locked, sqlDate } from '../db/connection.js';
 import { EMAIL_TEXTS } from '../data/emails.js';
@@ -74,7 +75,7 @@ async function stepValues(step, { email, order, origin }) {
 /** Made-up values, for the preview and for a test sent to yourself. */
 export async function sampleValues(origin, coupon = '') {
   const books = (await listTitles()).slice(0, 3).map((b) => ({ title: b.title, url: origin + b.url, image: origin + b.images.medium, price: `from ${money(b.from_price_kobo)}` })), [entry] = await listEntries({ limit: 1 }), link = `${origin}/track`;
-  return { first_name: 'Ada', book_title: books[0]?.title || 'Your book', order_number: 'AW-10241', order_link: link, review_link: link, download_url: link, unsubscribe_link: `${origin}/unsubscribe`, confirm_link: link, pay_link: link, store_name: store.settings.store_name, coupon_code: coupon, coupon_note: coupon ? `Use the code ${coupon} at checkout if one takes your fancy.` : '', books, fresh: books, entry: entry ? { title: entry.title, url: origin + entry.url } : null, order_items: `${books[0]?.title || 'A book'} (ebook), 1 copy`, order_total: money(650000), order_notes: 'The button works for a limited time. You can ask for a new one from Track an order whenever you like.', update_title: 'On its way', update_text: 'Your parcel has left us.', tracking: 'Example Courier, tracking number 12345', refund_amount: money(650000), refund_note: 'The digital copies from this order are now closed.', gift_from: 'Bola', gift_to: 'Ada', gift_message: '“I thought of you.”', code: 'ABCD-EFGH-JKMN', organisation: 'Example School', quote_note: 'Thank you for asking.' };
+  return { first_name: 'Ada', book_title: books[0]?.title || 'Your book', order_number: 'AW-10241', order_link: link, review_link: link, download_url: link, unsubscribe_link: `${origin}/unsubscribe`, confirm_link: link, pay_link: link, store_name: store.settings.store_name, coupon_code: coupon, coupon_note: coupon ? `Use the code ${coupon} at checkout if one takes your fancy.` : '', books, fresh: books, entry: entry ? { title: entry.title, url: origin + entry.url } : null, order_items: `${books[0]?.title || 'A book'} (ebook), 1 copy`, order_total: money(650000), order_notes: 'The button works for a limited time. You can ask for a new one from Track an order whenever you like.', update_title: 'On its way', update_text: 'Your parcel has left us.', tracking: 'Example Courier, tracking number 12345', refund_amount: money(650000), refund_note: 'The digital copies from this order are now closed.', gift_from: 'Bola', gift_to: 'Ada', gift_message: '“I thought of you.”', code: 'ABCD-EFGH-JKMN', organisation: 'Example School', quote_note: 'Thank you for asking.', ...resultValues({ origin, key: auditTest().types[0].key }), resource_title: listResources()[0]?.title || 'Free resource', resource_link: link, join_note: 'You also ticked the box for our emails. Confirm it here and we will start.' };
 }
 
 // Clicks, unsubscribing, joining ----------------------------------------------
@@ -90,9 +91,9 @@ export async function unsubscribe(req, token) {
 }
 /** Someone who followed the link in the confirmation really owns the address. */
 export async function confirmJoin(req, token) {
-  const row = await byToken(token); if (!row || row.kind !== 'subscribe' || Date.now() - new Date(iso(row.created_at)) > 7 * DAY) return false;
+  const row = await byToken(token); if (!row || !['subscribe', 'audit', 'resource'].includes(row.kind) || Date.now() - new Date(iso(row.created_at)) > 7 * DAY) return false;
   const user = await db('users').where({ email: row.to_address }).first('id'), now = await latestConsents(row.to_address);
-  for (const topic of ['new_books', 'journal']) if (!now[topic]) await saveConsent(req, { id: user?.id ?? null, email: row.to_address }, topic, true, 'Newsletter form');
+  for (const topic of ['new_books', 'journal']) if (!now[topic]) await saveConsent(req, { id: user?.id ?? null, email: row.to_address }, topic, true, { audit: 'Altitude Audit', resource: 'Free resource' }[row.kind] || 'Newsletter form');
   return true;
 }
 
@@ -163,7 +164,7 @@ export const listTexts = async () => { const changed = db ? await db('email_text
 export async function getText(kind) { if (!Object.hasOwn(EMAIL_TEXTS, kind)) return null; const mine = db && await db('email_texts').where({ kind }).first(), { name, when, subject, preview, body } = EMAIL_TEXTS[kind]; return { kind, name, when, subject, preview, body, ...(mine ? { subject: mine.subject, preview: mine.preview, body: mine.body } : {}), is_changed: Boolean(mine) }; }
 export async function saveText(req, kind, values) {
   if (!Object.hasOwn(EMAIL_TEXTS, kind)) return null; const p = z.object(Words).safeParse(values); if (!p.success) return wrong(p.error);
-  const must = { order: 'download_link', links: 'download_link', gift: 'code', code: 'code', quote: 'pay_link', subscribe: 'confirm_link' }[kind], problem = broken(p.data, kind) || (must && !p.data.body.includes(`{{${must}`) ? `This email must contain {{${must}}}, or it does not do its job.` : ''); if (problem) return { problem };
+  const must = { order: 'download_link', links: 'download_link', gift: 'code', code: 'code', quote: 'pay_link', subscribe: 'confirm_link', audit: 'result_link', resource: 'resource_link' }[kind], problem = broken(p.data, kind) || (must && !p.data.body.includes(`{{${must}`) ? `This email must contain {{${must}}}, or it does not do its job.` : ''); if (problem) return { problem };
   await db('email_texts').insert({ kind, ...p.data }).onConflict('kind').merge(); await audit(req, 'Changed an email', EMAIL_TEXTS[kind].name, { after: { subject: p.data.subject } }); return {};
 }
 export async function resetText(req, kind) { if (!Object.hasOwn(EMAIL_TEXTS, kind)) return null; await db('email_texts').where({ kind }).del(); await audit(req, 'Put back the original email', EMAIL_TEXTS[kind].name); return {}; }

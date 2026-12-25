@@ -1,0 +1,114 @@
+// The Altitude Audit, free downloads, partnership requests, old addresses, and
+// bringing the owner's content into a shop that is already running.
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import request from 'supertest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import * as site from '../src/data/site-content.js';
+import { oldLink } from '../src/lib/old-links.js';
+import { readAnswers, scoreAnswers, typeSlug } from '../src/services/growth.js';
+import { browserFor, emptyDatabase, TEST_DB_NAME } from './database.js';
+import { makePdf } from './fixtures.js';
+
+const test = site.auditTest, PASS = 'a quiet climb upward';
+/** Answers for every question: `strong` parts get the top answer. */
+const answers = (...strong) => Object.fromEntries(test.types.flatMap((t) => t.questions.map((_, i) => [`a-${t.key}-${i}`, strong.includes(t.key) ? '3' : '1'])));
+
+describe('scoring', () => {
+  it('gives each part its own result, and the earlier part wins a tie', () => {
+    for (const t of test.types) expect(scoreAnswers(readAnswers(answers(t.key)).answers).type.title).toBe(t.title);
+    expect(scoreAnswers(readAnswers(answers('spiritual', 'ego')).answers).type.title).toBe('The Performer'); expect(scoreAnswers(readAnswers(answers()).answers).type.title).toBe('The Drifter');
+  });
+  it('stays fair when parts have different numbers of questions', () => {
+    const uneven = structuredClone(test); uneven.types[0].questions.push('One more', 'And another'); const body = { ...answers('ego'), 'a-distraction-3': '1', 'a-distraction-4': '1' };
+    expect(scoreAnswers(readAnswers(body, uneven).answers, uneven).type.key).toBe('ego');
+  });
+  it('names the first gap and refuses made-up answers', () => { const b = answers(); b['a-comfort-1'] = '9'; expect(readAnswers(b).missing).toBe('a-comfort-1'); });
+  it('has complete results that point at real books and downloads', () => {
+    for (const t of test.types) { expect(t.days, t.title).toHaveLength(7); expect(t.questions).toHaveLength(3); for (const k of ['enemy', 'plan', 'mission', 'rule', 'proof']) expect(t[k], `${t.title} ${k}`).toBeTruthy(); for (const id of t.book_ids) expect(site.books.some((b) => b.id === id)).toBe(true); for (const s of t.resources) expect(site.resources.some((r) => r.slug === s)).toBe(true); }
+  });
+  it('has pages the page builder accepts exactly as they are', async () => { const { Sections } = await import('../src/lib/sections.js'); for (const p of site.pages) { const r = Sections.safeParse(p.sections); expect(r.error?.issues, p.slug).toBeUndefined(); expect(r.data, p.slug).toEqual(p.sections); } });
+  it('keeps the owner’s text clean', () => { expect(JSON.stringify(site)).not.toMatch(/imunify|wp-content|undefined|&amp;amp;|[▸✔↓✅]/); });
+});
+
+it('sends old WordPress addresses to the right page', () => {
+  for (const [from, to] of [['/ebook/90-day-no-excuses-journal/', '/books/90-day-journal'], ['/en/audittest/', '/audit/test'], ['/privacy-policy', '/policies/privacy'], ['/audit-results-open-door/', '/audit/results/the-open-door'], ['/en/audit', '/audit'], ['/nothing', null], ['/en', '/'], ['/constructor', null]]) expect(oldLink(from), from).toBe(to);
+  for (const t of test.types) expect(site.auditTest.types.map(typeSlug)).toContain(typeSlug(t));
+});
+
+describe.skipIf(!TEST_DB_NAME)('with a database', () => {
+  let app, db, folder, store, staff, support, sent = [], sendDue;
+  const signIn = async (email, role) => { const { hashPassword } = await import('../src/lib/secrets.js'); await db('users').insert({ email, name: 'Staff', role, password_hash: await hashPassword(PASS), verified_at: '2026-01-01 00:00:00' }); const b = browserFor(app); await b.post('/sign-in', { email, password: PASS }); await b.get('/account/emails'); return b; };
+  beforeAll(async () => {
+    vi.resetModules(); folder = await fs.mkdtemp(path.join(os.tmpdir(), 'aw-growth-')); ({ db } = await emptyDatabase('_growth', { STORAGE_PATH: folder, ENCRYPTION_KEY: 'k'.repeat(40), APP_URL: '' }));
+    ({ app } = await import('../src/app.js')); store = await import('../src/lib/store.js'); ({ sendDue } = await import('../src/services/outbox.js')); const { mailer } = await import('../src/services/mail.js'); mailer.transport = { sendMail: async (m) => { sent.push(m); } };
+    await request(app).get('/'); staff = await signIn('manager@example.com', 'manager'); support = await signIn('support@example.com', 'support');
+  }, 60000);
+  afterAll(async () => { await new Promise((r) => { setTimeout(r, 200); }); await db?.destroy(); if (folder) await fs.rm(folder, { recursive: true }); });
+  const mail = async (to) => { for (let i = 0; i < 40; i += 1) { await sendDue(50); if (!(await db('email_queue').where({ status: 'sending' }).first())) break; await new Promise((r) => { setTimeout(r, 25); }); } return sent.filter((m) => JSON.stringify(m.to).includes(to)); };
+
+  it('takes the audit: result, email, record, and letters only after a second yes', async () => {
+    const b = browserFor(app); await b.get('/audit/test'); const half = await b.post('/audit/test', { ...answers('emotion'), name: 'Ada', email: 'nope' }); expect(half.status).toBe(422); expect(half.text).toContain('Enter an email address'); expect(half.text).toMatch(/name="a-emotion-0" value="3" checked/);
+    const r = await b.post('/audit/test', { ...answers('emotion'), name: 'Ada', email: 'Ada@Example.com', join: '1' }); expect(r.headers.location).toBe('/audit/results/the-reactor');
+    const page = (await b.get('/audit/results/the-reactor')).text; for (const t of ['Ada, your Altitude Type is', 'emotional hijack', 'Day 7', 'The Nightly Reset Ritual', '30-Day War Plan', '100%', 'noindex']) expect(page).toContain(t);
+    expect((await request(app).get('/audit/results/the-reactor')).text).not.toContain('Ada'); expect((await request(app).get('/audit/results/nobody')).status).toBe(404);
+    expect(await db('leads').where({ email: 'ada@example.com' }).first()).toMatchObject({ source: 'audit', item: 'The Reactor', wants_letters: true });
+    const [m] = await mail('ada@example.com'); expect(m.subject).toContain('The Reactor'); for (const t of ['Day 1:', '/audit/results/the-reactor', 'Yes, add me']) expect(m.text).toContain(t); expect(await db('consents').where({ email: 'ada@example.com' })).toHaveLength(0);
+    const link = /\/join\/[\w-]+/.exec(m.text)[0]; await b.get(link); await b.post(link); expect((await db('consents').where({ email: 'ada@example.com' })).every((c) => c.source === 'Altitude Audit')).toBe(true); expect(await db('consents').where({ email: 'ada@example.com' })).not.toHaveLength(0);
+  });
+  it('leaves letters out of the email when nobody asked for them', async () => {
+    const b = browserFor(app); await b.get('/audit/test'); await b.post('/audit/test', { ...answers('ego'), name: 'Quiet', email: 'quiet@example.com' }); const [m] = await mail('quiet@example.com'); expect(m.text).not.toMatch(/\/join\/|add me/); expect(m.html).not.toMatch(/\/join\/|add me|\{\{/);
+  });
+  it('gives a free download for an email address, here and from the email', async () => {
+    const b = browserFor(app); expect((await b.get('/free-resources/boundary-arsenal/file')).headers.location).toBe('/free-resources/boundary-arsenal'); await b.get('/free-resources/boundary-arsenal');
+    expect((await b.post('/free-resources/boundary-arsenal', { email: 'x' })).status).toBe(422); expect((await b.post('/free-resources/boundary-arsenal', { email: 'free@example.com' })).headers.location).toBe('/free-resources/boundary-arsenal?ready=1');
+    expect((await b.get('/free-resources/boundary-arsenal?ready=1')).text).toContain('data-autostart'); const f = await b.get('/free-resources/boundary-arsenal/file'); expect(f.status).toBe(200); expect(f.body.subarray(0, 4).toString()).toBe('%PDF'); expect(f.headers['content-disposition']).toContain('Boundary Arsenal.pdf');
+    expect((await db('resources').where({ slug: 'boundary-arsenal' }).first()).downloads).toBe(1); const [m] = await mail('free@example.com'), k = /\?k=([\w-]{43})/.exec(m.text)[1]; expect(JSON.stringify(await db('leads'))).not.toContain(k);
+    const other = browserFor(app); expect((await other.get(`/free-resources/focus-environment?k=${'x'.repeat(43)}`)).headers.location).toBe('/free-resources/focus-environment?ready=1'); expect((await other.get('/free-resources/focus-environment/file')).status).toBe(303); await other.get(`/free-resources/focus-environment?k=${k}`); expect((await other.get('/free-resources/focus-environment/file')).status).toBe(200);
+  });
+  it('lets staff replace the file, hide it, and change its address', async () => {
+    const pdf = Buffer.from(await makePdf(2)), row = await db('resources').where({ slug: 'focus-environment' }).first(), t = () => ({ 'X-CSRF-Token': staff.token() }), up = async (name, body) => { const s = (await staff.agent.post('/admin/media/uploads').set(t()).send({ name, size: body.length, purpose: 'resource' })).body; await staff.agent.put(`/admin/media/uploads/${s.id}?offset=0`).set(t()).type('application/octet-stream').send(body); return staff.agent.post(`/admin/media/uploads/${s.id}`).set(t()).send({ item: row.id }); };
+    expect((await up('a.pdf', Buffer.from('not a pdf at all, only words'))).body.problem).toBeTruthy(); expect((await up('b.pdf', pdf)).status).toBe(200); const now = await db('resources').where({ id: row.id }).first(); expect(now.file_key).not.toContain('bundled/'); expect(Number(now.size_bytes)).toBe(pdf.length);
+    const save = (more) => staff.post(`/admin/free-resources/${row.id}`, { title: 'Focus Environment', slug: 'focus-room', body: 'Text.', image: row.image, position: '5', ...more }); expect((await save({ is_active: '1' })).status).toBe(303); expect((await request(app).get('/free-resources/focus-environment')).headers.location).toBe('/free-resources/focus-room');
+    await save({}); expect((await request(app).get('/free-resources/focus-room')).status).toBe(404); expect((await support.get('/admin/free-resources')).status).toBe(403); expect((await staff.post('/admin/free-resources/new', { title: 'New one', body: 'Text.', is_active: '1' })).status).toBe(422);
+  });
+  it('lets staff rewrite the audit, and explains mistakes', async () => {
+    const form = { ...Object.fromEntries(test.options.map((o, i) => [`option-${i}`, o])) }; for (const t of test.types) for (const k of ['name', 'blurb', 'questions', 'title', 'enemy', 'intro', 'happening', 'plan', 'mission', 'rule', 'days', 'proof', 'next_step', 'resources', 'book_ids']) form[`${k}-${t.key}`] = Array.isArray(t[k]) && !['resources', 'book_ids'].includes(k) ? t[k].join('\n') : t[k];
+    expect((await support.post('/admin/altitude-audit', form)).status).toBe(403); expect((await staff.post('/admin/altitude-audit', { ...form, 'questions-ego': '' })).text).toContain('Ego: Add at least one question.');
+    expect((await staff.post('/admin/altitude-audit', { ...form, 'title-ego': 'The Actor', 'questions-ego': `${test.types[2].questions.join('\n')}\nA fourth question?` })).status).toBe(303); const page = (await request(app).get('/audit/test')).text; expect(page).toContain('A fourth question?'); expect((await request(app).get('/audit/results/the-actor')).status).toBe(200);
+    expect(store.store.groups.audit_test.types.map((t) => t.book_ids)).toEqual(test.types.map((t) => t.book_ids)); await staff.post('/admin/altitude-audit', form);
+  });
+  it('lists sign-ups, exports them safely, and deletes one person completely', async () => {
+    await db('leads').insert({ source: 'audit', email: 'evil@example.com', name: '=SUM(A1)', item: 'The Drifter', created_at: '2026-01-01 00:00:00' }); expect((await staff.get('/admin/signups?q=ada')).text).toContain('ada@example.com'); const csv = (await staff.get('/admin/signups/export.csv?source=audit')).text; expect(csv).toContain('ada@example.com'); expect(csv).not.toMatch(/(^|,)"?=SUM/m); expect(csv).not.toContain('free@example.com');
+    expect((await support.get('/admin/signups/export.csv')).status).toBe(403); const { id } = await db('leads').where({ email: 'ada@example.com' }).first(); await staff.post('/admin/signups', { id }); expect(await db('leads').where({ email: 'ada@example.com' })).toHaveLength(0);
+  });
+  it('takes a partnership request into quotes, by email too', async () => {
+    const b = browserFor(app); await b.get('/partnership'); expect((await b.post('/partnership', { contact: 'Ada' })).status).toBe(422);
+    const r = await b.post('/partnership', { contact: 'Ada', organisation: 'River School', email: 'school@example.com', phone: '+234 803 000 0000', kind: 'University or school', amount: '100 to 249', uses: ['Youth program', '<script>'], message: 'For our final year.' }); expect(r.text).toContain('We have your request');
+    const q = await db('quotes').where({ organisation: 'River School' }).first(); expect(q).toMatchObject({ copies: 100, status: 'new' }); expect(q.notes).toContain('For: Youth program'); expect(q.notes).not.toContain('script'); const page = (await staff.get(`/admin/quotes/${q.id}`)).text; expect(page).toContain('Reply by email'); expect((await staff.post(`/admin/quotes/${q.id}`, { action: 'send', total: '1' })).status).toBe(422); expect((await mail('info@altitudewithin.com')).some((m) => m.text.includes('River School'))).toBe(true);
+  });
+  it('edits questions on a book, the menu button and the company line', async () => {
+    const { questions } = await import('../src/services/editor.js'); expect(questions.parse('Is it long?\nNo.\nNot at all.\n\n\nIs it hard?\nYes.')).toEqual([{ q: 'Is it long?', a: 'No. Not at all.' }, { q: 'Is it hard?', a: 'Yes.' }]); expect(questions.safeParse('Only a question?').success).toBe(false);
+    await staff.post('/admin/pages/menus', { where: 'header', column: '', label: ['Books'], url: ['/shop'], button_label: 'Write to us', button_url: '/contact' }); expect((await request(app).get('/')).text).toContain('Write to us');
+  });
+
+  describe('a shop that was already running', () => {
+    const old = { title: 'About', seo: { title: 'About', description: 'Old' }, sections: [{ id: 's1', type: 'page_header', is_hidden: false, props: { heading: 'Old words', body: '', tone: 'gold' } }] };
+    it('gains the books, pages and menus, and keeps what staff changed', async () => {
+      const { importSite } = await import('../src/db/site-import.js'), { JACKET } = await import('../src/data/no-excuses.js'), json = JSON.stringify; expect(await importSite(db)).toBe(false);
+      // Back to how such a shop looked: no new books, old prices, one page edited.
+      await db('related_books').del(); await db('book_authors').whereNot({ book_id: 13 }).del(); await db('book_formats').whereNot({ book_id: 13 }).del(); await db('books').whereNot({ id: 13 }).del(); await db('settings').whereIn('name', ['site_import', 'audit_test']).del(); await db('resources').del(); await db('pages').whereIn('slug', ['audit', 'partnership', 'my-story']).del();
+      await db('books').insert({ id: 101, slug: 'their-own-book', title: 'Their own book', category_id: 5, status: 'draft', cover_color: '#333333' }); for (const [type, p] of [['physical', 1500000], ['ebook', 725000], ['audiobook', 950000], ['complete', 2500000]]) await db('book_formats').where({ book_id: 13, type }).update({ price_kobo: p, is_active: true }); await db('books').where({ id: 13 }).update({ description: JACKET });
+      const about = await db('pages').where({ slug: 'about' }).first(), contact = await db('pages').where({ slug: 'contact' }).first(), cols = { title: old.title, seo: json(old.seo), sections: json(old.sections) }; await db('pages').whereIn('id', [about.id, contact.id]).update(cols); await db('page_versions').del(); await db('page_versions').insert({ page_id: contact.id, kind: 'published', content: json(old), created_at: '2026-01-01 00:00:00' });
+      await db('settings').where({ name: 'menus' }).update({ value: json({ header: [{ label: 'Ours', url: '/shop' }], footer: [] }) }); await db('settings').where({ name: 'store' }).update({ value: json({ ...store.store.groups.store, tagline: 'Their line', support_email: '' }) });
+      expect((await Promise.all([importSite(db), importSite(db)])).sort()).toEqual([false, true]); await store.refresh();
+      const bundle = store.store.books.find((b) => b.slug === 'no-excuses-no-miracles-bundle'); expect(bundle.id).not.toBe(101); expect(store.store.books.find((b) => b.id === 101).title).toBe('Their own book'); expect(store.store.books.find((b) => b.slug === 'no-excuses-field-workbook').status).toBe('draft');
+      const formats = Object.fromEntries((await db('book_formats').where({ book_id: 13 })).map((f) => [f.type, [Number(f.price_kobo), f.is_active]])); expect(formats).toEqual({ physical: [150000, true], ebook: [725000, true], audiobook: [950000, false], complete: [2500000, false] });
+      const pages = Object.fromEntries(store.store.pages.map((p) => [p.slug, p])); expect(json(pages.about.sections)).toContain('truth, discipline'.slice(0, 5)); expect(json(pages.about.sections)).not.toContain('Old words'); expect(json(pages.contact.sections)).toContain('Old words'); expect(await db('page_versions').where({ page_id: contact.id, kind: 'draft' })).toHaveLength(1); expect(await db('page_versions').where({ page_id: about.id })).toHaveLength(2);
+      const hero = pages.home.sections.find((s) => s.type === 'book_grid'); if (hero) expect(hero.props.book_ids.every((id) => store.store.books.some((b) => b.id === id && b.title !== 'Their own book'))).toBe(true);
+      expect(store.store.menus.header.map((l) => l.url)).toEqual(['/shop', '/audit', '/free-resources']); expect(store.store.groups.store).toMatchObject({ tagline: 'Their line', support_email: 'info@altitudewithin.com' }); expect(store.store.books.find((b) => b.id === 13).description).toContain('confrontation');
+      for (const u of ['/', '/shop', '/about', '/audit', '/audit/test', '/partnership', '/free-resources', '/books/no-excuses-no-miracles-bundle', '/books/no-excuses-no-miracles']) expect((await request(app).get(u)).status, u).toBe(200); expect(await importSite(db)).toBe(false);
+    });
+  });
+});

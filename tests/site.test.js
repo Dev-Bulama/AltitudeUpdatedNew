@@ -9,6 +9,7 @@ import { getEntry } from '../src/services/content.js';
 import { money } from '../src/lib/format.js';
 import { getBook, getBooksByIds, listBooks, searchBooks } from '../src/services/catalogue.js';
 
+const onSale = books.filter((b) => b.status === 'published');
 describe('pages', () => {
   it('renders the home page with every visible section', async () => {
     const res = await request(app).get('/');
@@ -62,7 +63,7 @@ describe('search and newsletter', () => {
 describe('demo data', () => {
   it('meets the brief and is marked as demo', () => {
     expect(books.length).toBeGreaterThanOrEqual(12); expect(authors.length).toBeGreaterThanOrEqual(4); expect(journalEntries.length).toBeGreaterThanOrEqual(6);
-    for (const row of [...books, ...authors, ...journalEntries]) expect(row.is_demo, row.slug).toBe(!['no-excuses-no-miracles', 'duke-ofotare'].includes(row.slug));
+    for (const row of [...books, ...authors, ...journalEntries]) expect(row.is_demo, row.slug).toBe(!(['no-excuses-no-miracles', 'duke-ofotare'].includes(row.slug) || row.id > 100));
   });
   it('keeps money as whole kobo and shows the exact bundle saving', async () => {
     for (const f of bookFormats) expect(Number.isInteger(f.price_kobo)).toBe(true);
@@ -104,7 +105,7 @@ describe('shop', () => {
   it('hides sold-out print when asked, and pages without gaps or repeats', async () => {
     expect((await listBooks({ format: ['physical'], available: true })).items.some((b) => b.id === 9)).toBe(false);
     const first = await listBooks({ sort: 'title' }), rest = await listBooks({ sort: 'title', page: 2 });
-    expect(new Set([...first.items, ...rest.items].map((b) => b.id)).size).toBe(books.length);
+    expect(new Set([...first.items, ...rest.items].map((b) => b.id)).size).toBe(onSale.length);
   });
   it('sorts by price in both directions', async () => {
     const prices = async (sort) => (await listBooks({ sort })).items.map((b) => b.list_price_kobo);
@@ -123,7 +124,7 @@ describe('shop', () => {
 
 describe('book pages', () => {
   it('render for every title with one h1 and valid structured data', async () => {
-    for (const b of books) {
+    for (const b of onSale) {
       const { status, text } = await request(app).get(`/books/${b.slug}`);
       expect(status, b.slug).toBe(200); expect(text.match(/<h1/g)).toHaveLength(1);
       const ld = JSON.parse(text.match(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/)[1]);
@@ -135,7 +136,7 @@ describe('book pages', () => {
     expect(text).toMatch(/value="audiobook" checked/);
   });
   it('put the admin’s related books first and never the book itself', async () => {
-    for (const b of books) { const { related } = await getBook(b.slug); expect(related.slice(0, b.related.length).map((r) => r.id)).toEqual(b.related); expect(related).toHaveLength(6); expect(related.some((r) => r.id === b.id)).toBe(false); }
+    for (const b of onSale) { const { related } = await getBook(b.slug); expect(related.slice(0, b.related.length).map((r) => r.id)).toEqual(b.related); expect(related).toHaveLength(6); expect(related.some((r) => r.id === b.id)).toBe(false); }
   });
   it('link only to pages that exist', async () => {
     const seen = new Set();

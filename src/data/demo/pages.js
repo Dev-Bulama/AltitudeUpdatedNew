@@ -1,34 +1,12 @@
-// Page-builder rows for About, Contact and the policies. The policies are
-// drafts from the brief's rules: the owner must check them before launch.
+// The pages a new shop starts with. All but Delivery are the owner's own, from
+// ../site-content.js. Delivery is a draft from the brief's rules: the owner
+// must check it before launch.
+import { pages } from '../site-content.js';
+
 const page = (id, slug, title, description, sections, more = {}) => ({ id, slug, title, status: 'published', seo: { title, description }, sections: sections.map(([type, props], i) => ({ id: `s${i + 1}`, type, is_hidden: false, props })), ...more });
 const policy = (id, slug, title, description, intro, html) => page(id, `policies/${slug}`, title, description, [['page_header', { heading: title, body: intro }], ['rich_text', { html }]], { is_draft_policy: true });
 
 export const sitePages = [
-  page(2, 'about', 'About', 'What Altitude Within sells, and how each edition reaches you.', [
-    ['page_header', { heading: 'Books for people on the way up', body: 'Altitude Within sells each title the way you will actually finish it: in print, on a screen, in your ears, or all three.', tone: 'night' }],
-    ['image_text', { image: '/img/scenes/journal-1', alt: 'Two books on a wooden desk, one standing open in the light', heading: 'One title, your way', body: '<p>Some books belong on a table with a pencil. Some belong on a bus. We think you should not have to guess which when you buy.</p><p>So every edition has its own price, and the Complete Edition gives you everything we make of a title for less than the parts cost apart.</p>', cta: { label: 'See Complete Editions', url: '/shop?format=complete' } }],
-    ['timeline', { heading: 'What happens when you buy', items: [
-      { title: 'You pay', body: 'On the payment company’s own page. We never see your card.' },
-      { title: 'Digital opens at once', body: 'Your ebook downloads and your audiobook plays as soon as payment is confirmed.' },
-      { title: 'Print goes in the post', body: 'You choose the speed and see the dates first. Then you can track it.' },
-      { title: 'It stays yours', body: 'Everything digital waits in My Library, ready to open or download again.' }] }],
-    ['featured_author', { author_id: 5 }],
-    ['call_to_action', { heading: 'Buying for a school, church or company?', body: 'Ten copies or more cost less, in any mix of formats.', label: 'Build a bulk order', url: '/bulk-orders' }],
-  ]),
-  page(3, 'contact', 'Contact and FAQ', 'Answers to common questions, and how to reach us.', [
-    ['page_header', { heading: 'How can we help?', body: 'Most answers are just below. If yours is not, write to us.' }],
-    ['faq', { heading: 'Common questions', items: [
-      { q: 'My ebook did not download', a: 'Some browsers stop automatic downloads. Use the Download button on your order page. If you have closed it, find your order with its number and your email.', link: ['Track an order', '/track'] },
-      { q: 'What does the Complete Edition include?', a: 'The printed book by post, plus the ebook and audiobook straight away. You pay once, for less than the three cost apart.' },
-      { q: 'Which ebook file should I choose?', a: 'EPUB for phones and e-readers, because the text resizes. PDF for laptops, tablets and printing. You get both.' },
-      { q: 'How long does delivery take?', a: 'It depends on your state and the speed you choose. Checkout shows the price and dates before you pay.', link: ['Delivery policy', '/policies/delivery'] },
-      { q: 'Can I pay from outside Nigeria?', a: 'Yes. Choose PayPal at checkout. You will see the exact amount in the foreign currency before you pay.' },
-      { q: 'Can I give a book as a gift?', a: 'Yes. Choose “Is this a gift?” in your cart. We print your message on a card and leave prices off the packing slip.' },
-      { q: 'I have a code. Where does it go?', a: 'Type it on the redeem page and the book opens straight away.', link: ['Redeem a code', '/redeem'] }] }],
-    ['contact_form', { heading: 'Write to us', body: 'Add your order number if you have one. It helps us answer faster.' }],
-  ]),
-  policy(4, 'privacy', 'Privacy', 'What we keep about you, why, and how to have it removed.', 'What we keep about you, why, and how to have it removed.', `<h2>What we collect</h2><ul><li>Your name and email, to send receipts and downloads.</li><li>A delivery address and phone number, only when something is being posted.</li><li>What you bought, so we can give you access to it again.</li><li>Sign-in and download records, to protect accounts.</li></ul><h2>What we never see</h2><p>Card details. You enter them on the payment company’s own page.</p><h2>Who we share it with</h2><p>The payment company you choose, and the courier who delivers your parcel. Each gets only what it needs.</p><h2>Your private reading journal</h2><p>Notes and passages you save are for you alone. Staff cannot read them. You can export or delete them at any time.</p><h2>Emails</h2><p>We always send order, download and delivery emails. Emails about other books are only sent if you agree, and every one has a link to stop them.</p><h2>Cookies</h2><p>We use cookies to remember your cart, your sign-in and whether you like the light or dark theme.</p><h2>Seeing or removing your data</h2><p>Write to us and we will send you a copy, correct it, or delete it. We may have to keep order records for tax.</p>`),
-  policy(5, 'terms', 'Terms of sale', 'The agreement between you and the shop when you buy.', 'The agreement between you and the shop when you buy.', `<h2>Prices</h2><p>Prices are in naira. If you pay with PayPal, checkout shows the amount in the currency you will be charged.</p><h2>When an order is accepted</h2><p>Your order is accepted once the payment company confirms your payment. If a printed book sells out in that moment, we will contact you and offer a wait or a refund.</p><h2>Digital books</h2><p>You may read and listen on your own devices, and download again from My Library. You may not resell, share or publish the files. Your copy may carry your name and order number.</p><h2>Codes</h2><p>Each gift or group code opens one copy, once.</p><h2>Reviews</h2><p>Only people who bought a book can review it. We remove reviews that are abusive or not about the book.</p>`),
-  policy(6, 'refunds', 'Refunds', 'When you can return a book or get your money back.', 'When you can return a book or get your money back.', `<h2>Printed books</h2><p>Tell us if a book arrives damaged, faulty or wrong, and we will replace it or refund you, including the return postage. To return a book you simply do not want, keep it unread and as new.</p><h2>Ebooks and audiobooks</h2><p>If a file is faulty we will fix it or refund you. Once you have downloaded or played a digital book, we cannot usually refund a change of mind.</p><h2>Complete Editions</h2><p>These are one purchase at one price, so they are returned as a whole.</p><h2>How refunds are paid</h2><p>To the card or account you paid with. After a full refund, digital copies close.</p>`),
+  ...pages.slice(1),
   policy(7, 'delivery', 'Delivery', 'Where we deliver, what it costs and how to follow a parcel.', 'Where we deliver, what it costs and how to follow a parcel.', `<h2>Where we deliver</h2><p>Every state in Nigeria and the Federal Capital Territory, and a list of countries abroad.</p><h2>What it costs</h2><p>The price depends on where you are, how heavy the parcel is and how fast you want it. Checkout shows each choice with its price and expected dates before you pay.</p><h2>Free delivery</h2><p>Standard delivery in Nigeria is free on larger orders. Your cart tells you how close you are.</p><h2>Following your parcel</h2><p>Use your order number and email on the <a href="/track">tracking page</a>.</p><h2>Outside Nigeria</h2><p>Your country may charge import tax. That is paid by the person receiving the parcel.</p>`),
 ];

@@ -7,6 +7,7 @@ import { store } from '../lib/store.js';
 import { money } from '../lib/format.js';
 import { canSend, sendNow } from './mail.js';
 import { composeStep, textFor } from './sequences.js';
+import { resultValues } from './growth.js';
 
 /** A new way into one order. Only a fingerprint of the token is stored. */
 export async function newLink(order_id, purpose, hours = Number(settingOf(store.groups, 'link_hours')), trx = db) {
@@ -26,19 +27,20 @@ const VALUES = {
   code: (o, d) => ({ gift_from: d.from, first_name: d.name, book_title: `${d.title} (${d.label.toLowerCase()})`, code: d.code }),
   quote: (o, d) => ({ organisation: d.organisation, order_items: d.items, order_total: money(o.total_kobo), quote_note: d.note }),
   subscribe: () => ({}),
+  audit: (o, d) => ({ ...resultValues(d), first_name: d.name }), resource: (o, d) => ({ resource_title: d.title, resource_link: `${d.origin}/free-resources/${d.slug}?k=${d.k}` }),
 };
 async function deliver(row) {
   // Names and messages come from customers: keep each on one line, without
   // brackets, so none can pass for a merge tag.
   const data = Object.fromEntries(Object.entries(json(row.data, {})).map(([k, v]) => [k, typeof v === 'string' && !['items', 'message'].includes(k) ? v.replace(/[{}]/g, '').replace(/\s+/g, ' ').trim() : v])), order = row.order_id && await db('orders').where({ id: row.order_id }).first(), origin = data.origin; if (order) order.delivery = json(order.delivery);
   if (row.kind === 'step') { const mail = await composeStep(row, origin); if (!mail) return 'skipped'; return (await sendNow(row.to_address, mail.step, mail.values, mail.options)) ? 'sent' : 'failed'; }
-  if (row.kind === 'contact') return (await sendNow(row.to_address, { subject: 'Message from {{name}}', body: '# Message from {{name}}\n\n{{message}}\n\n{{about}}\n\nTo answer, reply to this email.' }, { name: data.name, message: data.message, about: data.order && `About order ${data.order}` }, { origin, replyTo: data.from })) ? 'sent' : 'failed';
+  if (row.kind === 'contact') return (await sendNow(row.to_address, { subject: 'Message from {{name}}', body: '# Message from {{name}}\n\n{{message}}\n\n{{about}}\n\nTo answer, reply to this email.' }, { name: data.name, message: data.message, about: [data.reason && `About: ${data.reason}`, data.order && `Order ${data.order}`].filter(Boolean).join('. ') }, { origin, replyTo: data.from })) ? 'sent' : 'failed';
   // Whatever is true now counts: a refunded gift must not go out tomorrow.
   if (['gift', 'code'].includes(row.kind) && !(await db('codes').where({ code: data.code, order_id: row.order_id }).whereNull('used_at').first())) return 'skipped';
   const values = { order_number: order?.number, first_name: (order?.name || '').split(' ')[0], order_link: `${origin}/track`, store_name: store.settings.store_name || 'Altitude Within', ...VALUES[row.kind](order, data) };
   if (['order', 'links'].includes(row.kind) && (data.digital || row.kind === 'links')) values.download_url = `${origin}/d/${await newLink(row.order_id, 'email')}`;
   if (row.kind === 'quote') values.pay_link = `${origin}/pay/${await newLink(row.order_id, 'pay', 24 * 30)}`;
-  if (row.kind === 'subscribe') { const token = newToken(); await db('email_queue').where({ id: row.id }).update({ token: digest(token) }); values.confirm_link = `${origin}/join/${token}`; }
+  if (row.kind === 'subscribe' || data.join) { if (data.join) values.join_note = 'You also ticked the box for our emails. Confirm it here and we will start. If you do nothing, you will not get them.'; const token = newToken(); await db('email_queue').where({ id: row.id }).update({ token: digest(token) }); values.confirm_link = `${origin}/join/${token}`; }
   return (await sendNow(row.to_address, await textFor(row.kind), values, { origin })) ? 'sent' : 'failed';
 }
 export const MAX_TRIES = 5;

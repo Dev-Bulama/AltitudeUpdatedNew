@@ -40,7 +40,7 @@ describe.skipIf(!TEST_DB_NAME)('with a database', () => {
       const r = await request(app).get('/').set('X-Forwarded-Proto', 'https').set('Host', 'evil.example'); expect(r.text).not.toContain('evil.example');
     });
     it('launch checks say plainly what is missing', async () => {
-      const s = await signedIn('checks@example.com', 'super_admin'), r = await s.get('/admin/checks'); expect(r.status).toBe(200); for (const t of ['Set APP_URL', 'Remove SETUP_TOKEN', 'Privacy', 'It has never run|Add CRON_SECRET']) expect(r.text).toMatch(new RegExp(t)); expect(r.text).not.toContain('k'.repeat(40));
+      const s = await signedIn('checks@example.com', 'super_admin'), r = await s.get('/admin/checks'); expect(r.status).toBe(200); for (const t of ['Set APP_URL', 'Remove SETUP_TOKEN', 'Delivery', 'It has never run|Add CRON_SECRET']) expect(r.text).toMatch(new RegExp(t)); expect(r.text).not.toContain('k'.repeat(40));
       const m = await signedIn('checks-manager@example.com', 'manager'); expect((await m.get('/admin/checks')).status).toBe(403);
     });
     it('marks the session cookie secure whenever the visitor came over https', async () => {
@@ -162,7 +162,7 @@ describe.skipIf(!TEST_DB_NAME)('with a database', () => {
     const real = db.client.acquireConnection; db.client.acquireConnection = async () => { throw Object.assign(new Error('down'), { code: 'ECONNREFUSED' }); };
     try { const r = await request(app).get('/shop').set('Cookie', `sid=${secrets.newToken()}`); expect(r.status).toBe(200); expect((await request(app).get('/health')).body).toEqual({ status: 'degraded', database: 'down' }); } finally { db.client.acquireConnection = real; }
   });
-  it('takes the demo shelf away and leaves the real book', async () => { const { removeDemo } = await import('../src/db/seed.js'); await removeDemo(db); await store.refresh(); expect(store.store.books.map((b) => b.id)).toEqual([13]); expect((await request(app).get('/')).status).toBe(200); });
+  it('takes the demo shelf away and leaves the real books', async () => { const { removeDemo } = await import('../src/db/seed.js'); await removeDemo(db); await store.refresh(); expect(store.store.books.map((b) => b.id)).toEqual([13, 101, 102, 103, 104, 105, 106]); expect((await request(app).get('/')).status).toBe(200); });
 });
 
 it('makes the codes the standard says it should', async () => {

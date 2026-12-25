@@ -8,6 +8,7 @@ import zlib from 'node:zlib';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { browserFor, emptyDatabase, TEST_DB_NAME } from './database.js';
+import { examplePrices } from './fixtures.js';
 
 const PASS = 'a quiet climb upward', SECRET = `sk_test_${'k'.repeat(30)}`;
 let app, db, folder, staff, support, settle, sendDue, net, bank, sent, refresh;
@@ -63,7 +64,7 @@ describe.skipIf(!TEST_DB_NAME)('buying', () => {
     const { mailer } = await import('../src/services/mail.js'); mailer.transport = { sendMail: async (m) => { sent.push(m); } }; sent = []; bank = makeBank(); net.fetch = (...a) => bank.fetch(...a);
     await request(app).get('/'); await fs.mkdir(path.join(folder, 'private'));
     for (const [kind, title, body, mime] of [['epub', 'Ebook', 'EPUB CONTENT', 'application/epub+zip'], ['pdf', 'Ebook', '%PDF-1.7 CONTENT', 'application/pdf'], ['audio', 'Chapter one', `ID3${'a'.repeat(997)}`, 'audio/mpeg'], ['audio', 'Chapter: two', `ID3${'b'.repeat(1997)}`, 'audio/mpeg']]) { const file_key = `${crypto.randomBytes(16).toString('hex')}.${kind === 'audio' ? 'mp3' : kind}`; await (await import('../src/services/storage.js')).save('private', file_key, body); await db('book_files').insert({ book_id: 13, kind, title, file_key, mime, size_bytes: body.length, crc32: kind === 'audio' ? zlib.crc32(body) : null, position: 1 }); }
-    await refresh(); staff = await signIn('manager@example.com', 'manager'); support = await signIn('support@example.com', 'support');
+    await examplePrices(db); staff = await signIn('manager@example.com', 'manager'); support = await signIn('support@example.com', 'support');
   }, 60000);
   beforeEach(async () => { bank.silent = false; bank.refuse = false; await db?.('rate_limits').del(); });
   afterAll(async () => { await new Promise((r) => { setTimeout(r, 200); }); await db?.destroy(); if (folder) await fs.rm(folder, { recursive: true }); });

@@ -111,3 +111,10 @@
 | 107 | With no `APP_URL`, email links use the address the Super Admin last signed in at | A stranger can put any host name in a request, and a password link must never follow it |
 | 108 | There is no `SESSION_SECRET` | Sessions are random tokens kept in the database, so there is nothing to sign |
 | 109 | Launch checks is a screen in admin, not a document | It tests the live setup, so it cannot go out of date |
+| 110 | The owner's words were copied from altitudewithin.com, with typing mistakes fixed and emoji removed | Placeholder ISBNs, page counts and filler text there were left behind |
+| 111 | Imported books cost one dollar at the saved PayPal rate, in naira | Every price on the old site was $1.00 |
+| 112 | The two old About pages became one, and the Field Workbook came in as a draft | They overlapped, and the workbook's buy links were broken |
+| 113 | Paid PDFs are not in this repository | It is public. Staff upload them in admin, and the format says Coming soon until then |
+| 114 | Marketing emails are optional after the audit and downloads, and confirmed by email | The old site made them a condition, which its own privacy policy rules out |
+| 115 | The audit scores each part as a share of its questions | A question added to one part does not tilt the result. With three each it matches the old one |
+| 116 | The owner's content joins an existing database once, and never replaces what staff changed | A page they edited gets the new version as a draft |

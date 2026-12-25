@@ -44,7 +44,7 @@ export async function getAdminOrder(number) {
 export async function getQuote(id) { const q = db && await db('quotes as q').leftJoin('orders as o', 'o.id', 'q.order_id').where('q.id', id).first('q.*', 'o.number as order_number'); return q ? { ...q, items: json(q.items), total_kobo: Number(q.total_kobo), created_at: iso(q.created_at) } : null; }
 const QUOTE = { new: 'New', sent: 'Price sent', paid: 'Paid', declined: 'Declined' };
 const listQuotes = async () => (db ? (await db('quotes').orderBy('id', 'desc').limit(100)).map((q) => ({ ...q, total_kobo: Number(q.total_kobo), status: QUOTE[q.status], created_at: iso(q.created_at) })) : demo.quotes);
-const EMAIL = { order: 'Order confirmation and downloads', links: 'New download link', status: 'Delivery news', refund: 'Refund', gift: 'Gift', code: 'Group code', quote: 'Price and payment link', subscribe: 'Newsletter confirmation', contact: 'Message from the contact form' };
+const EMAIL = { order: 'Order confirmation and downloads', links: 'New download link', status: 'Delivery news', refund: 'Refund', gift: 'Gift', code: 'Group code', quote: 'Price and payment link', subscribe: 'Newsletter confirmation', contact: 'Message from the contact form', audit: 'Altitude Audit result', resource: 'Free resource' };
 const listQueue = async () => (db ? (await db('email_queue as e').leftJoin('email_steps as s', 's.id', 'e.step_id').whereIn('e.status', ['waiting', 'sending', 'failed']).orderByRaw("e.status = 'failed' DESC, e.send_at").limit(100).select('e.*', 's.name as step_name')).map((e) => ({ ...e, to: e.to_address, step: e.step_name || EMAIL[e.kind] || e.kind, send_at: iso(e.send_at) })) : demo.emailQueue);
 /** The same shapes the example figures have, from real orders. */
 async function sales() {

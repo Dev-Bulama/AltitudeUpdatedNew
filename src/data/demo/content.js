@@ -1,4 +1,5 @@
 // DEMO DATA. Journal entries, menus, settings and page-builder JSON.
+import { pages as site } from '../site-content.js';
 import { journalBodies, journalTags } from './journal-bodies.js';
 
 const j = (id, slug, kind, title, author_id, book_id, published_at, reading_minutes, excerpt, cover, access = 'public') =>
@@ -21,53 +22,34 @@ export const journalEntries = [
 
 export const settings = {
   store_name: 'Altitude Within',
-  tagline: 'Books in print, ebook and audio',
+  tagline: 'Ideas that rebuild minds, lives and societies',
+  support_email: 'info@altitudewithin.com',
   currency: 'NGN',
   locale: 'en-NG',
   timezone: 'Africa/Lagos',
-  announcement: { is_active: true, text: 'Preview store. Prices are examples, and other titles are demos.' },
+  announcement: { is_active: true, text: 'Preview store. Titles by other authors are demos.' },
 };
 
 export const menus = {
   header: [
-    { label: 'Shop', url: '/shop' },
-    { label: 'Collections', url: '/collections' },
-    { label: 'Authors', url: '/authors' },
-    { label: 'Journal', url: '/journal' },
-    { label: 'Bulk orders', url: '/bulk-orders' },
+    { label: 'Home', url: '/' }, { label: 'Books', url: '/shop' }, { label: 'Audit', url: '/audit' },
+    { label: 'About Us', url: '/about' }, { label: 'Free Resources', url: '/free-resources' }, { label: 'Blog', url: '/journal' },
   ],
+  button: { label: 'Get in touch', url: '/contact' },
   footer: [
     { heading: 'Read', links: [
-      { label: 'All books', url: '/shop' }, { label: 'Ebooks', url: '/shop?format=ebook' },
-      { label: 'Audiobooks', url: '/shop?format=audiobook' }, { label: 'Complete Editions', url: '/shop?format=complete' },
-      { label: 'Journal', url: '/journal' } ] },
+      { label: 'All books', url: '/shop' }, { label: 'Guides and journals', url: '/categories/guides-and-journals' },
+      { label: 'Free resources', url: '/free-resources' }, { label: 'Altitude Audit', url: '/audit' }, { label: 'Blog', url: '/journal' } ] },
     { heading: 'Your order', links: [
       { label: 'Track an order', url: '/track' }, { label: 'My Library', url: '/account/library' },
-      { label: 'Redeem a gift', url: '/redeem' }, { label: 'Bulk and institutional', url: '/bulk-orders' },
-      { label: 'Delivery', url: '/policies/delivery' }, { label: 'Refunds', url: '/policies/refunds' } ] },
+      { label: 'Redeem a gift', url: '/redeem' }, { label: 'Bulk orders', url: '/bulk-orders' },
+      { label: 'Delivery', url: '/policies/delivery' }, { label: 'Refund policy', url: '/policies/refunds' } ] },
     { heading: 'Altitude Within', links: [
-      { label: 'About', url: '/about' }, { label: 'Our authors', url: '/authors' },
-      { label: 'Contact and FAQ', url: '/contact' }, { label: 'Privacy', url: '/policies/privacy' },
-      { label: 'Terms', url: '/policies/terms' } ] },
+      { label: 'About us', url: '/about' }, { label: 'Partnership', url: '/partnership' },
+      { label: 'Contact us', url: '/contact' }, { label: 'Privacy policy', url: '/policies/privacy' },
+      { label: 'Terms and conditions', url: '/policies/terms' } ] },
   ],
 };
 
-// One row of `pages`. The page builder (1E / Phase 3) edits `sections`.
-export const pages = [
-  {
-    id: 1, slug: 'home', title: 'Home', status: 'published',
-    seo: { title: 'Altitude Within: books in print, ebook and audio', description: 'A bookshop for unhurried readers. Buy each title in print, as an ebook, as an audiobook, or as a Complete Edition with all three.' },
-    sections: [
-      { id: 'hero', type: 'book_hero_3d', is_hidden: false, props: { book_ids: [13, 2, 3, 7] } },
-      { id: 'new', type: 'new_arrivals', is_hidden: false, props: { heading: 'New on the shelf', limit: 6 } },
-      { id: 'formats', type: 'browse_formats', is_hidden: false, props: { heading: 'Hold it, load it, or hear it' } },
-      { id: 'best', type: 'bestsellers', is_hidden: false, props: { heading: 'What people are buying', limit: 5 } },
-      { id: 'collections', type: 'collections', is_hidden: false, props: { heading: 'Shelves for a mood', collection_ids: [1, 2, 3] } },
-      { id: 'complete', type: 'complete_edition', is_hidden: false, props: { heading: 'One book, all three ways', book_id: 13, body: 'The Complete Edition puts the printed book in the post, the ebook on your phone and the audiobook in your ears. You pay once, for less than the three cost apart.' } },
-      { id: 'author', type: 'featured_author', is_hidden: false, props: { author_id: 5 } },
-      { id: 'journal', type: 'journal_latest', is_hidden: false, props: { heading: 'From the journal', limit: 4 } },
-      { id: 'reviews', type: 'reviews', is_hidden: false, props: { heading: 'Readers, in their own words', review_ids: [4, 1, 2, 3] } },
-      { id: 'newsletter', type: 'newsletter', is_hidden: false, props: { heading: 'One letter a month', body: 'New books, one good excerpt, and nothing you have to act on by Friday.' } },
-    ],
-  },
-];
+// One row of `pages`, edited in the page builder.
+export const pages = [site[0]];

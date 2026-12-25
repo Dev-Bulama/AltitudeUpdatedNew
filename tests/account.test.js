@@ -31,7 +31,7 @@ describe('account', () => {
 });
 describe('builder pages', () => {
   it('all render, and policies are marked as drafts', async () => {
-    for (const p of sitePages) { const r = await request(app).get(`/${p.slug}`); expect(r.status, p.slug).toBe(200); expect(r.text.match(/<h1/g), p.slug).toHaveLength(1); if (p.slug.startsWith('policies/')) expect(r.text).toContain('must check this page before launch'); }
+    for (const p of sitePages) { const r = await request(app).get(`/${p.slug}`); expect(r.status, p.slug).toBe(200); expect(r.text.match(/<h1/g), p.slug).toHaveLength(1); expect(r.text.includes('must check this page before launch'), p.slug).toBe(p.slug === 'policies/delivery'); }
     expect((await request(app).get('/home')).status).toBe(404); expect((await request(app).get('/policies/none')).status).toBe(404);
   });
   it('checks the contact form', async () => {

@@ -77,7 +77,7 @@ $$('[data-images]').forEach((box) => $('input', box).addEventListener('change', 
   try { for (const [i, f] of files.entries()) { say.textContent = `Adding ${i + 1} of ${files.length}`; await sendPicture(f); } location.assign('/admin/media?did=saved'); } catch (err) { say.textContent = why(err); e.target.disabled = false; e.target.value = ''; }
 }));
 $$('[data-picture]').forEach((box) => {
-  const select = $('select', box), img = $('img', box), show = () => { img.src = select.value ? `${select.value}${select.value.startsWith('/media/') ? '-400' : select.value.includes('/journal-') ? '-480' : '-640'}.webp` : img.dataset.now; }; select.addEventListener('change', show);
+  const select = $('select', box), img = $('img', box), show = () => { img.src = select.value ? `${select.value}${select.value.startsWith('/media/') ? '-400' : select.value.startsWith('/img/covers/') ? '-400' : select.value.includes('/journal-') ? '-480' : '-640'}.webp` : img.dataset.now; }; select.addEventListener('change', show);
   $('[data-image-now]', box)?.addEventListener('change', async (e) => {
     const file = e.target.files[0], say = $('[data-progress]', box); if (!file) return; say.textContent = 'Adding the picture';
     try { const { base } = await sendPicture(file); $$('[data-picture] select').forEach((s) => s.append(new Option(file.name, base))); select.value = base; show(); say.textContent = 'Added. Save to use it.'; } catch (err) { say.textContent = why(err); } e.target.value = '';
@@ -85,7 +85,7 @@ $$('[data-picture]').forEach((box) => {
 });
 
 /** Sends a large file in pieces, trying again when the connection drops. */
-async function sendFile(file, purpose, book, onmove) {
+async function sendFile(file, purpose, book, onmove, item = null) {
   const json = (url, data) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...token() }, body: JSON.stringify(data) }).then(answer), PIECE = 5 * 1024 * 1024;
   const seconds = purpose === 'audio' ? await new Promise((r) => { const a = new Audio(), end = (v) => { URL.revokeObjectURL(a.src); r(v); }; a.preload = 'metadata'; a.onloadedmetadata = () => end(Number.isFinite(a.duration) ? a.duration : null); a.onerror = () => end(null); setTimeout(end, 5000, null); a.src = URL.createObjectURL(file); }) : null;
   const start = await json('/admin/media/uploads', { name: file.name.slice(-200), size: file.size, purpose, book_id: book }); let at = start.received, tries = 0;
@@ -96,12 +96,12 @@ async function sendFile(file, purpose, book, onmove) {
       await new Promise((r) => { setTimeout(r, 1000 * 2 ** tries); }); at = (await json('/admin/media/uploads', { name: file.name.slice(-200), size: file.size, purpose, book_id: book }).catch(() => ({ received: at }))).received;
     }
   }
-  onmove(1); return json(`/admin/media/uploads/${start.id}`, { seconds });
+  onmove(1); return json(`/admin/media/uploads/${start.id}`, { seconds, item });
 }
 $$('[data-upload]').forEach((box) => $('input', box).addEventListener('change', async (e) => {
   const files = [...e.target.files].sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true })), say = $('[data-progress]', box), bar = $('progress', box); if (!files.length) return;
   const stay = (ev) => ev.preventDefault(); addEventListener('beforeunload', stay); e.target.disabled = true; bar.hidden = false;
-  try { for (const [i, f] of files.entries()) await sendFile(f, box.dataset.upload, Number(box.dataset.book) || null, (part) => { bar.value = (i + part) / files.length; say.textContent = `${f.name}: ${Math.round(part * 100)}%`; }); removeEventListener('beforeunload', stay); location.assign(`${location.pathname}?did=saved`); } catch (err) { removeEventListener('beforeunload', stay); say.textContent = why(err); e.target.disabled = false; e.target.value = ''; bar.hidden = true; }
+  try { for (const [i, f] of files.entries()) await sendFile(f, box.dataset.upload, Number(box.dataset.book) || null, (part) => { bar.value = (i + part) / files.length; say.textContent = `${f.name}: ${Math.round(part * 100)}%`; }, box.dataset.item); removeEventListener('beforeunload', stay); location.assign(`${location.pathname}?did=saved`); } catch (err) { removeEventListener('beforeunload', stay); say.textContent = why(err); e.target.disabled = false; e.target.value = ''; bar.hidden = true; }
 }));
 $('[data-csv] input[type=file]')?.addEventListener('change', async (e) => { const form = e.target.form, f = e.target.files[0]; $('input[name=csv]', form).value = f ? await f.text() : ''; $('button', form).disabled = !f; });
 
@@ -148,7 +148,7 @@ if (builder) {
     if (f.kind === 'list') {
       const items = obj[f.name] ||= [], box = el('div', { className: 'grid gap-3' });
       items.forEach((item, i) => { const rm = el('button', { type: 'button', className: 'link', textContent: `Remove ${i + 1}` }); rm.addEventListener('click', () => change(() => items.splice(i, 1))); box.append(el('div', { className: 'grid gap-3 border-l-2 border-border pl-3' }, ...f.of.map((x) => field(x, item)), rm)); });
-      const more = el('button', { type: 'button', className: 'btn btn-line', textContent: 'Add another' }); more.addEventListener('click', () => change(() => items.push(Object.fromEntries(f.of.map((x) => [x.name, x.required ? x.label : ''])))));
+      const more = el('button', { type: 'button', className: 'btn btn-line', textContent: 'Add another' }); more.addEventListener('click', () => change(() => items.push(Object.fromEntries(f.of.map((x) => [x.name, x.kind === 'link' ? null : x.kind === 'url' ? '/shop' : x.required ? x.label : ''])))));
       return el('fieldset', {}, el('legend', { className: 'mb-2 font-semibold', textContent: f.label }), box, el('div', { className: 'mt-3' }, more));
     }
     const long = f.kind === 'area' || f.kind === 'rich', input = el(long ? 'textarea' : 'input', { className: 'input', id, value: obj[f.name] ?? '' });

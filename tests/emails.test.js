@@ -24,7 +24,8 @@ const buy = async (email, items = [[13, 'ebook']], { consent = true, name = 'Ada
   await settleFree(o.id, URL); return db('orders').where({ id: o.id }).first();
 };
 const planned = (email) => db('email_queue').where({ to_address: email, kind: 'step' }).orderBy('send_at');
-const due = async (email) => { await db('email_queue').where({ to_address: email, status: 'waiting' }).update({ send_at: '2026-01-01 00:00:00' }); };
+/** The app may be sending in the background, so a lost lock is tried again. */
+const due = async (email, tries = 5) => { try { await db('email_queue').where({ to_address: email, status: 'waiting' }).update({ send_at: '2026-01-01 00:00:00' }); } catch (e) { if (e.code !== 'ER_LOCK_DEADLOCK' || !tries) throw e; await due(email, tries - 1); } };
 const drain = async () => { for (let i = 0; i < 60; i += 1) { await out.sendDue(50); if (!(await db('email_queue').where({ status: 'sending' }).first())) return; await new Promise((r) => { setTimeout(r, 20); }); } };
 const marketing = (email) => sent.filter((m) => m.to.address === email && m.headers);
 

@@ -5,6 +5,7 @@ import path from 'node:path';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { browserFor, emptyDatabase, TEST_DB_NAME } from './database.js';
+import { examplePrices } from './fixtures.js';
 
 const PASS = 'a quiet climb upward';
 let app, db, store, staff, support, folder, refresh;
@@ -21,7 +22,7 @@ const call = (b, method, url, body) => b.agent[method](url).set('X-CSRF-Token', 
 describe.skipIf(!TEST_DB_NAME)('saving content', () => {
   beforeAll(async () => {
     folder = await fs.mkdtemp(path.join(os.tmpdir(), 'aw-files-')); ({ db } = await emptyDatabase('_content', { STORAGE_PATH: folder, ENCRYPTION_KEY: 'k'.repeat(40) }));
-    ({ app } = await import('../src/app.js')); ({ store, refresh } = await import('../src/lib/store.js')); await site('/'); staff = await signIn('manager@example.com', 'manager'); support = await signIn('support@example.com', 'support');
+    ({ app } = await import('../src/app.js')); ({ store, refresh } = await import('../src/lib/store.js')); await site('/'); await examplePrices(db); staff = await signIn('manager@example.com', 'manager'); support = await signIn('support@example.com', 'support');
   }, 60000);
   afterAll(async () => { await db?.destroy(); if (folder) await fs.rm(folder, { recursive: true }); });
 

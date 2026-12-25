@@ -28,7 +28,7 @@ No React, Redis, Docker, WebSockets, second service or CDN assets.
 - `services/editor.js` every content change: Zod, one transaction, audit, `refresh()`; returns `{ errors }` to redraw the form. `changeStock` is the only way stock moves. `lib/fields.js` parses naira, dates (Lagos) and slugs. Routes in `routes/admin-content.js`
 - Files: `services/storage.js` (public, private, parts under `STORAGE_PATH`, or the first two in a bucket through `lib/s3.js`; use `save`, `readAll`, `readPart`, `send`, never a path), `services/media.js`. A picture is stored as a base address; templates add `-400.webp` and so on (widths in `IMAGE_WIDTHS`). Use `pic()`, `face()`, `crop()`
 - `services/payments.js` `paymentKeys()` is for server calls only; screens use `keyStatus()`
-- `src/data/demo` demo rows, every one `is_demo: true`. The one real title is `src/data/no-excuses.js`: never invent facts, reviews or sales for it
+- `src/data/demo` demo rows, every one `is_demo: true`. The owner's real content is `src/data/no-excuses.js` and `src/data/site-content.js` (books, pages, audit, downloads from altitudewithin.com): never invent facts, reviews or sales for it. `src/db/site-import.js` adds it once to a database; after that staff own it
 - `views/layouts|pages|sections|partials`. `views/sections/<type>.ejs` = one page-builder section type
 - Money: `services/cart.js` prices everything on the server; `services/payments.js` lists Paystack and PayPal. PayPal charges a foreign currency at an admin-set rate
 - Orders: `services/commerce.js` writes (create, `settle`, refund, delivery, codes, quotes), `services/orders.js` reads (`present()` gives every screen one shape), `services/providers.js` talks to Paystack and PayPal (tests replace `net.fetch`), `services/outbox.js` queues and sends every email, `services/sequences.js` holds sequences, letters, consent and reports, `services/cron.js` is the five-minute job at `/cron/run`. Default words in `src/data/emails.js`. Only `settle()` marks an order paid, after asking the company. `routes/files.js` checks rights on every download
@@ -38,6 +38,8 @@ No React, Redis, Docker, WebSockets, second service or CDN assets.
 - `priceCart(cart, { owned })` gives reader prices (`printOwner`); a line's price is `unit_kobo`, which includes a signature
 - Forms with buttons named `action`: read the URL with `getAttribute('action')`
 - `/admin/checks` (`services/checks.js`) tests the live setup. `client/can-3d.js` keeps the 3D book off devices without a graphics chip
+- Altitude Audit, free downloads and sign-ups: `services/growth.js`, `routes/growth.js`, `client/audit.js`. Free PDFs ship in `assets/free`; paid files are uploaded in admin and never committed. Old WordPress addresses: `lib/old-links.js`
+- Tests that need prices use `examplePrices()` from `tests/fixtures.js`, never the real ones
 - Admin: `src/lib/permissions.js` guards every `/admin` route; `src/lib/sections.js` defines page-builder sections; `src/lib/email-template.js` renders emails; `views/pages/admin/*` with `partials/admin/{head,table}`. In the preview nothing saves; the catch-all POST says so
 - `src/client` browser modules; `three/` is shared by the live hero and the poster renderer
 - `src/styles/tokens.css` design tokens. `.tinted` with `--cover` is the only way to tint a page from a cover (contrast is tested)

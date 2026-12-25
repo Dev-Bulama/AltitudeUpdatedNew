@@ -24,3 +24,10 @@ export const makeEpub = () => zip([
   ['OPS/art/dot.png', PNG],
 ]);
 export async function makePdf(pages = 3) { const d = await PDFDocument.create(), f = await d.embedFont(StandardFonts.Helvetica); for (let i = 0; i < pages; i += 1) d.addPage([420, 595]).drawText(`Page ${i + 1} of a test book`, { x: 40, y: 540, size: 14, font: f }); return Buffer.from(await d.save()); }
+
+/** Fixed prices and stock for the main book, so tests do not follow the shop's real ones. */
+export async function examplePrices(db = null) {
+  const { store, refresh } = await import('../src/lib/store.js'), prices = { physical: 1500000, ebook: 650000, audiobook: 950000, complete: 2500000 };
+  if (db) { for (const [type, price_kobo] of Object.entries(prices)) await db('book_formats').where({ book_id: 13, type }).update({ price_kobo, is_active: true }); return refresh(); }
+  for (const f of store.bookFormats) if (f.book_id === 13) Object.assign(f, { price_kobo: prices[f.type], is_active: true });
+}

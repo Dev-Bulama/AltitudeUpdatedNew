@@ -90,6 +90,13 @@ export const migrations = [
     await make(db, 'pdf_copies', (t) => { id(t); ref(t, 'order_id', 'orders', 'CASCADE').notNullable(); t.integer('file_id').unsigned().notNullable(); t.string('status', 8).notNullable().defaultTo('waiting').index(); t.string('file_key', 80); t.integer('attempts').unsigned().notNullable().defaultTo(0); t.dateTime('claimed_at'); t.dateTime('used_at').notNullable(); t.unique(['order_id', 'file_id']); });
     if (!(await db.schema.hasColumn('order_items', 'dedication'))) await db.schema.alterTable('order_items', (t) => { t.string('dedication', 100); });
   }],
+  ['008_growth', async (db) => {
+    // Free downloads. file_key starts with "bundled/" for the ones we came with.
+    await make(db, 'resources', (t) => { id(t); t.string('slug', 160).notNullable().unique(); t.string('title', 200).notNullable(); t.text('body').notNullable(); t.string('image', 200); t.string('file_key', 200); t.bigInteger('size_bytes').unsigned(); t.integer('position').unsigned().notNullable().defaultTo(0); t.boolean('is_active').notNullable().defaultTo(false); t.integer('downloads').unsigned().notNullable().defaultTo(0); times(t, db); });
+    // People who took the audit or a free download. Answers are not kept, only
+    // the total for each part.
+    await make(db, 'leads', (t) => { id(t); t.string('source', 10).notNullable(); t.string('email', 254).notNullable().index(); t.string('name', 80).notNullable().defaultTo(''); t.string('item', 200).notNullable().defaultTo(''); t.json('scores'); t.boolean('wants_letters').notNullable().defaultTo(false); t.specificType('token', 'char(64)').unique(); t.dateTime('created_at').notNullable(); t.index(['source', 'id']); });
+  }],
 ];
 
 /** Runs what is missing. A database lock keeps two starting copies apart, and

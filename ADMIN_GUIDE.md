@@ -1,6 +1,6 @@
 # Running the shop
 
-Sign in at `/sign-in`, then open `/admin`. What you see depends on your role. Every change is recorded in **Audit** with your name.
+Sign in at `/sign-in`, then open `/admin`. What you see depends on your role. Every change is recorded in **Activity log** with your name.
 
 ## Add a book
 
@@ -37,6 +37,20 @@ An order counts as paid only when Paystack or PayPal has confirmed it. Never sen
 4. **Save draft** keeps it private. **Publish** puts it on the site.
 
 To go back, open **Older versions** and bring one back. It returns as a draft, so nothing changes until you publish. **Make a page** starts a new one, and **Page settings** can add it to a menu.
+
+## The Altitude Audit and free resources
+
+1. **Altitude Audit** holds the questions, the answers people choose from, and the six results. Open a result to change its words, its seven days, and which books and downloads it suggests.
+2. The words around the test are ordinary pages. Open **Pages**, then **The Altitude Audit** or **Free Resources**.
+3. **Free resources** lists the downloads. To add one, press **Add a resource**, save it, add its PDF, then tick **Show it on the site**.
+4. **Sign-ups** shows who took the audit or a download. You can filter, export, or delete everything held for one address.
+5. People who tick the box for your emails get a confirmation link first. Only those who press it join your list.
+
+Partnership requests arrive in **Marketing**, under **Bulk quotes**, and in your inbox.
+
+## The menu and the foot of the page
+
+Open **Pages** and scroll to **Menus** for the links at the top and bottom, and the button beside the top menu. The company line, hours and social links are in **Settings**, under **Company and social links**.
 
 ## Change the emails that follow a purchase
 

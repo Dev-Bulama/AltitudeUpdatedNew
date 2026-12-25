@@ -1,0 +1,75 @@
+// Brings the owner's content from altitudewithin.com into a database that was
+// made before it was here. Runs once. Anything staff have already changed is
+// left alone: a page they edited gets the new version as a draft instead.
+import { menus as newMenus, settings } from '../data/demo/content.js';
+import { categories } from '../data/demo/catalogue.js';
+import { sitePages } from '../data/demo/pages.js';
+import { dukeOfotare, JACKET, noExcuses, noExcusesFormats } from '../data/no-excuses.js';
+import * as site from '../data/site-content.js';
+import { json, sqlDate } from './connection.js';
+import { fromRow, toRow } from './rows.js';
+
+const sorted = (v) => (Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v);
+const alike = (a, b) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
+const flat = (m) => [...m.header, ...m.footer.flatMap((c) => [{ label: c.heading, url: '' }, ...c.links])].map((l) => `${l.label}>${l.url}`).join('|');
+const OLD_MENUS = 'Shop>/shop|Collections>/collections|Authors>/authors|Journal>/journal|Bulk orders>/bulk-orders|Read>|All books>/shop|Ebooks>/shop?format=ebook|Audiobooks>/shop?format=audiobook|Complete Editions>/shop?format=complete|Journal>/journal|Your order>|Track an order>/track|My Library>/account/library|Redeem a gift>/redeem|Bulk and institutional>/bulk-orders|Delivery>/policies/delivery|Refunds>/policies/refunds|Altitude Within>|About>/about|Our authors>/authors|Contact and FAQ>/contact|Privacy>/policies/privacy|Terms>/policies/terms';
+const OLD_PRICES = { physical: 1500000, ebook: 650000, audiobook: 950000, complete: 2500000 };
+
+export const importSite = (db) => db.transaction(async (trx) => {
+  // Two copies of the app may start together: the row that says "done" is
+  // written first, and the second copy waits for it.
+  const [{ affectedRows }] = await trx.raw('INSERT IGNORE INTO settings (name, value) VALUES (?, ?)', ['site_import', JSON.stringify({ at: new Date().toISOString() })]); if (!affectedRows) return false;
+  const group = async (name) => json((await trx('settings').where({ name }).first('value'))?.value, null), put = (name, value) => trx('settings').insert({ name, value: JSON.stringify(value) }).onConflict('name').merge(['value']);
+  /** Adds a row unless its address is taken. Keeps our id when it is free. */
+  const place = async (table, row, skip) => {
+    const have = await trx(table).where({ slug: row.slug }).first('id'); if (have) return { id: have.id, fresh: false };
+    const { id, ...rest } = row, free = !(await trx(table).where({ id }).first('id')); return { id: (await trx(table).insert(toRow(table, free ? row : rest, skip)))[0] || id, fresh: true };
+  };
+
+  // One US dollar on the old site, in naira at the rate saved for PayPal.
+  const rate = Number((await group('payment_methods'))?.find?.((m) => m.id === 'paypal')?.rate_kobo) || 0, dollar = rate ? Math.max(100, Math.round(rate / 100) * 100) : site.bookFormats[0].price_kobo;
+  const ids = new Map([[noExcuses.id, (await trx('books').where({ slug: noExcuses.slug }).first('id'))?.id ?? noExcuses.id]]), subjects = new Map(), author = (await place('authors', dukeOfotare)).id;
+  for (const c of categories.filter((x) => [5, 6].includes(x.id))) subjects.set(c.id, (await place('categories', c)).id);
+  for (const [i, b] of site.books.entries()) {
+    const { id, fresh } = await place('books', { ...b, category_id: subjects.get(b.category_id), sales_rank: 100 + i }, ['authors', 'related']); ids.set(b.id, id); if (!fresh) continue;
+    await trx('book_authors').insert({ book_id: id, author_id: author, position: 0 });
+    for (const { id: _, ...f } of site.bookFormats.filter((x) => x.book_id === b.id)) await trx('book_formats').insert(toRow('book_formats', { ...f, book_id: id, sku: f.sku.replace(/\d+/, String(id).padStart(3, '0')), price_kobo: dollar }));
+  }
+  const real = (id) => ids.get(id) ?? id;
+  for (const b of [noExcuses, ...site.books]) if (!(await trx('related_books').where({ book_id: real(b.id) }).first())) { const have = await trx('books').whereIn('id', [real(b.id), ...b.related.map(real)]).pluck('id'), rows = b.related.map(real).filter((x) => have.includes(x) && have.includes(real(b.id))); if (rows.length) await trx('related_books').insert(rows.map((related_id, position) => ({ book_id: real(b.id), related_id, position }))); }
+
+  // The main title: only what still reads as we first wrote it.
+  const row = await trx('books').where({ id: real(noExcuses.id) }).first();
+  if (row) {
+    const now = fromRow('books', row), next = { ...now }; if (now.description === JACKET) next.description = noExcuses.description; if (!now.who_for?.length) next.who_for = noExcuses.who_for; if (!now.faq?.length) next.faq = noExcuses.faq;
+    const { id, updated_at, ...rest } = next; await trx('books').where({ id }).update(toRow('books', rest));
+    for (const f of await trx('book_formats').where({ book_id: id })) {
+      if (Number(f.price_kobo) !== OLD_PRICES[f.type] || f.sale_price_kobo !== null) continue; const { id: fid, updated_at: _, ...was } = fromRow('book_formats', f), fresh = noExcusesFormats.find((x) => x.type === f.type);
+      const files = await trx('book_files').where({ book_id: id, kind: 'audio' }).first('id'), change = fresh.is_active ? { price_kobo: dollar } : files ? {} : { is_active: false };
+      await trx('book_formats').where({ id: fid }).update(toRow('book_formats', { ...was, ...change, ...(f.type === 'physical' && was.binding === 'Hardcover' ? { binding: fresh.binding } : {}) }));
+    }
+  }
+  const writer = await trx('authors').where({ id: author }).first(), w = fromRow('authors', writer); if (alike(w.biography, dukeOfotare.biography.slice(0, 2))) { const { id, updated_at, ...rest } = w; await trx('authors').where({ id }).update(toRow('authors', { ...rest, biography: dukeOfotare.biography })); }
+
+  // Pages and the audit point at books by number, so follow any that moved.
+  const follow = (v, key) => (Array.isArray(v) ? v.map((x) => (key === 'book_ids' ? real(x) : follow(x))) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'book_id' ? real(x) : k === 'author_id' ? author : follow(x, k)])) : v);
+  for (const p of [site.pages[0], ...sitePages]) {
+    const old = await trx('pages').where({ slug: p.slug }).first(), content = { title: p.title, seo: p.seo, sections: follow(p.sections) };
+    if (!old) { const { id, ...rest } = { ...p, ...content }; await trx('pages').insert({ ...toRow('pages', rest), published_at: sqlDate() }); continue; }
+    const was = fromRow('pages', old), before = { title: was.title, seo: was.seo, sections: was.sections }; if (alike(before, content) || p.is_draft_policy) continue;
+    const versions = await trx('page_versions').where({ page_id: old.id }), keep = (kind, c) => trx('page_versions').insert({ page_id: old.id, kind, content: JSON.stringify(c), created_at: sqlDate() });
+    if (versions.length || was.status !== 'published') { if (!versions.some((v) => v.kind !== 'published')) await keep('draft', content); continue; }
+    await keep('published', before); await keep('published', content);
+    const { id, updated_at, is_draft_policy, ...rest } = was; await trx('pages').where({ id }).update(toRow('pages', { ...rest, ...content }));
+  }
+  await put('audit_test', follow(site.auditTest));
+  for (const r of site.resources) await place('resources', r);
+
+  const menus = await group('menus');
+  if (menus && flat(menus) === OLD_MENUS) await put('menus', newMenus);
+  else if (menus && !alike(menus, newMenus)) { for (const l of newMenus.header) if (menus.header.length < 12 && ['/audit', '/free-resources'].includes(l.url) && !menus.header.some((x) => x.url === l.url)) menus.header.push(l); await put('menus', { button: newMenus.button, ...menus }); }
+  const shop = await group('store');
+  if (shop) await put('store', { ...shop, tagline: shop.tagline === 'Books in print, ebook and audio' ? settings.tagline : shop.tagline, support_email: shop.support_email || settings.support_email, announcement: /^Preview store\. Prices are examples/.test(shop.announcement?.text || '') ? { ...shop.announcement, text: settings.tagline } : shop.announcement });
+  await trx('audit_logs').insert({ actor: 'system', role: '', action: 'Imported content', item: 'Books, pages, audit and free resources from altitudewithin.com', created_at: sqlDate() });
+  return true;
+});

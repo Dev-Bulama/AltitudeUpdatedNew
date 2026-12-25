@@ -11,6 +11,8 @@ import { getMenus, getSettings } from './services/content.js';
 import { readCookie, readSessionToken } from './lib/cookies.js';
 import { digest } from './lib/secrets.js';
 import { crop, face, pic } from './services/media.js';
+import { oldLink } from './lib/old-links.js';
+import { settingOf } from './lib/settings.js';
 import { ready, store } from './lib/store.js';
 import { db } from './db/connection.js';
 import { readSession } from './services/auth.js';
@@ -66,12 +68,13 @@ app.use(async (req, res, next) => {
 });
 app.use(mediaRouter); // before anyone is looked up: pictures need no session
 // If the database blinks, the shop stays open and people are simply signed out for a moment.
+const COMPANY = ['legal_name', 'about', 'location', 'hours', 'facebook', 'instagram', 'youtube', 'tiktok'];
 const viewerFor = (req) => readSession(readSessionToken(req)).catch((err) => { console.error('Could not read a session:', err.code || err.message); return null; });
 app.use(async (req, res, next) => {
   const cookie = /(?:^|;\s*)theme=(light|dark)\b/.exec(req.headers.cookie || '');
   const [settings, menus, viewer] = await Promise.all([getSettings(), getMenus(), db ? viewerFor(req) : getViewer(readCookie(req, 'viewer'))]);
   const origin = config.appUrl || (db && store.groups?.address?.origin) || `${req.protocol}://${req.get('host')}`;
-  Object.assign(res.locals, { ...format, pic, face, crop, asset, settings, menus, viewer, live: Boolean(db), hasDemo: store.books.some((b) => b.is_demo), hasFinder: store.books.some((b) => b.status === 'published' && b.moods?.length), csrf: viewer?.session ? digest(`csrf:${readSessionToken(req)}`) : '', cartCount: countItems(parseCart(readCookie(req, 'cart'))), themeScript, theme: cookie?.[1] || '', path: req.path, origin, canonical: origin + (req.path === '/' ? '/' : req.path.replace(/\/$/, '')) });
+  Object.assign(res.locals, { ...format, pic, face, crop, asset, settings, menus, viewer, company: Object.fromEntries(COMPANY.map((k) => [k, settingOf(store.groups, k)])), live: Boolean(db), hasDemo: store.books.some((b) => b.is_demo), hasFinder: store.books.some((b) => b.status === 'published' && b.moods?.length), csrf: viewer?.session ? digest(`csrf:${readSessionToken(req)}`) : '', cartCount: countItems(parseCart(readCookie(req, 'cart'))), themeScript, theme: cookie?.[1] || '', path: req.path, origin, canonical: origin + (req.path === '/' ? '/' : req.path.replace(/\/$/, '')) });
   // Pages with someone's cart in them must not be stored by shared caches.
   res.set('Cache-Control', 'private, no-cache');
   next();
@@ -79,7 +82,7 @@ app.use(async (req, res, next) => {
 app.use(site);
 
 // An address that changed still works: old links and search results follow it.
-app.use((req, res, next) => { const moved = req.method === 'GET' && store.redirects?.find((r) => r.from_path === req.path.toLowerCase().replace(/(.)\/$/, '$1')); return moved ? res.redirect(301, moved.to_path) : next(); });
+app.use((req, res, next) => { const moved = req.method === 'GET' && store.redirects?.find((r) => r.from_path === req.path.toLowerCase().replace(/(.)\/$/, '$1')); const to = moved?.to_path || (req.method === 'GET' && oldLink(req.path)); return to ? res.redirect(301, to) : next(); });
 app.use((req, res) => res.status(404).page('pages/404', { title: 'Page not found', noindex: true }));
 app.use((err, req, res, next) => {
   const status = err.status || err.statusCode || 500;
