@@ -21,14 +21,10 @@ export function workingDays(from, days) {
 }
 
 /** Methods with prices for one address, cheapest first. Empty until a state is known. */
-export async function getDeliveryOptions({ country, state, weight_g, goods_kobo, now = new Date() }) {
+export async function getDeliveryOptions({ country, state, weight_g, now = new Date() }) {
   const zone = country === 'NG' ? store.deliveryZones.find((z) => z.states.includes(state)) : serves(country) && store.deliveryZones.find((z) => z.country === '*');
   if (!zone) return [];
   const extraKg = Math.max(0, Math.ceil(weight_g / 1000) - 1);
-  return store.deliveryRates.filter((r) => r.zone_id === zone.id).map((r) => {
-    const is_free = r.is_free_eligible && goods_kobo >= store.deliverySettings.free_from_kobo;
-    return { ...r, zone: zone.name, is_free, price_kobo: is_free ? 0 : r.base_kobo + extraKg * r.per_kg_kobo, eta: [workingDays(now, r.min_days), workingDays(now, r.max_days)] };
-  }).sort((a, b) => a.price_kobo - b.price_kobo);
+  return store.deliveryRates.filter((r) => r.zone_id === zone.id).map((r) => ({ ...r, zone: zone.name, price_kobo: r.base_kobo + extraKg * r.per_kg_kobo, eta: [workingDays(now, r.min_days), workingDays(now, r.max_days)] })).sort((a, b) => a.price_kobo - b.price_kobo);
 }
-export const freeDeliveryFrom = () => store.deliverySettings.free_from_kobo;
 export const defaultWeight = () => store.deliverySettings.default_weight_g;

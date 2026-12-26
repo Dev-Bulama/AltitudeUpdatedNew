@@ -173,7 +173,7 @@ export function contentRoutes(router, get, change) {
     const group = req.body.group, again = async (errors) => page(res, 'settings', 'Settings', { ...(await load.settings()), errors, posted: req.body, problem: Object.values(errors)[0] }, 422);
     if (group === 'delivery') {
       const d = await admin.readDelivery(req.body); if (d.errors) return again(d.errors);
-      await edit.saveGroup(req, 'delivery', async (s, trx) => { await edit.saveRates(req, trx, d.rates); return { ...s, free_from_kobo: d.free_from_kobo, ...(req.body.countries_shown ? { countries: Object.keys(COUNTRIES).filter((c) => c === 'NG' || [req.body.countries ?? []].flat().includes(c)) } : {}) }; }, { label: 'Delivery' }); return done(res, '/settings');
+      await edit.saveGroup(req, 'delivery', async (s, trx) => { await edit.saveRates(req, trx, d.rates); return { ...s, ...(req.body.countries_shown ? { countries: Object.keys(COUNTRIES).filter((c) => c === 'NG' || [req.body.countries ?? []].flat().includes(c)) } : {}) }; }, { label: 'Delivery' }); return done(res, '/settings');
     }
     const g = CORE_SETTINGS.find((x) => x.id === group); if (!g) return res.redirect(303, '/admin/settings');
     const values = {}, errors = {}; for (const f of g.fields) { const p = f.schema.safeParse(req.body[f.name]); if (p.success) values[f.name] = p.data; else errors[f.name] = p.error.issues[0].message; }

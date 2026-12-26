@@ -11,19 +11,19 @@ export const deliveryZones = [
 ];
 const rate = (id, zone_id, name, base, per_kg, days, more = {}) => ({ id, zone_id, name, base_kobo: naira(base), per_kg_kobo: naira(per_kg), min_days: days[0], max_days: days[1], is_free_eligible: false, is_pickup: false, ...more });
 export const deliveryRates = [
-  rate('lagos-standard', 1, 'Standard delivery', 2500, 500, [1, 3], { is_free_eligible: true }),
+  rate('lagos-standard', 1, 'Standard delivery', 2500, 500, [1, 3]),
   rate('lagos-express', 1, 'Next working day', 4500, 800, [1, 1]),
   rate('lagos-pickup', 1, 'Collect from a pickup point', 1000, 0, [2, 3], { is_pickup: true }),
-  rate('sw-standard', 2, 'Standard delivery', 3500, 700, [2, 4], { is_free_eligible: true }),
+  rate('sw-standard', 2, 'Standard delivery', 3500, 700, [2, 4]),
   rate('sw-express', 2, 'Express delivery', 6000, 1200, [1, 2]),
-  rate('south-standard', 3, 'Standard delivery', 4200, 900, [3, 5], { is_free_eligible: true }),
+  rate('south-standard', 3, 'Standard delivery', 4200, 900, [3, 5]),
   rate('south-express', 3, 'Express delivery', 7500, 1500, [2, 3]),
-  rate('north-standard', 4, 'Standard delivery', 4500, 1000, [3, 6], { is_free_eligible: true }),
+  rate('north-standard', 4, 'Standard delivery', 4500, 1000, [3, 6]),
   rate('north-express', 4, 'Express delivery', 8000, 1600, [2, 3]),
   rate('world-tracked', 5, 'Tracked airmail', 28000, 14000, [7, 14]),
   rate('world-courier', 5, 'International courier', 52000, 18000, [3, 6]),
 ];
-export const deliverySettings = { free_from_kobo: naira(50000), default_weight_g: 500 };
+export const deliverySettings = { default_weight_g: 500 };
 
 export const coupons = [
   { code: 'WELCOME10', kind: 'percent', value: 10, min_kobo: 0, ends_at: null, is_active: true },

@@ -27,7 +27,7 @@ An ebook or audiobook cannot be bought until its file is there. The Complete Edi
 ## Manage orders
 
 - **Orders** lists the newest first. Search by order number or email.
-- When you post a book, open the order. Choose the new status, add the courier and tracking number, and press **Update delivery**. The customer gets an email.
+- When you ship a book, open the order. Choose the new status, add the courier and tracking number, and press **Update delivery**. The customer gets an email.
 - **Print packing slip** and the invoice open ready to print. The slip shows any words the buyer asked to have signed.
 - If a customer has lost their links, press **Resend downloads**.
 - Under **Refund**, type the amount and a reason. A full refund also closes the downloads. The money goes back through Paystack or PayPal.
@@ -95,7 +95,7 @@ It never runs in admin, on account or sign-in pages, or on private order links. 
 | See everything one person did | Customers, then their name |
 | Change the words beside the box for joining the email list | Settings, Company and social links |
 | See who joined the email list | Sign-ups, came from Email list |
-| Choose the countries you deliver to | Settings, Delivery |
+| Choose the countries you ship to | Settings, Delivery |
 | Change delivery prices, tax, download limits or the price for owners of the printed book | Settings |
 | Add Paystack or PayPal | Payments |
 | See what still needs setting up | Launch checks |

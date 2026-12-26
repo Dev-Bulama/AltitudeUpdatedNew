@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { settingOf } from '../lib/settings.js';
 import { store } from '../lib/store.js';
 import { FORMAT_LABELS, getBooksByIds } from './catalogue.js';
-import { defaultWeight, freeDeliveryFrom, getDeliveryOptions } from './delivery.js';
+import { defaultWeight, getDeliveryOptions } from './delivery.js';
 
 export const MAX_LINES = 12, MAX_QTY = 500;
 const Cart = z.object({
@@ -63,7 +63,7 @@ export async function priceCart(cart, { country = 'NG', state = '', method = '',
   const coupon = applyCoupon(cart.c, subtotal_kobo, tier, now);
   const discount_kobo = tier_discount_kobo + (coupon?.discount_kobo || 0), goods_kobo = subtotal_kobo - discount_kobo;
   const has_physical = lines.some((l) => l.needs_post), has_digital = lines.some((l) => l.has_ebook || l.has_audio);
-  const options = has_physical ? await getDeliveryOptions({ country, state, weight_g: sum('weight_g'), goods_kobo, now }) : [];
+  const options = has_physical ? await getDeliveryOptions({ country, state, weight_g: sum('weight_g'), now }) : [];
   const delivery = options.find((o) => o.id === method) || options.find((o) => !o.is_pickup) || options[0] || null; // never assume someone wants to collect
   // Someone buying all three formats apart should hear about the cheaper way.
   const upgrade = books.map((book) => {
@@ -72,6 +72,6 @@ export async function priceCart(cart, { country = 'NG', state = '', method = '',
   }).find(Boolean) || null;
   return {
     lines, count, subtotal_kobo, tier, tier_discount_kobo, coupon, discount_kobo, goods_kobo, has_physical, has_digital, options, delivery, upgrade, gift: cart.g && (has_physical || cart.g.email) ? { ...cart.g, email: has_digital ? cart.g.email : '' } : null,
-    has_problem: lines.some((l) => l.problem), free_from_kobo: freeDeliveryFrom(), total_kobo: goods_kobo + (delivery?.price_kobo || 0),
+    has_problem: lines.some((l) => l.problem), total_kobo: goods_kobo + (delivery?.price_kobo || 0),
   };
 }

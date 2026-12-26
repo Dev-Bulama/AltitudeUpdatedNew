@@ -314,6 +314,7 @@
   .rich h2, .rich h3 { font-size: 1.75rem; line-height: 1.15; margin-top: 1.7em; }
   .rich ul, .rich ol { padding-left: 1.4em; list-style: disc; }
   .rich ol { list-style: decimal; }
+  .rich a { color: var(--accent-text); text-decoration: underline; text-underline-offset: 0.2em; }
   .rich li + li { margin-top: 0.6em; }
   .rich li::marker { color: var(--accent-text); }
   .rich blockquote { font-family: var(--font-serif); font-size: 1.9rem; line-height: 1.2; color: var(--accent-text); margin-block: 1.5em; text-wrap: balance; }

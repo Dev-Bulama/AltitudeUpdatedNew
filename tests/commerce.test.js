@@ -63,9 +63,9 @@ describe('delivery', () => {
     for (const country of Object.keys(COUNTRIES)) if (country !== 'NG') expect((await getDeliveryOptions({ country, state: '', weight_g: 500, goods_kobo: 1 })).length).toBeGreaterThan(0);
     expect(await getDeliveryOptions({ country: 'constructor', state: '', weight_g: 1, goods_kobo: 1 })).toEqual([]);
   });
-  it('charges by weight, frees standard delivery at the threshold and skips weekends', async () => {
+  it('charges by weight, never ships free however large the order, and skips weekends', async () => {
     const price = async (weight_g, goods_kobo) => (await getDeliveryOptions({ country: 'NG', state: 'Lagos', weight_g, goods_kobo })).find((o) => o.id === 'lagos-standard').price_kobo;
-    expect(await price(1000, 1)).toBe(250000); expect(await price(1001, 1)).toBe(300000); expect(await price(5000, 5000000)).toBe(0);
+    expect(await price(1000, 1)).toBe(250000); expect(await price(1001, 1)).toBe(300000); expect(await price(5000, 5000000)).toBe(450000);
     expect(workingDays(new Date('2026-12-18T10:00:00Z'), 1)).toBe('2026-12-21'); expect(workingDays(new Date('2026-12-24T10:00:00Z'), 1)).toBe('2026-12-28');
   });
 });
@@ -76,7 +76,7 @@ describe('checkout', () => {
     expect(text).not.toContain('Street address'); expect(text).not.toContain('Delivery method');
     expect((await pay(b, { ...contact, payment: 'paystack' })).headers.location).toBe('/order/complete');
     const done = (await b.get('/order/complete')).text;
-    expect(done).toContain('data-autostart'); expect(done).not.toContain('Coming by post');
+    expect(done).toContain('data-autostart'); expect(done).not.toContain('What we are shipping');
     expect((await b.get('/cart')).text).toContain('Your cart is empty');
   });
   it('makes print buyers give an address, and says what is missing', async () => {
@@ -84,11 +84,11 @@ describe('checkout', () => {
     expect(res.status).toBe(422); for (const m of ['Enter the street address', 'Choose a state', 'local government area', 'phone number the courier']) expect(res.text).toContain(m);
     await pay(b, { ...contact, ...address, payment: 'paystack' });
     const done = (await b.get('/order/complete')).text;
-    expect(done).toContain('₦17,500'); expect(done).toContain('Coming by post'); expect(done).not.toContain('data-autostart');
+    expect(done).toContain('₦17,500'); expect(done).toContain('What we are shipping'); expect(done).not.toContain('data-autostart');
   });
   it('releases the digital part of a mixed order and ships the rest', async () => {
     const b = buyer(cartOf([[13, 'complete', 1]])); await pay(b, { ...contact, ...address, payment: 'paypal' });
-    const done = (await b.get('/order/complete')).text; expect(done).toContain('data-autostart'); expect(done).toContain('data-chapters'); expect(done).toContain('Coming by post');
+    const done = (await b.get('/order/complete')).text; expect(done).toContain('data-autostart'); expect(done).toContain('data-chapters'); expect(done).toContain('What we are shipping');
   });
   it('stops if the amount changed during payment', async () => {
     const b = buyer(cartOf([[13, 'ebook', 1]])); await b.post('/checkout', { action: 'pay', ...contact, payment: 'paypal' });

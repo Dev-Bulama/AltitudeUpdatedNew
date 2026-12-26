@@ -132,3 +132,4 @@
 | 128 | The first page inside the 3D book has its own words, edited with the book, and they win over the free sample | The owner chose a quotation for it. A sample added later should not push it out |
 | 129 | The back cover on the site is set from the owner's document, in light ink on the jacket's stone | Their words, fonts and layout. Black on white would not match the front |
 | 130 | Staff tick the countries the shop posts to. Checkout and the delivery page read the same list | A page that promises a country checkout refuses loses the reader and the sale |
+| 131 | Free delivery is gone from the cart, checkout, settings and delivery page | The owner never offers it, and a setting nobody uses can be switched on by mistake |

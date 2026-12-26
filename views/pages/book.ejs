@@ -1,9 +1,9 @@
 <% const author = book.authors[0], stock = (f) => f.type === 'physical' && f.stock > 0 && f.stock <= 5;
 const info = (f) => ({
-  physical: { head: !f.is_available ? 'Out of stock in print' : stock(f) ? `Only ${f.stock} left` : 'In stock', text: f.is_available ? 'Posted to your address with tracking. You will see the delivery cost and dates at checkout.' : 'The other formats are ready to read or hear now.', cta: `Add ${(f.label || '').toLowerCase()} to cart` },
+  physical: { head: !f.is_available ? 'Out of stock in print' : stock(f) ? `Only ${f.stock} left` : 'In stock', text: f.is_available ? 'Shipped to your address with tracking. You will see the delivery cost and dates at checkout.' : 'The other formats are ready to read or hear now.', cta: `Add ${(f.label || '').toLowerCase()} to cart` },
   ebook: { head: f.is_available ? 'Ready as soon as you pay' : 'Coming soon', text: !f.is_available ? 'The ebook is not on sale yet.' : `${f.files?.length ? `${f.files.join(' and ')}${f.file_size_kb ? `, ${fileSize(f.file_size_kb)}` : ''}. ` : ''}Download it, or read it in My Library.`, cta: 'Add ebook to cart' },
   audiobook: { head: f.is_available ? 'Ready as soon as you pay' : 'Coming soon', text: !f.is_available ? 'The audiobook is not on sale yet.' : `${f.duration_minutes ? `${duration(f.duration_minutes)} in ${f.chapter_count} chapters. ` : ''}Stream it here, or download the chapters.`, cta: 'Add audiobook to cart' },
-  complete: { head: f.is_available ? 'All three formats together' : f.why_not === 'Coming soon' ? 'Coming soon' : 'Not available while print is out of stock', text: `The printed book by post, with the ebook and audiobook straight away. Bought separately: ${money(f.parts_total_kobo || 0)}.`, cta: 'Add Complete Edition to cart' },
+  complete: { head: f.is_available ? 'All three formats together' : f.why_not === 'Coming soon' ? 'Coming soon' : 'Not available while print is out of stock', text: `The printed book shipped to you, with the ebook and audiobook straight away. Bought separately: ${money(f.parts_total_kobo || 0)}.`, cta: 'Add Complete Edition to cart' },
 }[f.type]);
 const audio = book.formats.find((f) => f.type === 'audiobook'), print = book.formats.find((f) => f.type === 'physical'), ebook = book.formats.find((f) => f.type === 'ebook');
 const now = info(selected);

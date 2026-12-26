@@ -130,7 +130,7 @@ export const getDelivery = async () => ({ zones: store.deliveryZones.map((z) => 
 /** Delivery prices from the settings form, checked. */
 export async function readDelivery(body) {
   const errors = {}, get = (name, schema) => { const p = schema.safeParse(body[name]); if (!p.success) { errors[name] = p.error.issues[0].message; return 0; } return p.data; };
-  const free_from_kobo = get('free_from', naira), rates = store.deliveryRates.map((r) => ({ id: r.id, base_kobo: get(`${r.id}-base`, naira), per_kg_kobo: get(`${r.id}-kg`, naira), min_days: get(`${r.id}-min`, count(90)), max_days: get(`${r.id}-max`, count(90)) }));
+  const rates = store.deliveryRates.map((r) => ({ id: r.id, base_kobo: get(`${r.id}-base`, naira), per_kg_kobo: get(`${r.id}-kg`, naira), min_days: get(`${r.id}-min`, count(90)), max_days: get(`${r.id}-max`, count(90)) }));
   for (const r of rates) if (r.max_days < r.min_days) errors[`${r.id}-max`] = 'The slowest time cannot be shorter than the fastest.';
-  return Object.keys(errors).length ? { errors } : { free_from_kobo, rates };
+  return Object.keys(errors).length ? { errors } : { rates };
 }

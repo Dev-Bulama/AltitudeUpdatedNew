@@ -10,7 +10,7 @@ import { db, json, sqlDate } from '../db/connection.js';
 import { migrate } from '../db/migrations.js';
 import { fromRow } from '../db/rows.js';
 import { seedBase } from '../db/seed.js';
-import { importChannel, importClosingPartners, importDelivery, importOpening, importPartners, importSite, importWebsite, importWhy, removeClosing } from '../db/site-import.js';
+import { importChannel, importClosingPartners, importDelivery, importShipping, importOpening, importPartners, importSite, importWebsite, importWhy, removeClosing } from '../db/site-import.js';
 import { resources } from '../data/site-content.js';
 
 export const store = {};
@@ -34,7 +34,7 @@ async function publishDue() {
   }
 }
 async function load() {
-  if (!prepared) { await migrate(db); await seedBase(db); await importSite(db); await importPartners(db); await importChannel(db); await importWebsite(db); await importOpening(db); await importWhy(db); await importClosingPartners(db); await removeClosing(db); await importDelivery(db); prepared = true; }
+  if (!prepared) { await migrate(db); await seedBase(db); await importSite(db); await importPartners(db); await importChannel(db); await importWebsite(db); await importOpening(db); await importWhy(db); await importClosingPartners(db); await removeClosing(db); await importDelivery(db); await importShipping(db); prepared = true; }
   await publishDue();
   const all = async (table, order = 'id') => (await db(table).orderBy(order)).map((r) => fromRow(table, r));
   // In turn, not at once: a refresh must not take every connection in the pool.

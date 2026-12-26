@@ -1,4 +1,4 @@
-// Countries the shop can post to, by region. Which of them it does post to is
+// Countries the shop can ship to, by region. Which of them it does ship to is
 // chosen under Settings, Delivery. Places under broad trade sanctions or with
 // no dependable post are left out: Belarus, Cuba, Iran, North Korea, Russia, Syria.
 const list = (text) => Object.fromEntries(text.split('|').map((x) => [x.slice(0, 2), x.slice(3)]));

@@ -79,18 +79,18 @@ describe.skipIf(!TEST_DB_NAME)('buying', () => {
   });
   it('a mixed order opens the ebook at once and posts the rest', async () => {
     const b = browserFor(app), before = await stock(), o = await buy(b, [['ebook', 1], ['physical', 1]], { ...address, email: 'mixed@example.com' }); expect(o.status).toBe('paid'); expect(await stock()).toBe(before - 1); expect((await b.get('/files/1')).status).toBe(200);
-    const page = (await b.get('/order/complete')).text; expect(page).toContain('Download EPUB'); expect(page).toContain('Coming by post'); await db('book_formats').where({ book_id: 13, type: 'physical' }).update({ stock: before }); await refresh();
+    const page = (await b.get('/order/complete')).text; expect(page).toContain('Download EPUB'); expect(page).toContain('What we are shipping'); await db('book_formats').where({ book_id: 13, type: 'physical' }).update({ stock: before }); await refresh();
   });
   it('a print order needs an address, charges delivery once, and takes one copy', async () => {
     const b = browserFor(app), before = await stock(); await add(b, 'physical'); const bad = await b.post('/checkout', { name: 'A', email: 'ada@example.com', payment: 'paystack', action: 'pay' }); expect(bad.status).toBe(422); expect(await db('orders').where({ name: 'A' }).first()).toBeUndefined();
     const p = await checkout(b, [], address); expect(Number(p.amount_minor)).toBe(1500000 + 250000); expect(await stock()).toBe(before); bank.pay(p); await b.get(`/checkout/return/${p.reference}`); expect(await stock()).toBe(before - 1);
-    const page = (await b.get('/order/complete')).text; expect(page).toContain('Coming by post'); expect(page).toContain('1 Test Road'); expect((await b.get('/files/1')).status).toBe(403);
+    const page = (await b.get('/order/complete')).text; expect(page).toContain('What we are shipping'); expect(page).toContain('1 Test Road'); expect((await b.get('/files/1')).status).toBe(403);
   });
   it('the same message three times, and the customer, fulfil once', async () => {
     const b = browserFor(app), before = await stock(), p = await checkout(b, [['complete', 1]], address); bank.pay(p);
     const all = await Promise.all([hook(p.reference), hook(p.reference), hook(p.reference), b.get(`/checkout/return/${p.reference}`)]); expect(all.map((r) => r.status)).toEqual([200, 200, 200, 303]);
     expect(await stock()).toBe(before - 1); expect(await db('stock_movements').where({ reason: 'Sold' }).where('reference', (await order(p.order_id)).number)).toHaveLength(1); expect(await db('order_events').where({ order_id: p.order_id })).toHaveLength(1); expect(await db('email_queue').where({ order_id: p.order_id })).toHaveLength(1);
-    expect((await db('payment_events').where({ reference: p.reference })).map((e) => e.times_seen)).toEqual([3]); const text = (await b.get('/order/complete')).text; for (const t of ['Download EPUB', 'data-chapters', 'Coming by post', 'Download all chapters']) expect(text).toContain(t);
+    expect((await db('payment_events').where({ reference: p.reference })).map((e) => e.times_seen)).toEqual([3]); const text = (await b.get('/order/complete')).text; for (const t of ['Download EPUB', 'data-chapters', 'What we are shipping', 'Download all chapters']) expect(text).toContain(t);
   });
   it('refuses a message with a wrong signature, or about a payment nobody made', async () => {
     const p = await checkout(browserFor(app), [['ebook', 1]]); bank.pay(p); const raw = JSON.stringify({ event: 'charge.success', data: { reference: p.reference } });
