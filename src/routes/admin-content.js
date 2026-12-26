@@ -4,6 +4,7 @@ import express from 'express';
 import { z } from 'zod';
 import { MOODS } from '../data/moods.js';
 import { db } from '../db/connection.js';
+import { barcodeSvg, isbnFormat, readIsbn } from '../lib/isbn.js';
 import { sameOrigin } from '../lib/forms.js';
 import { CORE_SETTINGS } from '../lib/settings.js';
 import { blankProps, SECTION_TYPES, safeUrl, Sections } from '../lib/sections.js';
@@ -39,6 +40,20 @@ export function contentRoutes(router, get, change) {
   get('/books', 'books', 'Books', async (req) => load.books(str(req.query.q)));
   get('/books/:id', 'book', (d) => d.book?.title || 'Add a book', async (req) => load.book(req.params.id));
   get('/books/:id/files', 'files', (d) => `Files for ${d.book.title}`, async (req) => { const book = await admin.getAdminBook(num(req.params.id)); return book && { book, files: await admin.listFiles(book.id), storageProblem: media.storageProblem }; });
+  // The barcode asks for its number in a pop-up; the same address is a page
+  // of its own without JavaScript.
+  const barcode = async (req) => { const book = await admin.getAdminBook(num(req.params.id)); if (!book) return null; const isbn = isbnFormat(book.formats)?.isbn || ''; return { book, isbn, ready: Boolean(isbn && readIsbn(isbn).isbn), did: '', posted: null, errors: {} }; };
+  const showBarcode = (req, res, data, status = 200) => { res.vary('X-Fragment').set('Cache-Control', 'private, no-store').status(status); return req.get('x-fragment') ? res.fragment('partials/admin/barcode', { popup: true, ...data }) : page(res, 'barcode', `Barcode for ${data.book.title}`, data, status); };
+  router.get('/admin/books/:id/barcode', async (req, res, next) => { const data = await barcode(req); return data ? showBarcode(req, res, { ...data, did: req.query.saved === '1' ? 'Nothing is saved in this preview.' : '' }) : next(); });
+  router.get('/admin/books/:id/barcode.svg', async (req, res, next) => {
+    const data = await barcode(req); if (!data?.ready) return next(); const isbn = readIsbn(data.isbn).isbn;
+    if (req.query.save === '1') res.attachment(`isbn-${isbn.replaceAll('-', '')}.svg`);
+    return res.set('Cache-Control', 'private, no-store').type('image/svg+xml').send(barcodeSvg(isbn, { scale: Math.min(num(str(req.query.scale)), 40) }));
+  });
+  post('/books/:id/barcode', async (req, res, next) => {
+    const data = await barcode(req); if (!data) return next(); const r = await edit.saveIsbn(req, data.book.id, req.body);
+    return r.errors ? showBarcode(req, res, { ...data, errors: r.errors, posted: req.body }, 422) : showBarcode(req, res, { ...(await barcode(req)), did: 'Barcode ready. The ISBN is saved with the book.' });
+  });
   get('/books/:kind/:id', 'term', (d) => d.row.name, async (req) => load.term(req.params.kind, req.params.id));
   post('/books/import', async (req, res) => {
     const csv = str(req.body.csv, 1_000_000), dry = req.body.action !== 'confirm', r = await edit.importBooks(req, csv, { dry });

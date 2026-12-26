@@ -126,3 +126,6 @@
 | 122 | A cart reminder starts from an unpaid order, not from a cart | The cart lives in the browser and has no email. Only people who pressed Pay gave us an address |
 | 123 | One reminder, three hours after, never twice in two weeks, and none to anyone who turned off any email | Helpful once, a nuisance after that. Checkout says it may come |
 | 124 | The button in a reminder brings back the books, never the address | The email address may have been typed wrong |
+| 125 | Barcodes are EAN-13, drawn as shapes on the server | The standard for books. No package, and a printer needs no font |
+| 126 | A mistyped or repeated ISBN is refused everywhere it can be typed. Ten digits become thirteen | A wrong number on a printed cover cannot be taken back |
+| 127 | The header shows the stacked logo from the footer, in a taller bar | Asked for by the owner. Smaller than this, "Within" cannot be read |

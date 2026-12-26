@@ -67,7 +67,7 @@ pagesRouter.get('/authors/:slug', async (req, res, next) => {
   const author = await getAuthorBySlug(req.params.slug);
   if (!author) return next();
   const { origin } = res.locals, photo = `${face(author)}-400.webp`;
-  return res.page('pages/author', { title: author.name, description: author.short_bio, author, entries: await listEntries({ author_id: author.id }), ogImage: photo, jsonLd: { '@context': 'https://schema.org', '@type': 'Person', name: author.name, description: author.short_bio, url: origin + author.url, image: origin + photo } });
+  return res.page('pages/author', { title: author.name, description: author.short_bio, author, entries: await listEntries({ author_id: author.id }), ogImage: photo, jsonLd: { '@context': 'https://schema.org', '@type': 'Person', name: author.name, description: author.short_bio, url: origin + author.url, ...(author.website ? { sameAs: [author.website] } : {}), image: origin + photo } });
 });
 pagesRouter.get('/policies', (req, res) => res.redirect(302, '/policies/privacy'));
 // Any page made in the page builder. Must be the last route.

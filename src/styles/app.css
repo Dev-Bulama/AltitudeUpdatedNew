@@ -12,7 +12,7 @@
 }
 
 @layer base {
-  html { background: var(--bg); color: var(--ink); scroll-padding-top: 6rem; -webkit-text-size-adjust: 100%; }
+  html { background: var(--bg); color: var(--ink); scroll-padding-top: 7rem; -webkit-text-size-adjust: 100%; }
   [data-theme='dark'] { color-scheme: dark; }
   [data-theme='light'] { color-scheme: light; }
   body { font: 400 1rem/1.6 var(--font-sans); overflow-x: clip; }
@@ -256,6 +256,7 @@
   .data { width: 100%; }
   .data th { text-align: left; font-size: 0.9rem; font-weight: 600; color: var(--muted); padding: 0.9rem 1.15rem 0.6rem; }
   .data td { padding: 0.55rem 1.15rem; border-top: 1px solid var(--border); vertical-align: middle; }
+  @media (min-width: 768px) and (max-width: 1279px) { .data td, .data th { padding-inline: 0.65rem; } }
   .cell { display: flex; align-items: center; gap: 0.8rem; overflow-wrap: break-word; }
   @media (max-width: 767px) { .cell { overflow-wrap: anywhere; } }
   @media (max-width: 767px) { /* rows become cards */

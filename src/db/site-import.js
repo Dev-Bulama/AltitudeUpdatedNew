@@ -100,3 +100,10 @@ export const importChannel = (db) => improveHome(db, 'site_import_channel', 'Hom
   const old = (s) => s.props?.cta2?.url === 'https://www.youtube.com/watch?v=MLpWrANjFbI', { cta2 } = site.pages[0].sections.find((s) => s.id === 'truth').props;
   return sections?.some?.(old) ? sections.map((s) => (old(s) ? { ...s, props: { ...s.props, cta2: { label: s.props.cta2.label === 'Play our reels' ? cta2.label : s.props.cta2.label, url: cta2.url } } } : s)) : null;
 });
+/** Once: the author's own site, where staff have not given one. */
+export const importWebsite = (db) => db.transaction(async (trx) => {
+  const [{ affectedRows }] = await trx.raw('INSERT IGNORE INTO settings (name, value) VALUES (?, ?)', ['site_import_website', JSON.stringify({ at: new Date().toISOString() })]); if (!affectedRows) return false;
+  const row = await trx('authors').where({ slug: dukeOfotare.slug }).first(), a = row && fromRow('authors', row); if (!a || a.website) return true;
+  const { id, updated_at, ...rest } = a; await trx('authors').where({ id }).update(toRow('authors', { ...rest, website: dukeOfotare.website }));
+  await trx('audit_logs').insert({ actor: 'system', role: '', action: 'Changed an author', item: `${a.name}: link to ${dukeOfotare.website}`, created_at: sqlDate() }); return true;
+});

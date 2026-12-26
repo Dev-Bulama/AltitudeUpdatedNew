@@ -41,6 +41,19 @@ describe.skipIf(!TEST_DB_NAME)('saving content', () => {
     await staff.post('/admin/books/13', real({ stock: '60', stock_was: '50' })); expect((await db('book_formats').where(f).first()).stock).toBe(57); await staff.post('/admin/books/13', real({ stock: '50', stock_was: '50' })); expect((await db('book_formats').where(f).first()).stock).toBe(57);
     expect((await staff.post('/admin/books/13', real({ stock: '0', stock_was: '90' }))).status).toBe(422); expect(await db('stock_movements').orderBy('id').first()).toMatchObject({ change_by: 10, stock_after: 57 });
   });
+  it('makes a barcode from an ISBN, refuses wrong and repeated ones, and keeps support out', async () => {
+    const url = '/admin/books/13/barcode', svg = () => staff.agent.get(`${url}.svg`).buffer().parse((r, cb) => { let t = ''; r.on('data', (d) => { t += d; }); r.on('end', () => cb(null, t)); });
+    expect((await staff.get('/admin/books')).text).toContain('Generate barcode'); expect((await staff.get(url)).text).toContain('barcode-isbn'); expect((await svg()).status).toBe(404); expect((await support.post(url, { isbn: '9780306406157' })).status).toBe(403);
+    const no = await staff.post(url, { isbn: '978-0-306-40615-8' }); expect(no.status).toBe(422); expect(no.text).toContain('One digit of that ISBN is wrong'); expect(no.text).toContain('978-0-306-40615-8');
+    const yes = await staff.agent.post(url).set('X-Fragment', '1').type('form').send({ _csrf: staff.token(), isbn: 'ISBN 0-306-40615-2' }); expect(yes.status).toBe(200); expect(yes.text).toContain('data-isbn="978-0-306-40615-7"'); expect(yes.text).not.toContain('<html');
+    const file = await svg(); expect(file.headers['content-type']).toContain('image/svg+xml'); expect(file.body).toContain('ISBN 978-0-306-40615-7'); expect(await last('Changed an ISBN')).toBeTruthy(); expect((await site('/books/no-excuses-no-miracles')).text).toContain('978-0-306-40615-7'); expect((await site(`${url}.svg`)).status).toBe(303);
+    expect((await staff.post('/admin/books/101/barcode', { isbn: '9780306406157' })).text).toContain('That ISBN belongs to No Excuses. No Miracles.'); expect((await staff.post('/admin/books/13', real({ isbn: '123' }))).text).toContain('An ISBN has 13 digits'); await staff.post('/admin/books/13', real());
+  });
+  it('links to the author\'s own site, once, and staff can change it', async () => {
+    const { importWebsite } = await import('../src/db/site-import.js'), link = 'href="https://dukeofotare.com/"', own = () => db('authors').where({ id: 5 }).first(); for (const u of ['/about', '/authors/duke-ofotare', '/books/no-excuses-no-miracles', '/']) expect((await site(u)).text, u).toContain(link);
+    const kept = (await own()).details, d = JSON.parse(typeof kept === 'string' ? kept : JSON.stringify(kept)); delete d.website; await db('authors').where({ id: 5 }).update({ details: JSON.stringify(d) }); await db('settings').where({ name: 'site_import_website' }).del(); await importWebsite(db); expect(JSON.stringify((await own()).details)).toContain('dukeofotare.com'); expect(await importWebsite(db)).toBe(false);
+    expect((await staff.post('/admin/books/authors/5', { name: 'Duke Ofotare', slug: 'duke-ofotare', website: 'javascript:alert(1)' })).status).toBe(422); await refresh();
+  });
   it('makes a book, asks for a cover before publishing, then plans it for later', async () => {
     const r = await staff.post('/admin/books/new', book({ description: '<p>Hi<script>alert(1)</script></p>' })); const id = Number(/books\/(\d+)/.exec(r.headers.location)[1]); expect((await site('/books/a-test-title')).status).toBe(404); expect((await staff.get(`/admin/books/${id}`)).text).toContain('A Test Title');
     expect((await db('books').where({ id }).first()).description).toBe('<p>Hi</p>'); expect((await staff.post(`/admin/books/${id}`, book({ slug: 'a-test-title', status: 'published' }))).text).toContain('Choose a front cover');

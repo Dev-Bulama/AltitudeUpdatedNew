@@ -1,9 +1,8 @@
 // Shop settings: one list draws the form, checks the input and gives defaults.
 import { z } from 'zod';
-import { count, line } from './fields.js';
+import { count, line, webAddress } from './fields.js';
 
 const email = z.string().trim().max(254).default('').pipe(z.union([z.literal(''), z.email('Enter an email address like name@example.com.')]));
-const web = z.string().trim().max(200).default('').refine((v) => !v || /^https:\/\/[^\s<>"']+$/.test(v), 'Use a link that starts with https://');
 export const CORE_SETTINGS = [
   { id: 'brand', group: 'store', label: 'Brand', fields: [
     { name: 'store_name', label: 'Shop name', max: 60, schema: line(60, 'Enter the shop name.') }, { name: 'tagline', label: 'Tagline', max: 140, schema: line(140) },
@@ -12,8 +11,8 @@ export const CORE_SETTINGS = [
     { name: 'legal_name', label: 'Company line at the foot of every page', max: 160, initial: 'Altitude Formation Inc., carrying on business as Altitude Within', schema: line(160) }, { name: 'about', label: 'Short text at the foot of every page', max: 300, rows: 2, initial: 'To empower individuals globally with transformative tools that elevate mindset, productivity, and personal growth.', schema: line(300) },
     { name: 'consent_text', label: 'Words beside the box for joining the email list', max: 800, rows: 5, hint: 'Shown wherever people can join. The words Privacy Policy become a link.', initial: 'Yes, I would like to receive emails from Altitude Within, operated by Altitude Formation Inc., including updates, resources, book and product news, and occasional promotional messages. I understand that I may unsubscribe at any time. By submitting your information, you acknowledge that your personal information will be handled in accordance with our Privacy Policy.', schema: line(800, 'Say what people agree to.') },
     { name: 'location', label: 'Location', max: 120, optional: true, initial: 'Ontario, Canada', schema: line(120) }, { name: 'hours', label: 'Hours', max: 80, optional: true, initial: 'Monday to Friday, 9:00 to 18:00', schema: line(80) },
-    { name: 'facebook', label: 'Facebook', max: 200, optional: true, initial: 'https://www.facebook.com/thealtitudecode', schema: web }, { name: 'instagram', label: 'Instagram', max: 200, optional: true, initial: 'https://www.instagram.com/altitudewithin', schema: web },
-    { name: 'youtube', label: 'YouTube', max: 200, optional: true, initial: 'https://www.youtube.com/@AltitudeWithin', schema: web }, { name: 'tiktok', label: 'TikTok', max: 200, optional: true, initial: 'https://www.tiktok.com/@altitudewithin', schema: web }] },
+    { name: 'facebook', label: 'Facebook', max: 200, optional: true, initial: 'https://www.facebook.com/thealtitudecode', schema: webAddress }, { name: 'instagram', label: 'Instagram', max: 200, optional: true, initial: 'https://www.instagram.com/altitudewithin', schema: webAddress },
+    { name: 'youtube', label: 'YouTube', max: 200, optional: true, initial: 'https://www.youtube.com/@AltitudeWithin', schema: webAddress }, { name: 'tiktok', label: 'TikTok', max: 200, optional: true, initial: 'https://www.tiktok.com/@altitudewithin', schema: webAddress }] },
   { id: 'tax', group: 'tax', label: 'Tax', fields: [
     { name: 'tax_rate', label: 'Rate, percent', inputmode: 'decimal', initial: '0', hint: 'Counted as part of your prices, and shown on invoices. Ask your accountant: books may be exempt.', schema: z.coerce.number('Enter a percentage, such as 7.5.').min(0, 'Enter zero or more.').max(50, 'That rate looks too high.') }, { name: 'tax_id', label: 'Tax number on invoices', optional: true, max: 40, schema: line(40) }] },
   { id: 'email', group: 'email', label: 'Email', fields: [

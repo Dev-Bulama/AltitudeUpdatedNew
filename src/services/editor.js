@@ -5,7 +5,8 @@ import { z } from 'zod';
 import { db, sqlDate } from '../db/connection.js';
 import { fromRow, toRow } from '../db/rows.js';
 import { MOODS } from '../data/moods.js';
-import { count, flag, line, lines, localTime, many, maybe, naira, picture, slug, slugify, timing } from '../lib/fields.js';
+import { count, flag, isbnField, line, lines, localTime, many, maybe, naira, picture, slug, slugify, timing, webAddress } from '../lib/fields.js';
+import { digits, isbnFormat } from '../lib/isbn.js';
 import { fieldErrors } from '../lib/forms.js';
 import { cleanHtml } from '../lib/sanitize.js';
 import { refresh, store } from '../lib/store.js';
@@ -49,7 +50,7 @@ const Book = z.object({
   slug, seo_title: line(120), seo_description: line(300), language: line(60, 'Enter the language.'), status: z.enum(['published', 'draft', 'scheduled', 'archived']), publish_at: localTime,
   author: count(1e9, 'Choose an author.'), category: count(1e9, 'Choose a subject.'), series: maybe(count(1e9)), related: many, cover: picture, back_cover: picture, cover_color: z.string().regex(/^#[0-9a-f]{6}$/i, 'Choose a colour.').default('#5b4214'),
   moods: z.union([z.string(), z.array(z.string())]).optional().transform((v) => [v ?? []].flat().filter((m) => Object.hasOwn(MOODS, m))), dedication_kobo: maybe(naira).transform((v) => v || null),
-  is_featured: flag, details_pending: flag, binding: line(40), stock: whole, stock_was: whole, weight_g: maybe(count(20000, 'Enter the weight in grams, such as 450.')), pages: whole, dimensions: line(40), isbn: line(20), narrator: line(120),
+  is_featured: flag, details_pending: flag, binding: line(40), stock: whole, stock_was: whole, weight_g: maybe(count(20000, 'Enter the weight in grams, such as 450.')), pages: whole, dimensions: line(40), isbn: maybe(isbnField), narrator: line(120),
 });
 export async function saveBook(req, id, form) {
   const parsed = Book.safeParse(form), formats = Object.fromEntries(TYPES.map((t) => [t, Format.safeParse({ active: form[`${t}_active`], price: fromDollars(form[`${t}_price`]), sale: fromDollars(form[`${t}_sale`]) })])), errors = parsed.success ? {} : fieldErrors(parsed.error);
@@ -71,7 +72,7 @@ export async function saveBook(req, id, form) {
     const [first] = await trx('book_authors').where({ book_id }).orderBy('position'); if (first?.author_id !== author) { await trx('book_authors').where({ book_id }).where((q) => q.where({ position: 0 }).orWhere({ author_id: author })).del(); await trx('book_authors').insert({ book_id, author_id: author, position: 0 }); }
     await trx('related_books').where({ book_id }).del(); const others = related.filter((r) => r !== book_id).slice(0, 12); if (others.length) await trx('related_books').insert(others.map((related_id, position) => ({ book_id, related_id, position })));
     await record(req, trx, 'a book', book.title, old && { ...old, description: undefined }, { ...plain, ...when, slug: book.slug, category_id: category, series_id: series, description: undefined });
-    const rows = await trx('book_formats').where({ book_id }).forUpdate();
+    const rows = await trx('book_formats').where({ book_id }).forUpdate(); if (isbn) await freeIsbn(trx, isbn, book_id);
     for (const t of TYPES) {
       const f = formats[t].data, row = rows.find((r) => r.type === t), was = row && fromRow('book_formats', row); if (!row && !f.active) continue;
       const extra = t === 'physical' ? { weight_g, isbn: isbn || null, binding: binding || 'Paperback', pages, dimensions: dimensions || null } : t === 'ebook' ? { pages } : t === 'audiobook' ? { narrator: narrator || null } : {};
@@ -85,6 +86,20 @@ export async function saveBook(req, id, form) {
     return { id: book_id };
   });
 }
+/** The other book that already has this ISBN, however its hyphens are placed. */
+const isbnOwner = async (trx, isbn, book_id) => (await trx('book_formats').join('books', 'books.id', 'book_formats.book_id').whereNot({ book_id }).whereRaw("REPLACE(isbn, '-', '') = ?", [digits(isbn)]).first('books.title'))?.title;
+const freeIsbn = async (trx, isbn, book_id) => { const taken = await isbnOwner(trx, isbn, book_id); if (taken) refuse('isbn', `That ISBN belongs to ${taken}. Every book needs its own.`); };
+/** The number behind a book's barcode. Kept on the printed version, or on the
+ *  first format of a book that is not printed. */
+export async function saveIsbn(req, book_id, form) {
+  const parsed = z.object({ isbn: isbnField }).safeParse({ isbn: typeof form.isbn === 'string' ? form.isbn : '' }); if (!parsed.success) return { errors: fieldErrors(parsed.error) };
+  return save(async (trx) => {
+    const book = await read(trx, 'books', book_id), format = isbnFormat(await trx('book_formats').where({ book_id }).forUpdate()), { isbn } = parsed.data;
+    if (!format) refuse('isbn', 'Add a price for a format of this book first.');
+    await freeIsbn(trx, isbn, book_id); await trx('book_formats').where({ id: format.id }).update({ isbn });
+    await record(req, trx, 'an ISBN', book.title, { isbn: format.isbn }, { isbn }); return { isbn };
+  });
+}
 /** The only way stock changes. Refuses to go below nothing. */
 export async function changeStock(req, trx, { format_id, change_by, reason, reference = null, item = '' }) {
   const done = await trx('book_formats').where({ id: format_id }).whereRaw('CAST(COALESCE(stock, 0) AS SIGNED) + ? >= 0', [change_by]).update({ stock: trx.raw('CAST(COALESCE(stock, 0) AS SIGNED) + ?', [change_by]) });
@@ -95,7 +110,7 @@ export async function changeStock(req, trx, { format_id, change_by, reason, refe
 }
 
 export const TERMS = {
-  authors: { one: 'author', table: 'authors', path: '/authors', schema: z.object({ name: line(160, 'Enter the name.'), slug, role: line(160), short_bio: line(1000), biography: z.string().max(12000).default('').transform((v) => v.split(/\r?\n\s*\r?\n/).map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean)), quote: line(300), portrait: picture, is_photo: flag, feature: picture, feature_alt: line(300) }) },
+  authors: { one: 'author', table: 'authors', path: '/authors', schema: z.object({ name: line(160, 'Enter the name.'), slug, role: line(160), website: webAddress, short_bio: line(1000), biography: z.string().max(12000).default('').transform((v) => v.split(/\r?\n\s*\r?\n/).map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean)), quote: line(300), portrait: picture, is_photo: flag, feature: picture, feature_alt: line(300) }) },
   subjects: { one: 'subject', table: 'categories', path: '/categories', schema: z.object({ name: line(120, 'Enter the name.'), slug, description: line(1000) }) },
   series: { one: 'series', table: 'series', path: null, schema: z.object({ name: line(160, 'Enter the name.'), slug }) },
   collections: { one: 'collection', table: 'collections', path: '/collections', schema: z.object({ name: line(160, 'Enter the name.'), slug, description: line(1000), books: many }) },
@@ -225,7 +240,7 @@ export function parseCsv(text) {
   return { keys, rows: body.map((r) => Object.fromEntries(keys.map((k, i) => [k, (r[i] ?? '').trim()]))) };
 }
 export const CSV_COLUMNS = ['title', 'author', 'subject', 'hook', 'format', 'price', 'sale_price', 'stock', 'weight_g', 'isbn'];
-const Row = z.object({ title: line(200, 'title is missing'), author: line(160).default(''), subject: line(120).default(''), hook: line(200).default(''), format: z.string().toLowerCase().transform((v) => ({ print: 'physical', complete_edition: 'complete', 'complete edition': 'complete' }[v] || v)).pipe(z.enum(TYPES, 'format must be print, ebook, audiobook or complete')), price: naira, sale_price: maybe(naira), stock: whole, weight_g: whole, isbn: line(20).default('') });
+const Row = z.object({ title: line(200, 'title is missing'), author: line(160).default(''), subject: line(120).default(''), hook: line(200).default(''), format: z.string().toLowerCase().transform((v) => ({ print: 'physical', complete_edition: 'complete', 'complete edition': 'complete' }[v] || v)).pipe(z.enum(TYPES, 'format must be print, ebook, audiobook or complete')), price: naira, sale_price: maybe(naira), stock: whole, weight_g: whole, isbn: maybe(isbnField) });
 /** With `dry`, does everything and then undoes it, so the preview is the truth. */
 export async function importBooks(req, text, { dry }) {
   const { keys, rows } = parseCsv(text), done = [], problems = [];
@@ -241,6 +256,7 @@ export async function importBooks(req, text, { dry }) {
         let author = await trx('authors').where({ name: r.author }).first(); if (!author) { const id = await write(trx, 'authors', { name: r.author, slug: slugify(r.author), is_demo: false, short_bio: '', biography: [], portrait: null }); author = { id }; done.push([r.author, 'New author', '']); }
         const id = await write(trx, 'books', { title: r.title, slug: s, subtitle: '', hook: r.hook, description: '', status: 'draft', language: 'English', cover_color: '#5b4214', category_id: subject.id, series_id: null, published_at: null, is_featured: false, is_demo: false, art: null, tags: [], toc: [], who_for: [], faq: [], sample: null, inside: null }); await trx('book_authors').insert({ book_id: id, author_id: author.id, position: 0 }); book = { id, title: r.title }; done.push([r.title, 'New book', 'Saved as a draft']);
       }
+      const taken = r.isbn && await isbnOwner(trx, r.isbn, book.id); if (taken) { problems.push(`Row ${i + 2}: that ISBN belongs to ${taken}.`); continue; }
       const old = await trx('book_formats').where({ book_id: book.id, type: r.format }).forUpdate().first(), next = { price_kobo: r.price, sale_price_kobo: r.sale_price, ...(r.weight_g !== null ? { weight_g: r.weight_g } : {}), ...(r.isbn ? { isbn: r.isbn } : {}) };
       const format_id = old ? old.id : await write(trx, 'book_formats', { book_id: book.id, type: r.format, sku: `AW-${String(book.id).padStart(3, '0')}-${r.format.slice(0, 2).toUpperCase()}`, stock: r.format === 'physical' ? 0 : null, is_active: true, ...(r.format === 'physical' ? { binding: 'Paperback' } : {}), ...next });
       if (old) await trx('book_formats').where({ id: old.id }).update(next); const c = old ? changes(old, next) : { after: next }; if (c) { await audit(req, old ? `Changed ${r.format} price or details` : `Added ${r.format}`, book.title, { ...c, trx }); done.push([book.title, r.format, c]); }

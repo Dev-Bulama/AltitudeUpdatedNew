@@ -36,6 +36,7 @@ No React, Redis, Docker, WebSockets, second service or CDN assets.
 - Reader: `/read/:id`, `client/reader.js` unpacks EPUBs in the browser; places go to `/progress/:id` (`services/progress.js`). `services/copies.js` makes PDFs with the buyer's name (`lib/pdf-mark.js`; never use `@pdf-lib/fontkit`, it crashes the process)
 - Outside scripts: `lib/embeds.js` decides where they run and widens the CSP for that page only; `services/scripts.js` saves them; `client/embeds.js` loads them
 - `priceCart(cart, { owned })` gives reader prices (`printOwner`); a line's price is `unit_kobo`, which includes a signature
+- `lib/isbn.js` checks ISBNs (`isbnField` in forms) and draws barcodes; `client/barcode.js` is the pop-up, `/admin/books/:id/barcode` the page behind it
 - Forms with buttons named `action`: read the URL with `getAttribute('action')`
 - `/admin/checks` (`services/checks.js`) tests the live setup. `client/can-3d.js` keeps the 3D book off devices without a graphics chip
 - Altitude Audit, free downloads and sign-ups: `services/growth.js`, `routes/growth.js`, `client/audit.js`, `client/free.js` (pop-up; the same address answers `X-Fragment`). Consent words are the `consent_text` setting, drawn by `partials/consent`. Free PDFs ship in `assets/free`; paid files are uploaded in admin and never committed. Old WordPress addresses: `lib/old-links.js`

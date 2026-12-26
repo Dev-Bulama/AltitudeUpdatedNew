@@ -1,5 +1,6 @@
 // Turning what people type into what we store, with messages they can act on.
 import { z } from 'zod';
+import { readIsbn } from './isbn.js';
 
 const MAX_NAIRA = 10_000_000;
 const tidy = (v) => String(v ?? '').replace(/[₦,\s]/g, '');
@@ -18,6 +19,8 @@ export const maybe = (schema) => z.unknown().optional().transform((v, ctx) => {
   const r = schema.safeParse(v); if (r.success) return r.data; ctx.addIssue({ code: 'custom', message: r.error.issues[0].message }); return z.NEVER;
 });
 export const line = (max, message) => { const s = z.string().trim().max(max, `Keep this under ${max} characters.`); return message ? s.min(1, message) : s.default(''); };
+export const webAddress = z.string().trim().max(200).default('').refine((v) => !v || /^https:\/\/[^\s<>"']+$/.test(v), 'Use a link that starts with https://');
+export const isbnField = z.string().max(40, 'That is too long for an ISBN.').transform((v, ctx) => { const r = readIsbn(v); if (r.isbn) return r.isbn; ctx.addIssue({ code: 'custom', message: r.problem }); return z.NEVER; });
 // An unticked box is not sent at all.
 export const flag = z.string().optional().transform((v) => v === '1');
 export const lines = (max) => z.string().max(20000).default('').transform((v) => v.split(/\r?\n/).map((x) => x.trim().slice(0, 300)).filter(Boolean).slice(0, max));
