@@ -1,5 +1,5 @@
 <% if (books.length) { const first = books[0];
-const payload = books.map((b) => ({ id: b.id, title: b.title, author: b.authors[0].name, hook: b.hook, color: b.cover_color, sample: b.sample || b.inside, pages: b.formats.find((f) => f.type === 'physical')?.pages || 240, front: b.images.large, back: b.images.back, spine: b.images.spine, foil: b.images.foil, poster: b.images.poster })); -%>
+const payload = books.map((b) => ({ id: b.id, title: b.title, author: b.authors[0].name, hook: b.hook, color: b.cover_color, sample: b.sample, opening: b.inside?.text, pages: b.formats.find((f) => f.type === 'physical')?.pages || 240, front: b.images.large, back: b.images.back, spine: b.images.spine, foil: b.images.foil, poster: b.images.poster })); -%>
 <section class="hero night" id="<%= id %>" aria-label="Featured books" data-hero="<%= JSON.stringify(payload) %>" style="--cover:<%= first.cover_color %>">
   <picture class="hero-room"><source media="(max-width: 767px)" srcset="/img/scenes/room-900.webp"><img src="/img/scenes/room-1920.webp" alt="" width="1920" height="1000" decoding="async"></picture>
   <div class="wrap hero-grid pb-12 pt-3 lg:py-10">

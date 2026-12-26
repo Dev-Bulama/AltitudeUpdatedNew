@@ -107,3 +107,19 @@ export const importWebsite = (db) => db.transaction(async (trx) => {
   const { id, updated_at, ...rest } = a; await trx('authors').where({ id }).update(toRow('authors', { ...rest, website: dukeOfotare.website }));
   await trx('audit_logs').insert({ actor: 'system', role: '', action: 'Changed an author', item: `${a.name}: link to ${dukeOfotare.website}`, created_at: sqlDate() }); return true;
 });
+/** Once, asked for by the owner: the new Facebook address, the words on the
+ *  first page of the 3D book, and the paperback's ISBN. Each only where staff
+ *  have not put something of their own. */
+export const importOpening = (db) => db.transaction(async (trx) => {
+  const [{ affectedRows }] = await trx.raw('INSERT IGNORE INTO settings (name, value) VALUES (?, ?)', ['site_import_opening', JSON.stringify({ at: new Date().toISOString() })]); if (!affectedRows) return false;
+  const note = (action, item) => trx('audit_logs').insert({ actor: 'system', role: '', action, item, created_at: sqlDate() }), old = 'https://www.facebook.com/thealtitudecode', now = 'https://www.facebook.com/altitudewithin/';
+  const moved = (v) => { const text = typeof v === 'string' ? v : JSON.stringify(v ?? null); return text.includes(`"${old}"`) ? text.replaceAll(`"${old}"`, `"${now}"`) : null; };
+  const company = await trx('settings').where({ name: 'company' }).first(), better = company && moved(company.value); if (better) await trx('settings').where({ name: 'company' }).update({ value: better });
+  for (const [table, column] of [['pages', 'sections'], ['page_versions', 'content']]) for (const row of await trx(table).select('id', column)) { const next = moved(row[column]); if (next) await trx(table).where({ id: row.id }).update({ [column]: next }); }
+  await note('Changed settings', `Facebook: ${now}`);
+  const row = await trx('books').where({ slug: noExcuses.slug }).first(), book = row && fromRow('books', row); if (!book) return true;
+  if (!book.inside || book.inside.heading === 'About the author') { const { id, updated_at, ...rest } = book; await trx('books').where({ id }).update(toRow('books', { ...rest, inside: noExcuses.inside })); await note('Changed a book', `${book.title}: first page of the 3D book`); }
+  const { isbn } = noExcusesFormats.find((f) => f.type === 'physical'), taken = await trx('book_formats').whereRaw("REPLACE(isbn, '-', '') = ?", [isbn.replaceAll('-', '')]).first();
+  if (!taken && await trx('book_formats').where({ book_id: book.id, type: 'physical' }).whereNull('isbn').update({ isbn })) await note('Changed an ISBN', `${book.title}: ${isbn}`);
+  return true;
+});

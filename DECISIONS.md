@@ -129,3 +129,4 @@
 | 125 | Barcodes are EAN-13, drawn as shapes on the server | The standard for books. No package, and a printer needs no font |
 | 126 | A mistyped or repeated ISBN is refused everywhere it can be typed. Ten digits become thirteen | A wrong number on a printed cover cannot be taken back |
 | 127 | The header shows the stacked logo from the footer, in a taller bar | Asked for by the owner. Smaller than this, "Within" cannot be read |
+| 128 | The first page inside the 3D book has its own words, edited with the book, and they win over the free sample | The owner chose a quotation for it. A sample added later should not push it out |

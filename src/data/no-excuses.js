@@ -1,7 +1,7 @@
 import { bookFormats as siteFormats, mainBook } from './site-content.js';
 
 // REAL TITLE, not demo data. The wording is from the printed jacket and the
-// owner's own site. details_pending: stock, page count, size, ISBN and
+// owner's own site. details_pending: stock, page count, size and
 // publication date are not known yet. The site leaves
 // unknown facts out instead of guessing. Remove the flag once they are filled in.
 const about = [
@@ -30,7 +30,7 @@ export const noExcuses = {
   authors: [5], category_id: 5, cover_color: '#33291f', status: 'published', language: 'English', is_demo: false, is_featured: true, details_pending: true, supplied_cover: true,
   published_at: '2026-12-20', // only used for ordering while details are pending
   series_id: null, sample: null, tags: [], related: [101, 102, 103], toc: [], who_for: mainBook.who_for, faq: mainBook.faq,
-  inside: { heading: 'About the author', paragraphs: about },
+  inside: { text: '“The goal is not to change your mind; the goal is to rebuild the machinery by which your mind changes.”\n— Duke Ofotare\n\nTurn the page!' },
   description: JACKET + mainBook.description_more,
 };
 
@@ -39,7 +39,7 @@ const row = (id, type, naira, more = {}) => ({ id, book_id: 13, type, price_kobo
 // in admin, switched off, with example prices.
 const PRICE = siteFormats[0].price_kobo / 100;
 export const noExcusesFormats = [
-  row(901, 'physical', PRICE, { binding: 'Paperback', stock: 50, pages: null, weight_g: null, dimensions: null, isbn: null }),
+  row(901, 'physical', PRICE, { binding: 'Paperback', stock: 50, pages: null, weight_g: null, dimensions: null, isbn: '978-1-0698138-0-0' }),
   row(902, 'ebook', PRICE, { files: ['PDF'], pages: null, file_size_kb: null }),
   row(903, 'audiobook', 9500, { is_active: false, duration_minutes: null, narrator: null, chapter_count: null, sample_url: null }),
   row(904, 'complete', 25000, { is_active: false }),

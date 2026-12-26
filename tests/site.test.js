@@ -152,7 +152,7 @@ describe('the featured title', () => {
     expect((await request(app).get('/')).text.match(/hero-title">([^<]+)/)[1]).toBe('No Excuses. No Miracles.');
     expect((await listBooks()).items[0].slug).toBe('no-excuses-no-miracles');
     const { text } = await request(app).get('/books/no-excuses-no-miracles');
-    expect(text.replace(/ data-book="[^"]*"/, '')).not.toMatch(/null|undefined|NaN|>Published<|>ISBN<|0 min/);
+    expect(text.replace(/ data-book="[^"]*"/, '')).not.toMatch(/null|undefined|NaN|>Published<|0 min/);
   });
 });
 

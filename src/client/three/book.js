@@ -27,13 +27,15 @@ const paper = (g, w, h) => {
   const s = g.createLinearGradient(0, 0, w * 0.22, 0); s.addColorStop(0, 'rgba(60,40,10,.38)'); s.addColorStop(1, 'rgba(60,40,10,0)');
   g.fillStyle = s; g.fillRect(0, 0, w, h);
 };
-const wrap = (g, text, x, y, max, lh, limit = 99) => {
+const wrap = (g, text, x, y, max, lh, limit = 99, firm = false) => {
+  // `firm` thickens hairlines that would vanish at an angle.
+  const put = (t, at) => { g.fillText(t, x, at); if (firm) g.strokeText(t, x, at); };
   let line = '', n = 0;
   for (const word of text.split(' ')) {
-    if (g.measureText(line + word).width > max && line) { g.fillText(line.trimEnd(), x, y + n * lh); line = ''; n += 1; if (n >= limit) return y + n * lh; }
+    if (g.measureText(line + word).width > max && line) { put(line.trimEnd(), y + n * lh); line = ''; n += 1; if (n >= limit) return y + n * lh; }
     line += `${word} `;
   }
-  g.fillText(line.trimEnd(), x, y + n * lh); return y + (n + 1) * lh;
+  put(line.trimEnd(), y + n * lh); return y + (n + 1) * lh;
 };
 const SERIF = '"Newsreader", Georgia, serif';
 const titlePage = (b) => canvasTexture(640, 960, (g, w, h) => {
@@ -42,8 +44,13 @@ const titlePage = (b) => canvasTexture(640, 960, (g, w, h) => {
   g.font = `400 30px ${SERIF}`; g.fillText(b.author, w / 2, y + 26);
   g.font = `400 22px ${SERIF}`; g.fillText('Altitude Within', w / 2, h - 90);
 });
-const samplePage = (b) => canvasTexture(640, 960, (g, w, h) => {
-  paper(g, w, h); g.fillStyle = '#2a1d08';
+const samplePage = (b) => canvasTexture(b.opening ? 1280 : 640, b.opening ? 1920 : 960, (g, cw, ch) => {
+  const w = 640, h = 960; g.scale(cw / w, ch / h); paper(g, w, h); g.fillStyle = '#2a1d08';
+  if (b.opening) { // The words chosen for this page, exactly; a line that starts with a dash goes to the right.
+    const long = b.opening.length > 220, size = long ? 34 : 48, step = size * 1.28; let at = long ? 170 : 215; g.fillStyle = g.strokeStyle = '#1c1204'; g.lineWidth = 0.9; g.font = `600 ${size}px ${SERIF}`;
+    for (const l of b.opening.split('\n')) { const right = /^[—–]/.test(l); if (!l) at += 34; else { g.textAlign = right ? 'right' : 'left'; if (right) at += 20; at = wrap(g, l, right ? 572 : 84, at, 488, step, 18, true); } }
+    return;
+  }
   g.font = `500 38px ${SERIF}`; g.fillText(b.sample?.heading || 'Chapter one', 92, 150);
   g.font = `400 25px ${SERIF}`; let y = 220;
   for (const p of b.sample?.paragraphs || [b.hook]) { if (y > h - 120) break; y = wrap(g, p, 92, y, 470, 36, Math.floor((h - 90 - y) / 36)) + 8; }
@@ -82,7 +89,7 @@ export function roomEnvironment(renderer) {
 /**
  * Builds a hardback from real parts: two boards, a rounded spine, a page block
  * with a hollowed fore-edge, and one loose leaf.
- * @param b {title, author, hook, color, pages, sample, front, back, spine, foil}
+ * @param b {title, author, hook, color, pages, opening, sample, front, back, spine, foil}
  */
 export async function createBook(b) {
   const [front, back, spine, foil] = await Promise.all([load(b.front), b.back ? load(b.back) : null, b.spine ? load(b.spine) : null, b.foil ? load(b.foil) : null]);
