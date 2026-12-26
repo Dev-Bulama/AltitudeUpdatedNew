@@ -22,7 +22,7 @@ def save(im, name, w=None, q=86):
 
 front = flatten([(796, 89), (1293, 119), (1293, 945), (796, 984)], 800, 1200)
 for w in (800, 400, 200): save(front, f'covers/{SLUG}-{w}.webp', w)
-save(flatten([(203, 94), (705, 128), (705, 931), (203, 974)], 800, 1200), f'covers/{SLUG}-back.webp', 800)
+save(flatten([(203, 94), (705, 128), (705, 931), (203, 974)], 800, 1200), f'../../{SRC}back-photo.webp', 800)  # the old back: no-excuses-back.py clears its words
 save(flatten([(752, 97), (791, 88), (791, 984), (752, 975)], 130, 1200), f'covers/{SLUG}-spine.webp')
 photo = flatten([(226, 187), (411, 196), (411, 539), (226, 539)], 400, 660).crop((0, 0, 400, 500))
 save(photo, 'authors/duke-ofotare-400.webp')

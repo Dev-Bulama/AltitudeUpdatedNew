@@ -46,7 +46,8 @@ export function hydrate(book, { hidden = false } = {}) {
     formats: list,
     from_price_kobo: lowest(parts.filter((f) => f.is_available)) ?? lowest(list),
     rating: bookReviews.length ? bookReviews.reduce((n, r) => n + r.rating, 0) / bookReviews.length : null,
-    images: { small: `${image}-200.webp`, medium: `${image}-400.webp`, large: `${image}-800.webp`, back: book.back_cover ? `${book.back_cover}-800.webp` : drawn ? `${image}-back.webp` : null, spine: drawn ? `${image}-spine.webp` : null, foil: drawn && !book.supplied_cover ? `${image}-foil.webp` : null, poster: drawn ? `/img/scenes/poster-${book.art || book.slug}` : null },
+    // Browsers keep pictures for a week: ?v changes when a supplied back cover does.
+    images: { small: `${image}-200.webp`, medium: `${image}-400.webp`, large: `${image}-800.webp`, back: book.back_cover ? `${book.back_cover}-800.webp` : drawn ? `${image}-back.webp${book.supplied_cover ? '?v=2' : ''}` : null, spine: drawn ? `${image}-spine.webp` : null, foil: drawn && !book.supplied_cover ? `${image}-foil.webp` : null, poster: drawn ? `/img/scenes/poster-${book.art || book.slug}` : null },
   };
 }
 const published = () => store.books.filter((b) => b.status === 'published' && b.published_at <= new Date().toISOString() && store.bookFormats.some((f) => f.book_id === b.id && f.is_active));
