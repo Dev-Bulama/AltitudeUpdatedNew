@@ -121,6 +121,11 @@ describe.skipIf(!TEST_DB_NAME)('with a database', () => {
     for (const [u, buy] of [['/', '/books/no-excuses-no-miracles#buy'], ['/books/no-excuses-no-miracles', '#buy']]) { const t = (await request(app).get(u)).text; expect(t.split(words)).toHaveLength(2); for (const x of ['If you are done protecting excuses, this book is for you.', `href="${buy}"`, 'href="/partnership#write"']) expect(t).toContain(x); }
     expect((await request(app).get('/partnership')).text).toContain('id="write"'); expect((await request(app).get('/books/no-excuses-no-miracles')).text).toContain('id="buy"');
   });
+  it('puts the closing words before the partnership form, once', async () => {
+    const { importClosingPartners } = await import('../src/db/site-import.js'), row = () => db('pages').where({ slug: 'partnership' }), get = async () => { const v = (await row().first()).sections; return typeof v === 'string' ? JSON.parse(v) : v; }, now = await get(), again = async () => { await db('settings').where({ name: 'site_import_closing_partners' }).del(); await importClosingPartners(db); };
+    expect(await importClosingPartners(db)).toBe(false); await row().update({ sections: JSON.stringify(now.filter((s) => s.id !== 'closing')) }); await again(); await again(); expect(await get()).toEqual(now); await store.refresh();
+    const t = (await request(app).get('/partnership')).text, a = t.indexOf('No miracle has come to build the life you keep postponing.'); expect(a).toBeGreaterThan(t.indexOf('How organizations use this work')); expect(t.indexOf('id="write"')).toBeGreaterThan(a); expect(t).toContain('href="#write"');
+  });
   it('takes a partnership request into quotes, by email too', async () => {
     const b = browserFor(app); await b.get('/partnership'); expect((await b.post('/partnership', { contact: 'Ada' })).status).toBe(422);
     const r = await b.post('/partnership', { contact: 'Ada', organisation: 'River School', email: 'school@example.com', phone: '+234 803 000 0000', kind: 'University or school', amount: '100 to 249', uses: ['Youth program', '<script>'], message: 'For our final year.' }); expect(r.text).toContain('We have your request');

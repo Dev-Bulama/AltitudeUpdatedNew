@@ -140,3 +140,8 @@ export const importClosing = async (db) => {
   const { id, updated_at, ...rest } = book; await db('books').where({ id }).update(toRow('books', { ...rest, closing: noExcuses.closing }));
   await db('audit_logs').insert({ actor: 'system', role: '', action: 'Changed a book', item: `${book.title}: closing words on its page`, created_at: sqlDate() }); return true;
 };
+/** The same words on the partnership page, just before its form. */
+export const importClosingPartners = (db) => improveHome(db, 'site_import_closing_partners', 'Partnership: the closing words before the form', (sections) => {
+  if (!sections?.length || JSON.stringify(sections).includes(noExcuses.closing.heading)) return null; const form = sections.findIndex((s) => s.type === 'partner_form'), at = form < 0 ? sections.length : form;
+  return [...sections.slice(0, at), site.pages.find((p) => p.slug === 'partnership').sections.find((s) => s.id === 'closing'), ...sections.slice(at)];
+}, 'partnership');
