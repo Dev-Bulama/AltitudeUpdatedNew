@@ -47,7 +47,7 @@ const whole = maybe(count(100000));
 const Book = z.object({
   title: line(200, 'Enter the title.'), subtitle: line(200), hook: line(200, 'Write one sentence about the book.'), description: z.string().max(40000).default('').transform(cleanHtml), toc: lines(200), who_for: lines(12), faq: questions,
   sample_heading: line(120), sample_text: z.string().max(12000).default('').transform((v) => v.split(/\n\s*\n|\r\n\s*\r\n/).map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean)),
-  opening: z.string().max(600, 'Keep this under 600 characters, or it will not fit the page.').transform((v) => v.replace(/\r\n/g, '\n').trim()).optional(), slug, seo_title: line(120), seo_description: line(300), language: line(60, 'Enter the language.'), status: z.enum(['published', 'draft', 'scheduled', 'archived']), publish_at: localTime,
+  opening: z.string().max(600, 'Keep this under 600 characters, or it will not fit the page.').transform((v) => v.replace(/\r\n/g, '\n').trim()).optional(), closing: z.string().max(3000, 'Keep this under 3,000 characters.').transform((v) => v.replace(/\r\n/g, '\n').trim()).optional(), slug, seo_title: line(120), seo_description: line(300), language: line(60, 'Enter the language.'), status: z.enum(['published', 'draft', 'scheduled', 'archived']), publish_at: localTime,
   author: count(1e9, 'Choose an author.'), category: count(1e9, 'Choose a subject.'), series: maybe(count(1e9)), related: many, cover: picture, back_cover: picture, cover_color: z.string().regex(/^#[0-9a-f]{6}$/i, 'Choose a colour.').default('#5b4214'),
   moods: z.union([z.string(), z.array(z.string())]).optional().transform((v) => [v ?? []].flat().filter((m) => Object.hasOwn(MOODS, m))), dedication_kobo: maybe(naira).transform((v) => v || null),
   is_featured: flag, details_pending: flag, binding: line(40), stock: whole, stock_was: whole, weight_g: maybe(count(20000, 'Enter the weight in grams, such as 450.')), pages: whole, dimensions: line(40), isbn: maybe(isbnField), narrator: line(120),
@@ -62,17 +62,19 @@ export async function saveBook(req, id, form) {
   return save(async (trx) => {
     const old = id && await read(trx, 'books', id), when = timing(v, old); if (when.error) refuse('publish_at', when.error);
     if (['published', 'scheduled'].includes(v.status) && !v.cover && (!old || old.art === null)) refuse('cover', 'Choose a front cover before publishing.');
-    const { opening, sample_heading, sample_text, related, author, category, series, stock, stock_was, weight_g, pages, dimensions, isbn, narrator, binding, status, publish_at, ...plain } = v;
+    const { opening, closing, sample_heading, sample_text, related, author, category, series, stock, stock_was, weight_g, pages, dimensions, isbn, narrator, binding, status, publish_at, ...plain } = v;
     const base = old || { sales_rank: null, is_demo: false, art: null, tags: [], inside: null };
     // The drawn art is found by address, so remember it if the address changes.
     if (old && old.art === undefined) base.art = old.slug;
+    // The first line is the heading.
+    if (closing !== undefined) { const [heading, ...rest] = closing.split('\n'); base.closing = heading ? { heading: heading.trim(), body: rest.join('\n').trim() } : null; }
     if (opening !== undefined) base.inside = opening ? { text: opening } : null;
     const book = { ...base, ...plain, ...when, slug: v.slug || slugify(v.title), category_id: category, series_id: series, sample: sample_text.length ? { heading: sample_heading || 'From the book', paragraphs: sample_text } : null };
     if (!book.slug) refuse('slug', 'Enter an address using letters or numbers.');
     const book_id = await write(trx, 'books', book); if (old) await moved(trx, `/books/${old.slug}`, `/books/${book.slug}`);
     const [first] = await trx('book_authors').where({ book_id }).orderBy('position'); if (first?.author_id !== author) { await trx('book_authors').where({ book_id }).where((q) => q.where({ position: 0 }).orWhere({ author_id: author })).del(); await trx('book_authors').insert({ book_id, author_id: author, position: 0 }); }
     await trx('related_books').where({ book_id }).del(); const others = related.filter((r) => r !== book_id).slice(0, 12); if (others.length) await trx('related_books').insert(others.map((related_id, position) => ({ book_id, related_id, position })));
-    await record(req, trx, 'a book', book.title, old && { ...old, description: undefined }, { ...plain, ...(opening === undefined ? {} : { inside: base.inside }), ...when, slug: book.slug, category_id: category, series_id: series, description: undefined });
+    await record(req, trx, 'a book', book.title, old && { ...old, description: undefined }, { ...plain, ...(opening === undefined ? {} : { inside: base.inside }), ...(closing === undefined ? {} : { closing: base.closing }), ...when, slug: book.slug, category_id: category, series_id: series, description: undefined });
     const rows = await trx('book_formats').where({ book_id }).forUpdate(); if (isbn) await freeIsbn(trx, isbn, book_id);
     for (const t of TYPES) {
       const f = formats[t].data, row = rows.find((r) => r.type === t), was = row && fromRow('book_formats', row); if (!row && !f.active) continue;

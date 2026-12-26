@@ -75,11 +75,11 @@ export const importSite = (db) => db.transaction(async (trx) => {
 });
 
 const SHORT = 'Altitude Within works with organizations, institutions, leadership programs, youth initiatives, conferences, and communities that understand a simple truth: weak thinking eventually becomes weak culture, weak leadership, and subsequently, weak communities and institutions.';
-/** One later improvement to the home page we made, applied once, to the live
+/** One later improvement to a page we made, applied once, to the live
  *  page and to any draft. `better` returns new sections, or null to leave them. */
-const improveHome = (db, name, item, better) => db.transaction(async (trx) => {
+const improveHome = (db, name, item, better, slug = 'home') => db.transaction(async (trx) => {
   const [{ affectedRows }] = await trx.raw('INSERT IGNORE INTO settings (name, value) VALUES (?, ?)', [name, JSON.stringify({ at: new Date().toISOString() })]); if (!affectedRows) return false;
-  const home = await trx('pages').where({ slug: 'home' }).first(); if (!home) return true;
+  const home = await trx('pages').where({ slug }).first(); if (!home) return true;
   const { title, seo, sections } = fromRow('pages', home), next = better(sections);
   if (next) {
     await trx('page_versions').insert({ page_id: home.id, kind: 'published', content: JSON.stringify({ title, seo, sections: next }), created_at: sqlDate() });
@@ -123,3 +123,20 @@ export const importOpening = (db) => db.transaction(async (trx) => {
   if (!taken && await trx('book_formats').where({ book_id: book.id, type: 'physical' }).whereNull('isbn').update({ isbn })) await note('Changed an ISBN', `${book.title}: ${isbn}`);
   return true;
 });
+/** Why organizations use the book, before how they use it. */
+export const importWhy = (db) => improveHome(db, 'site_import_why', 'Partnership: why organizations use this book', (sections) => {
+  const at = sections?.findIndex?.((s) => s.props?.heading === 'How organizations use this work') ?? -1; if (at < 0 || JSON.stringify(sections).includes('Why organizations use this book')) return null;
+  const why = site.pages.find((p) => p.slug === 'partnership').sections.find((s) => s.id === 'why'); return [...sections.slice(0, at), why, ...sections.slice(at)];
+}, 'partnership');
+/** The closing words of the old book page: on the home page, before the author,
+ *  and on the book's own page. */
+export const importClosing = async (db) => {
+  const says = (v) => JSON.stringify(v ?? '').includes(noExcuses.closing.heading);
+  if (!await improveHome(db, 'site_import_closing', 'Home: the closing words from the book page', (sections) => {
+    if (!sections?.length || says(sections)) return null; const at = sections.findIndex((s) => s.type === 'featured_author'), before = at < 0 ? sections.length : at;
+    return [...sections.slice(0, before), site.pages[0].sections.find((s) => s.id === 'closing'), ...sections.slice(before)];
+  })) return false;
+  const row = await db('books').where({ slug: noExcuses.slug }).first(), book = row && fromRow('books', row); if (!book || book.closing) return true;
+  const { id, updated_at, ...rest } = book; await db('books').where({ id }).update(toRow('books', { ...rest, closing: noExcuses.closing }));
+  await db('audit_logs').insert({ actor: 'system', role: '', action: 'Changed a book', item: `${book.title}: closing words on its page`, created_at: sqlDate() }); return true;
+};

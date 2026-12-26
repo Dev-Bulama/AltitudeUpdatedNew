@@ -109,6 +109,18 @@ describe.skipIf(!TEST_DB_NAME)('with a database', () => {
     expect((await get()).find((s) => s.id === 'truth').props).toMatchObject({ heading: 'Theirs', cta2: { label: 'Watch on YouTube', url: 'https://www.youtube.com/@AltitudeWithin' } }); await row().update({ sections: JSON.stringify(now) }); await store.refresh();
     const html = (await request(app).get('/')).text; expect(html).not.toContain('watch?v='); for (const n of ['Instagram', 'YouTube', 'Facebook', 'TikTok']) expect(html).toMatch(new RegExp(`aria-label="[^"]+ on ${n}"><svg`));
   });
+  it('says why organizations use the book just before how, once', async () => {
+    const { importWhy } = await import('../src/db/site-import.js'), row = () => db('pages').where({ slug: 'partnership' }), get = async () => { const v = (await row().first()).sections; return typeof v === 'string' ? JSON.parse(v) : v; }, now = await get(), again = async () => { await db('settings').where({ name: 'site_import_why' }).del(); await importWhy(db); };
+    expect(await importWhy(db)).toBe(false); await row().update({ sections: JSON.stringify(now.filter((s) => s.id !== 'why')) }); await again(); expect(await get()).toEqual(now); await again(); expect(await get()).toEqual(now); await store.refresh();
+    const html = (await request(app).get('/partnership')).text, a = html.indexOf('Why organizations use this book'), b = html.indexOf('How organizations use this work'); expect(a).toBeGreaterThan(0); expect(b).toBeGreaterThan(a); expect(html.slice(a, b).match(/<h2/g)).toHaveLength(1); expect(html).toContain('deeper reflection, sharper thinking');
+  });
+  it('closes the home page and the book page with the owner\'s words, once', async () => {
+    const { importClosing } = await import('../src/db/site-import.js'), words = 'No miracle has come to build the life you keep postponing.', row = () => db('pages').where({ slug: 'home' }), text = (v) => (typeof v === 'string' ? v : JSON.stringify(v)), get = async () => JSON.parse(text((await row().first()).sections)), now = await get(), again = async () => { await db('settings').where({ name: 'site_import_closing' }).del(); await importClosing(db); };
+    expect(await importClosing(db)).toBe(false); await row().update({ sections: JSON.stringify(now.filter((s) => s.id !== 'closing')) }); const book = await db('books').where({ slug: 'no-excuses-no-miracles' }).first(), { closing, ...details } = JSON.parse(text(book.details)); expect(closing.heading).toBe(words); await db('books').where({ id: book.id }).update({ details: JSON.stringify(details) });
+    await again(); await again(); expect(await get()).toEqual(now); await store.refresh();
+    for (const [u, buy] of [['/', '/books/no-excuses-no-miracles#buy'], ['/books/no-excuses-no-miracles', '#buy']]) { const t = (await request(app).get(u)).text; expect(t.split(words)).toHaveLength(2); for (const x of ['If you are done protecting excuses, this book is for you.', `href="${buy}"`, 'href="/partnership#write"']) expect(t).toContain(x); }
+    expect((await request(app).get('/partnership')).text).toContain('id="write"'); expect((await request(app).get('/books/no-excuses-no-miracles')).text).toContain('id="buy"');
+  });
   it('takes a partnership request into quotes, by email too', async () => {
     const b = browserFor(app); await b.get('/partnership'); expect((await b.post('/partnership', { contact: 'Ada' })).status).toBe(422);
     const r = await b.post('/partnership', { contact: 'Ada', organisation: 'River School', email: 'school@example.com', phone: '+234 803 000 0000', kind: 'University or school', amount: '100 to 249', uses: ['Youth program', '<script>'], message: 'For our final year.' }); expect(r.text).toContain('We have your request');
