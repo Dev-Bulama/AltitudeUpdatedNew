@@ -582,24 +582,6 @@ export const pages = [
     }
    },
    {
-    "id": "closing",
-    "type": "statement",
-    "is_hidden": false,
-    "props": {
-     "heading": "No miracle has come to build the life you keep postponing.",
-     "body": "No prophecy is coming to build the systems Africa keeps neglecting. No emotional performance is coming to replace discipline, structure, responsibility, or the hard work of rebuilding what weakness has already damaged.\n\nIf you are done protecting excuses, this book is for you. If you are ready to confront the lies, habits, and inherited patterns that keep people and nations weak, this book is for you. If you are done waiting for rescue and ready to build with greater seriousness, this book is for you.",
-     "tone": "night",
-     "cta": {
-      "label": "Buy the book now",
-      "url": "/books/no-excuses-no-miracles#buy"
-     },
-     "cta2": {
-      "label": "Order for your team/program/event",
-      "url": "/partnership#write"
-     }
-    }
-   },
-   {
     "id": "author",
     "type": "featured_author",
     "is_hidden": false,

@@ -128,20 +128,25 @@ export const importWhy = (db) => improveHome(db, 'site_import_why', 'Partnership
   const at = sections?.findIndex?.((s) => s.props?.heading === 'How organizations use this work') ?? -1; if (at < 0 || JSON.stringify(sections).includes('Why organizations use this book')) return null;
   const why = site.pages.find((p) => p.slug === 'partnership').sections.find((s) => s.id === 'why'); return [...sections.slice(0, at), why, ...sections.slice(at)];
 }, 'partnership');
-/** The closing words of the old book page: on the home page, before the author,
- *  and on the book's own page. */
-export const importClosing = async (db) => {
-  const says = (v) => JSON.stringify(v ?? '').includes(noExcuses.closing.heading);
-  if (!await improveHome(db, 'site_import_closing', 'Home: the closing words from the book page', (sections) => {
-    if (!sections?.length || says(sections)) return null; const at = sections.findIndex((s) => s.type === 'featured_author'), before = at < 0 ? sections.length : at;
-    return [...sections.slice(0, before), site.pages[0].sections.find((s) => s.id === 'closing'), ...sections.slice(before)];
-  })) return false;
-  const row = await db('books').where({ slug: noExcuses.slug }).first(), book = row && fromRow('books', row); if (!book || book.closing) return true;
-  const { id, updated_at, ...rest } = book; await db('books').where({ id }).update(toRow('books', { ...rest, closing: noExcuses.closing }));
-  await db('audit_logs').insert({ actor: 'system', role: '', action: 'Changed a book', item: `${book.title}: closing words on its page`, created_at: sqlDate() }); return true;
+const CLOSING = 'No miracle has come to build the life you keep postponing.';
+/** The owner wants these words on the partnership page only: takes them off the
+ *  home page and the book's page, where an earlier version had put them. */
+export const removeClosing = async (db) => {
+  if (!await improveHome(db, 'site_remove_closing', 'Home: the closing words, now on the partnership page only', (sections) => (sections?.some?.((s) => s.props?.heading === CLOSING) ? sections.filter((s) => s.props?.heading !== CLOSING) : null))) return false;
+  const row = await db('books').where({ slug: noExcuses.slug }).first(), book = row && fromRow('books', row); if (!book?.closing) return true;
+  const { id, updated_at, closing, ...rest } = book; await db('books').where({ id }).update(toRow('books', rest));
+  await db('audit_logs').insert({ actor: 'system', role: '', action: 'Changed a book', item: `${book.title}: closing words taken off its page`, created_at: sqlDate() }); return true;
 };
-/** The same words on the partnership page, just before its form. */
+/** The closing words of the old book page, just before the partnership form. */
 export const importClosingPartners = (db) => improveHome(db, 'site_import_closing_partners', 'Partnership: the closing words before the form', (sections) => {
-  if (!sections?.length || JSON.stringify(sections).includes(noExcuses.closing.heading)) return null; const form = sections.findIndex((s) => s.type === 'partner_form'), at = form < 0 ? sections.length : form;
+  if (!sections?.length || JSON.stringify(sections).includes(CLOSING)) return null; const form = sections.findIndex((s) => s.type === 'partner_form'), at = form < 0 ? sections.length : form;
   return [...sections.slice(0, at), site.pages.find((p) => p.slug === 'partnership').sections.find((s) => s.id === 'closing'), ...sections.slice(at)];
 }, 'partnership');
+/** The delivery page for readers everywhere. Only where it still says what our
+ *  first draft said. */
+const words = (html) => String(html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+const FIRST_DELIVERY = 'Where we deliver Every state in Nigeria and the Federal Capital Territory, and a list of countries abroad. What it costs The price depends on where you are, how heavy the parcel is and how fast you want it. Checkout shows each choice with its price and expected dates before you pay. Free delivery Standard delivery in Nigeria is free on larger orders. Your cart tells you how close you are. Following your parcel Use your order number and email on the tracking page . Outside Nigeria Your country may charge import tax. That is paid by the person receiving the parcel.';
+export const importDelivery = (db) => improveHome(db, 'site_import_delivery', 'Delivery: countries across Africa and beyond', (sections) => {
+  const first = (s) => s.type === 'rich_text' && words(s.props?.html) === FIRST_DELIVERY, { html } = sitePages.find((p) => p.slug === 'policies/delivery').sections.find((s) => s.type === 'rich_text').props;
+  return sections?.some?.(first) ? sections.map((s) => (first(s) ? { ...s, props: { ...s.props, html } } : s)) : null;
+}, 'policies/delivery');

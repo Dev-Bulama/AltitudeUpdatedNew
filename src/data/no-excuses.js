@@ -30,7 +30,6 @@ export const noExcuses = {
   authors: [5], category_id: 5, cover_color: '#33291f', status: 'published', language: 'English', is_demo: false, is_featured: true, details_pending: true, supplied_cover: true,
   published_at: '2026-12-20', // only used for ordering while details are pending
   series_id: null, sample: null, tags: [], related: [101, 102, 103], toc: [], who_for: mainBook.who_for, faq: mainBook.faq,
-  closing: { heading: 'No miracle has come to build the life you keep postponing.', body: 'No prophecy is coming to build the systems Africa keeps neglecting. No emotional performance is coming to replace discipline, structure, responsibility, or the hard work of rebuilding what weakness has already damaged.\n\nIf you are done protecting excuses, this book is for you. If you are ready to confront the lies, habits, and inherited patterns that keep people and nations weak, this book is for you. If you are done waiting for rescue and ready to build with greater seriousness, this book is for you.' },
   inside: { text: '“The goal is not to change your mind; the goal is to rebuild the machinery by which your mind changes.”\n— Duke Ofotare\n\nTurn the page!' },
   description: JACKET + mainBook.description_more,
 };

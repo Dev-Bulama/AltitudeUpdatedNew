@@ -2,6 +2,7 @@
 // database the screens show example rows and save nothing.
 import express from 'express';
 import { z } from 'zod';
+import { REGIONS } from '../data/countries.js';
 import { MOODS } from '../data/moods.js';
 import { db } from '../db/connection.js';
 import { barcodeSvg, isbnFormat, readIsbn } from '../lib/isbn.js';
@@ -12,6 +13,7 @@ import * as admin from '../services/admin.js';
 import { listCollections } from '../services/catalogue.js';
 import { attachData } from '../services/content.js';
 import * as edit from '../services/editor.js';
+import { COUNTRIES } from '../services/delivery.js';
 import * as growth from '../services/growth.js';
 import { PARTNER } from './pages.js';
 import * as media from '../services/media.js';
@@ -34,7 +36,7 @@ export function contentRoutes(router, get, change) {
       return { page: p, posted: null, errors: {}, builder: { sections: sections || p.sections, types: SECTION_TYPES, blanks: Object.fromEntries(Object.keys(SECTION_TYPES).map((t) => [t, blankProps(t)])), choices: { books: (await admin.listAdminBooks()).map((b) => [b.id, b.title]), authors: taxonomy.authors.map((a) => [a.id, a.name]), collections: (await listCollections()).map((c) => [c.id, c.name]), reviews: (await admin.listAdminReviews()).filter((r) => r.status === 'approved').map((r) => [r.id, `${r.book?.title}: ${r.body.slice(0, 40)}`]), images: files.filter((m) => m.kind === 'image').map((m) => [m.base, m.name]), files: files.filter((m) => m.kind === 'video').map((m) => [m.base, m.name]) } } };
     },
     marketing: async () => ({ ...(await admin.getMarketing()), errors: {}, posted: {} }),
-    settings: async () => ({ delivery: await admin.getDelivery(), groups: await admin.getGroups(), core: CORE_SETTINGS, errors: {}, posted: {} }),
+    settings: async () => ({ delivery: await admin.getDelivery(), regions: REGIONS, groups: await admin.getGroups(), core: CORE_SETTINGS, errors: {}, posted: {} }),
   };
 
   get('/books', 'books', 'Books', async (req) => load.books(str(req.query.q)));
@@ -171,7 +173,7 @@ export function contentRoutes(router, get, change) {
     const group = req.body.group, again = async (errors) => page(res, 'settings', 'Settings', { ...(await load.settings()), errors, posted: req.body, problem: Object.values(errors)[0] }, 422);
     if (group === 'delivery') {
       const d = await admin.readDelivery(req.body); if (d.errors) return again(d.errors);
-      await edit.saveGroup(req, 'delivery', async (s, trx) => { await edit.saveRates(req, trx, d.rates); return { ...s, free_from_kobo: d.free_from_kobo }; }, { label: 'Delivery' }); return done(res, '/settings');
+      await edit.saveGroup(req, 'delivery', async (s, trx) => { await edit.saveRates(req, trx, d.rates); return { ...s, free_from_kobo: d.free_from_kobo, ...(req.body.countries_shown ? { countries: Object.keys(COUNTRIES).filter((c) => c === 'NG' || [req.body.countries ?? []].flat().includes(c)) } : {}) }; }, { label: 'Delivery' }); return done(res, '/settings');
     }
     const g = CORE_SETTINGS.find((x) => x.id === group); if (!g) return res.redirect(303, '/admin/settings');
     const values = {}, errors = {}; for (const f of g.fields) { const p = f.schema.safeParse(req.body[f.name]); if (p.success) values[f.name] = p.data; else errors[f.name] = p.error.issues[0].message; }

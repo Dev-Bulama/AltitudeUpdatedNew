@@ -1,8 +1,14 @@
 import { deliveryZones as knownZones } from '../data/demo/commerce.js';
+import { REGIONS } from '../data/countries.js';
 import { store } from '../lib/store.js';
 
 export const NIGERIAN_STATES = knownZones.filter((z) => z.country === 'NG').flatMap((z) => z.states).sort();
-export const COUNTRIES = { NG: 'Nigeria', GH: 'Ghana', KE: 'Kenya', ZA: 'South Africa', CM: 'Cameroon', GB: 'United Kingdom', IE: 'Ireland', US: 'United States', CA: 'Canada', DE: 'Germany', FR: 'France', NL: 'Netherlands', AE: 'United Arab Emirates', AU: 'Australia' };
+/** Every country we know, by code, in order of name. For addresses already saved. */
+export const COUNTRIES = Object.fromEntries(Object.values(REGIONS).flatMap(Object.entries).sort((a, b) => a[1].localeCompare(b[1], 'en')));
+/** The ones the shop delivers to: all, until staff choose. Nigeria has its own prices and always stays. */
+const serves = (code) => code === 'NG' || (Object.hasOwn(COUNTRIES, code) && (store.deliverySettings.countries?.includes(code) ?? true));
+export const deliveryCountries = () => Object.fromEntries(Object.entries(COUNTRIES).filter(([code]) => serves(code)));
+export const deliveryRegions = () => Object.entries(REGIONS).map(([name, list]) => ({ name, countries: Object.entries(list).filter(([code]) => serves(code)).map(([, label]) => label) })).filter((r) => r.countries.length);
 
 const DAY = 86_400_000;
 const HOLIDAYS = ['01-01', '05-01', '06-12', '10-01', '12-25', '12-26']; // fixed dates only; admin adds moving ones later
@@ -16,7 +22,7 @@ export function workingDays(from, days) {
 
 /** Methods with prices for one address, cheapest first. Empty until a state is known. */
 export async function getDeliveryOptions({ country, state, weight_g, goods_kobo, now = new Date() }) {
-  const zone = country === 'NG' ? store.deliveryZones.find((z) => z.states.includes(state)) : Object.hasOwn(COUNTRIES, country) && store.deliveryZones.find((z) => z.country === '*');
+  const zone = country === 'NG' ? store.deliveryZones.find((z) => z.states.includes(state)) : serves(country) && store.deliveryZones.find((z) => z.country === '*');
   if (!zone) return [];
   const extraKg = Math.max(0, Math.ceil(weight_g / 1000) - 1);
   return store.deliveryRates.filter((r) => r.zone_id === zone.id).map((r) => {

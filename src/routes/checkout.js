@@ -13,7 +13,7 @@ import { newOrderNumber, openLink } from '../services/orders.js';
 import { providers } from '../services/providers.js';
 import { remindersOn } from '../services/reminders.js';
 import { allow } from '../services/limits.js';
-import { COUNTRIES, NIGERIAN_STATES } from '../services/delivery.js';
+import { deliveryCountries, NIGERIAN_STATES } from '../services/delivery.js';
 import { chargeFor, getPaymentMethods } from '../services/payments.js';
 import { readCart } from './cart.js';
 
@@ -24,7 +24,7 @@ const Contact = z.object({ name: need(80, 'Enter your name.'), email: z.string()
 const Address = z.object({
   recipient: need(80, 'Enter the name of the person receiving the parcel.'),
   phone: z.string().trim().regex(/^\+?[\d\s()-]{7,20}$/, 'Enter a phone number the courier can call.'),
-  country: z.enum(Object.keys(COUNTRIES), 'Choose a country.'), state: need(60, 'Choose or enter a state.'),
+  country: z.string().refine((v) => Object.hasOwn(deliveryCountries(), v), 'Choose a country.'), state: need(60, 'Choose or enter a state.'),
   city: need(60, 'Enter a city or town.'), lga: optional(60), address: need(120, 'Enter the street address.'), landmark: optional(100), note: optional(160),
 }).superRefine((v, ctx) => {
   if (v.country !== 'NG') return;
@@ -35,14 +35,14 @@ const FIELDS = ['name', 'email', 'recipient', 'phone', 'country', 'state', 'city
 const HOUR = 3600;
 
 /** Only known fields, only strings, all bounded. */
-const readValues = (body) => ({ ...Object.fromEntries(FIELDS.map((k) => [k, typeof body[k] === 'string' ? body[k].slice(0, 300) : ''])), country: Object.hasOwn(COUNTRIES, body.country || '') ? body.country : 'NG' });
+const readValues = (body) => ({ ...Object.fromEntries(FIELDS.map((k) => [k, typeof body[k] === 'string' ? body[k].slice(0, 300) : ''])), country: Object.hasOwn(deliveryCountries(), body.country || '') ? body.country : 'NG' });
 const previewSettings = (req) => readCookie(req, 'pay_preview');
 
 async function show(req, res, values, { status = 200, errors = {}, notice = '' } = {}) {
   const totals = await priceCart(readCart(req), { ...values, owned: await printOwner(res.locals.viewer) });
   if (!totals.lines.length || totals.has_problem) return res.redirect(303, '/cart');
   const methods = (await getPaymentMethods(previewSettings(req))).map((m) => ({ ...m, charge: chargeFor(m, totals.total_kobo) }));
-  return res.status(status).page('pages/checkout', { title: 'Checkout', noindex: true, reminds: Boolean(db) && remindersOn(), totals, values, errors, notice, methods, chosen: methods.find((m) => m.id === values.payment) || methods[0], countries: COUNTRIES, states: NIGERIAN_STATES });
+  return res.status(status).page('pages/checkout', { title: 'Checkout', noindex: true, reminds: Boolean(db) && remindersOn(), totals, values, errors, notice, methods, chosen: methods.find((m) => m.id === values.payment) || methods[0], countries: deliveryCountries(), states: NIGERIAN_STATES });
 }
 
 const NOTICES = { declined: 'The payment did not go through, and you have not been charged. Try again, or choose another way to pay.', cancelled: 'You left before paying. Nothing was charged, and your details are still here.', changed: 'The price of something in your cart changed while you were paying. You have not been charged. Check the new total below.' };
@@ -102,7 +102,7 @@ if (db) {
   });
 
   // A price staff agreed with a school or company, with a private link to pay.
-  const payPage = async (req, res, order, data = {}) => res.page('pages/pay', { title: `Pay for order ${order.number}`, noindex: true, order, values: readValues({ ...order.details, recipient: order.details.recipient || order.name }), errors: {}, notice: '', countries: COUNTRIES, states: NIGERIAN_STATES, methods: (await getPaymentMethods()).map((m) => ({ ...m, charge: chargeFor(m, order.total_kobo) })), ...data });
+  const payPage = async (req, res, order, data = {}) => res.page('pages/pay', { title: `Pay for order ${order.number}`, noindex: true, order, values: readValues({ ...order.details, recipient: order.details.recipient || order.name }), errors: {}, notice: '', countries: deliveryCountries(), states: NIGERIAN_STATES, methods: (await getPaymentMethods()).map((m) => ({ ...m, charge: chargeFor(m, order.total_kobo) })), ...data });
   const payable = async (req, res) => { const found = await openLink(req.params.token, ['pay']); if (found?.order.status === 'pending') return found.order; res.status(found ? 200 : 410).page('pages/message', found ? { title: found.order.status === 'cancelled' ? 'This order was cancelled' : 'Already paid', message: found.order.status === 'cancelled' ? 'Write to us if you still need the books.' : 'Thank you. The confirmation email has everything you need.', action: ['Find my order', '/track'], noindex: true } : { title: 'This link has expired', message: 'Write to us and we will send you a new one.', action: ['Contact us', '/contact'], noindex: true }); return null; };
   checkout.get('/pay/:token', async (req, res) => { const order = await payable(req, res); return order && payPage(req, res, order); });
   checkout.post('/pay/:token', form, async (req, res) => {

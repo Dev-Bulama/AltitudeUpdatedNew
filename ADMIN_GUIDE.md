@@ -18,8 +18,6 @@ An ebook or audiobook cannot be bought until its file is there. The Complete Edi
 
 **Barcode:** press **Generate barcode** beside a book in the list, or on the book's own page, and enter its ISBN. The ISBN is saved with the book, and scanning the barcode shows it. **Download for print (SVG)** is the file for your printer; **Download picture (PNG)** is for everything else. An ISBN with a mistyped digit, or one that another book has, is refused. ISBNs come from your national ISBN agency: the shop cannot make one up. A paperback and an ebook each need their own.
 
-**Closing words on the book's page** appear near the end of the page, with buttons to buy the book and to order for a team. Leave it empty to show nothing.
-
 **First page of the 3D book** holds the words a visitor sees on opening the book on the home page or the book's page. Leave it empty to show the free sample there instead.
 
 **The author's website:** open **Books**, choose the author under **Authors**, and fill in **Their own website**. The link shows wherever the author is introduced.
@@ -97,6 +95,7 @@ It never runs in admin, on account or sign-in pages, or on private order links. 
 | See everything one person did | Customers, then their name |
 | Change the words beside the box for joining the email list | Settings, Company and social links |
 | See who joined the email list | Sign-ups, came from Email list |
+| Choose the countries you deliver to | Settings, Delivery |
 | Change delivery prices, tax, download limits or the price for owners of the printed book | Settings |
 | Add Paystack or PayPal | Payments |
 | See what still needs setting up | Launch checks |
