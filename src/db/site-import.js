@@ -186,3 +186,7 @@ const HEADINGS = { 'Books, journals and field guides': 'Books, journals, and mor
 export const importHeadings = (db) => improveHome(db, 'site_import_headings', 'Home: two headings in the owner’s words', (sections) => {
   const better = (s) => (Object.hasOwn(HEADINGS, s.props?.heading ?? '') ? HEADINGS[s.props.heading] : ''); return sections?.some?.(better) ? sections.map((s) => (better(s) ? { ...s, props: { ...s.props, heading: better(s) } } : s)) : null;
 });
+/** Asked for by the owner: "resistant" for "dangerous" in what the brand is for. */
+export const importResistant = (db) => improveHome(db, 'site_import_resistant', 'Home: “resistant” in place of “dangerous”', (sections) => {
+  const old = (s) => typeof s.props?.body === 'string' && s.props.body.startsWith('It exists to challenge illusion') && s.props.body.includes('more dangerous to'); return sections?.some?.(old) ? sections.map((s) => (old(s) ? { ...s, props: { ...s.props, body: s.props.body.replace('more dangerous to', 'more resistant to') } } : s)) : null;
+});

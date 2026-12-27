@@ -541,7 +541,7 @@ export const pages = [
     "props": {
      "kicker": "",
      "heading": "This is not a brand built to comfort your ego",
-     "body": "It exists to challenge illusion, expose self-deception, and help individuals, leaders, and communities become stronger, clearer, and more dangerous to the patterns that keep them weak.",
+     "body": "It exists to challenge illusion, expose self-deception, and help individuals, leaders, and communities become stronger, clearer, and more resistant to the patterns that keep them weak.",
      "cta": {
       "label": "About Altitude Within",
       "url": "/about"
