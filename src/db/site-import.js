@@ -154,3 +154,12 @@ const deliveryPage = (db, name, item, was) => improveHome(db, name, item, (secti
 export const importDelivery = (db) => deliveryPage(db, 'site_import_delivery', 'Delivery: countries across the world', FIRST_DELIVERY);
 /** Asked for by the owner: no free delivery, "ship", and the whole world. */
 export const importShipping = (db) => deliveryPage(db, 'site_import_shipping', 'Delivery: shipping across the world, never free', SECOND_DELIVERY);
+const THIRD_DELIVERY = 'Where we ship We ship printed books across the world. Every country we ship to is listed at the end of this page. If yours is not there, write to us before you order. Ebooks need no shipping. They are ready as soon as you pay, wherever you are. What it costs The price depends on where you are, how heavy the parcel is and how fast you want it. Checkout shows each choice with its price and expected dates before you pay. Shipping charges Shipping is charged on every order of printed books, whatever its size and wherever it is going. It is added to the price of the books at checkout, so you see the full amount before you pay. Import tax and customs When a parcel crosses a border, the country it arrives in may charge import tax or customs fees. These are not part of our price. They are paid by the person receiving the parcel. Customs checks can also add to the delivery time. Following your parcel Use your order number and email on the tracking page . Many copies at once For a school, team, program or event in any country, tell us what you need and we will send you a price.';
+/** The owner's own delivery policy, from their Word file. It is no longer a
+ *  draft, so the notice above it goes too. */
+export const importOwnDelivery = async (db) => {
+  if (!await deliveryPage(db, 'site_import_own_delivery', 'Delivery: the owner’s own words', THIRD_DELIVERY)) return false;
+  const row = await db('pages').where({ slug: 'policies/delivery' }).first(), page = row && fromRow('pages', row), own = sitePages.find((p) => p.slug === 'policies/delivery').sections[1].props.html;
+  if (!page?.is_draft_policy || !page.sections?.some?.((s) => words(s.props?.html) === words(own))) return true;
+  const { id, updated_at, is_draft_policy, ...rest } = page; await db('pages').where({ id }).update(toRow('pages', rest)); return true;
+};

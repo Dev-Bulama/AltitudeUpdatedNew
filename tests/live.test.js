@@ -40,7 +40,7 @@ describe.skipIf(!TEST_DB_NAME)('with a database', () => {
       const r = await request(app).get('/').set('X-Forwarded-Proto', 'https').set('Host', 'evil.example'); expect(r.text).not.toContain('evil.example');
     });
     it('launch checks say plainly what is missing', async () => {
-      const s = await signedIn('checks@example.com', 'super_admin'), r = await s.get('/admin/checks'); expect(r.status).toBe(200); for (const t of ['Set APP_URL', 'Remove SETUP_TOKEN', 'Delivery', 'It has never run|Add CRON_SECRET']) expect(r.text).toMatch(new RegExp(t)); expect(r.text).not.toContain('k'.repeat(40));
+      const s = await signedIn('checks@example.com', 'super_admin'), r = await s.get('/admin/checks'); expect(r.status).toBe(200); for (const t of ['Set APP_URL', 'Remove SETUP_TOKEN', 'Published in your own words', 'It has never run|Add CRON_SECRET']) expect(r.text).toMatch(new RegExp(t)); expect(r.text).not.toContain('k'.repeat(40));
       const m = await signedIn('checks-manager@example.com', 'manager'); expect((await m.get('/admin/checks')).status).toBe(403);
     });
     it('marks the session cookie secure whenever the visitor came over https', async () => {

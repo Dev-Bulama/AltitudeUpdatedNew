@@ -143,7 +143,7 @@ Back up, then push to the branch Hostinger deploys. New tables and columns are a
 
 1. Launch checks shows everything ready, with live payment keys.
 2. Buy the cheapest item with a real card. Check the order, the email and the download, then refund it.
-3. Read every policy page and publish it in your own words. The word "Draft" at the top then goes away.
+3. Read every policy page and change anything that is not right for your business. The delivery page holds your own words.
 4. Remove the example books if you loaded them: `npm run db -- remove-demo`.
 5. Add `https://your-domain/sitemap.xml` in Google Search Console.
 6. Set an uptime monitor to look for `"status":"ok"` at `/health`.
