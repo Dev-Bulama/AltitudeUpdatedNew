@@ -177,3 +177,7 @@ export const shortenHook = (db) => db.transaction(async (trx) => {
   const { id, updated_at, ...rest } = book; await trx('books').where({ id }).update(toRow('books', { ...rest, hook: book.hook.replace('Work that does not comfort', 'Work that doesn’t comfort') }));
   await trx('audit_logs').insert({ actor: 'system', role: '', action: 'Changed a book', item: `${book.title}: “doesn’t” in its one-line description`, created_at: sqlDate() }); return true;
 });
+/** Asked for by the owner: how the small line on the home page is written. */
+export const importKicker = (db) => improveHome(db, 'site_import_kicker', 'Home: PAIN | PURPOSE | PASSPORT', (sections) => {
+  const old = (s) => s.props?.kicker === 'Pain, purpose, passport'; return sections?.some?.(old) ? sections.map((s) => (old(s) ? { ...s, props: { ...s.props, kicker: 'PAIN | PURPOSE | PASSPORT' } } : s)) : null;
+});

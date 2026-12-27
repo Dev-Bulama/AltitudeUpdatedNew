@@ -494,7 +494,7 @@ export const pages = [
     "type": "statement",
     "is_hidden": false,
     "props": {
-     "kicker": "Pain, purpose, passport",
+     "kicker": "PAIN | PURPOSE | PASSPORT",
      "heading": "Truth for people who are done waiting, done shrinking, and done lying to themselves.",
      "body": "Altitude Within is a publishing and intellectual development platform that challenges inherited thinking, strengthens personal responsibility, and turns powerful ideas into practical tools for rebuilding minds, lives, and societies.",
      "cta": {

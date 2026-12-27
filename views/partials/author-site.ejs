@@ -1,2 +1,2 @@
 <%# The author's own website, when they have one. Expects a, an author. -%>
-<% if (a.website) { %><a class="link" href="<%= a.website %>" rel="noopener">Learn more at <%= new URL(a.website).hostname.replace(/^www\./, '') %><%- include('icon', { name: 'arrow', cls: 'go', size: 19 }) %></a><% } %>
+<% if (a.website) { %><a class="link" href="<%= a.website %>" target="_blank" rel="noopener">Learn more at <%= new URL(a.website).hostname.replace(/^www\./, '') %><span class="sr-only"> (opens in a new tab)</span><%- include('icon', { name: 'arrow', cls: 'go', size: 19 }) %></a><% } %>
