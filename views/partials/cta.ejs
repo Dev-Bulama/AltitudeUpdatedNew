@@ -1,2 +1,2 @@
 <%# A link from a page-builder field: { label, url }. -%>
-<a class="<%= cls %>" href="<%= link.url %>"<% if (link.url.startsWith('http')) { %> rel="noopener"<% } %>><%= link.label %><% if (cls.startsWith('link')) { %> <%- include('icon', { name: 'arrow', cls: 'go', size: 19 }) %><% } %></a>
+<a class="<%= cls %>" href="<%= link.url %>"<% if (socialSite(link.url)) { %> target="_blank"<% } if (link.url.startsWith('http')) { %> rel="noopener"<% } %>><%= link.label %><% if (socialSite(link.url)) { %><span class="sr-only"> (opens in a new tab)</span><% } %><% if (cls.startsWith('link')) { %> <%- include('icon', { name: 'arrow', cls: 'go', size: 19 }) %><% } %></a>

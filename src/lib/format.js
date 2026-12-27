@@ -25,3 +25,5 @@ const regions = new Intl.DisplayNames('en', { type: 'region' });
 export const countryName = (code) => { try { return regions.of(code); } catch { return code || ''; } };
 
 export { STATUS, statusOf, toLocal } from './fields.js';
+/** Which social site an address belongs to, if any. Those links open in a new tab. */
+export const socialSite = (url) => /^https:\/\/(?:[\w-]+\.)?(instagram|youtube|facebook|tiktok)\.com(?:\/|$)/.exec(url)?.[1];

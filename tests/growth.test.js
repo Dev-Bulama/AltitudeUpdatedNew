@@ -107,7 +107,7 @@ describe.skipIf(!TEST_DB_NAME)('with a database', () => {
     const { importChannel } = await import('../src/db/site-import.js'), row = () => db('pages').where({ slug: 'home' }), get = async () => { const v = (await row().first()).sections; return typeof v === 'string' ? JSON.parse(v) : v; }, now = await get(); expect(await importChannel(db)).toBe(false);
     const was = now.map((s) => (s.id === 'truth' ? { ...s, props: { ...s.props, heading: 'Theirs', cta2: { label: 'Play our reels', url: 'https://www.youtube.com/watch?v=MLpWrANjFbI' } } } : s)); await row().update({ sections: JSON.stringify(was) }); await db('settings').where({ name: 'site_import_channel' }).del(); await importChannel(db);
     expect((await get()).find((s) => s.id === 'truth').props).toMatchObject({ heading: 'Theirs', cta2: { label: 'Watch on YouTube', url: 'https://www.youtube.com/@AltitudeWithin' } }); await row().update({ sections: JSON.stringify(now) }); await store.refresh();
-    const html = (await request(app).get('/')).text; expect(html).not.toContain('watch?v='); for (const n of ['Instagram', 'YouTube', 'Facebook', 'TikTok']) expect(html).toMatch(new RegExp(`aria-label="[^"]+ on ${n}"><svg`));
+    const html = (await request(app).get('/')).text; expect(html).not.toContain('watch?v='); for (const n of ['Instagram', 'YouTube', 'Facebook', 'TikTok']) expect(html).toMatch(new RegExp(`aria-label="[^"]+ on ${n} \\(opens in a new tab\\)"><svg`));
   });
   it('says why organizations use the book just before how, once', async () => {
     const { importWhy } = await import('../src/db/site-import.js'), row = () => db('pages').where({ slug: 'partnership' }), get = async () => { const v = (await row().first()).sections; return typeof v === 'string' ? JSON.parse(v) : v; }, now = await get(), again = async () => { await db('settings').where({ name: 'site_import_why' }).del(); await importWhy(db); };
@@ -141,6 +141,10 @@ describe.skipIf(!TEST_DB_NAME)('with a database', () => {
     const { shortenHook } = await import('../src/db/site-import.js'), row = () => db('books').where({ slug: 'no-excuses-no-miracles' }), text = (v) => (typeof v === 'string' ? v : JSON.stringify(v)), was = await row().first(), key = 'hook' in was ? 'hook' : 'details', old = text(was[key]).replace('that doesn’t comfort', 'that does not comfort'); expect(old).not.toBe(text(was[key]));
     await row().update({ [key]: old }); expect(await shortenHook(db)).toBe(false); await db('settings').where({ name: 'site_shorten_hook' }).del(); await shortenHook(db); await store.refresh();
     const t = (await request(app).get('/')).text; expect(t).toContain('Work that doesn’t comfort illusion, but confronts it.'); expect(t).not.toContain('Work that does not comfort');
+  });
+  it('opens every social link in a new tab, and no link of our own', async () => {
+    let seen = 0; for (const p of ['/', ...(await db('pages').where({ status: 'published' }).whereNot({ slug: 'home' }).pluck('slug')).map((x) => `/${x}`)]) for (const [a] of (await request(app).get(p)).text.matchAll(/<a [^>]*>/g)) { const social = /href="https:\/\/www\.(instagram|youtube|facebook|tiktok)\.com/.test(a); seen += social; expect(a.includes('target="_blank"'), `${p} ${a}`).toBe(social); if (social) expect(a).toContain('rel="noopener"'); }
+    expect(seen).toBeGreaterThan(4);
   });
   it('takes a partnership request into quotes, by email too', async () => {
     const b = browserFor(app); await b.get('/partnership'); expect((await b.post('/partnership', { contact: 'Ada' })).status).toBe(422);
