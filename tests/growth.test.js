@@ -133,6 +133,10 @@ describe.skipIf(!TEST_DB_NAME)('with a database', () => {
     expect(await importClosingPartners(db)).toBe(false); await row().update({ sections: JSON.stringify(now.filter((s) => s.id !== 'closing')) }); await again(); await again(); expect(await get()).toEqual(now); await store.refresh();
     const t = (await request(app).get('/partnership')).text, a = t.indexOf('No miracle has come to build the life you keep postponing.'); expect(a).toBeGreaterThan(t.indexOf('How organizations use this work')); expect(t.indexOf('id="write"')).toBeGreaterThan(a); expect(t).toContain('href="#write"');
   });
+  it('renames the cheaper way to ship abroad, once', async () => {
+    const { renameAirmail } = await import('../src/db/site-import.js'), rate = () => db('delivery_rates').where({ id: 'world-tracked' }), name = async () => (await rate().first()).name;
+    expect(await name()).toBe('Standard international shipping'); await rate().update({ name: 'Tracked airmail' }); expect(await renameAirmail(db)).toBe(false); await db('settings').where({ name: 'site_rename_airmail' }).del(); await renameAirmail(db); expect(await name()).toBe('Standard international shipping'); await store.refresh();
+  });
   it('takes a partnership request into quotes, by email too', async () => {
     const b = browserFor(app); await b.get('/partnership'); expect((await b.post('/partnership', { contact: 'Ada' })).status).toBe(422);
     const r = await b.post('/partnership', { contact: 'Ada', organisation: 'River School', email: 'school@example.com', phone: '+234 803 000 0000', kind: 'University or school', amount: '100 to 249', uses: ['Youth program', '<script>'], message: 'For our final year.' }); expect(r.text).toContain('We have your request');

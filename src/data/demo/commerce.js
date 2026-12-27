@@ -20,7 +20,7 @@ export const deliveryRates = [
   rate('south-express', 3, 'Express delivery', 7500, 1500, [2, 3]),
   rate('north-standard', 4, 'Standard delivery', 4500, 1000, [3, 6]),
   rate('north-express', 4, 'Express delivery', 8000, 1600, [2, 3]),
-  rate('world-tracked', 5, 'Tracked airmail', 28000, 14000, [7, 14]),
+  rate('world-tracked', 5, 'Standard international shipping', 28000, 14000, [7, 14]),
   rate('world-courier', 5, 'International courier', 52000, 18000, [3, 6]),
 ];
 export const deliverySettings = { default_weight_g: 500 };

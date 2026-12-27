@@ -163,3 +163,10 @@ export const importOwnDelivery = async (db) => {
   if (!page?.is_draft_policy || !page.sections?.some?.((s) => words(s.props?.html) === words(own))) return true;
   const { id, updated_at, is_draft_policy, ...rest } = page; await db('pages').where({ id }).update(toRow('pages', rest)); return true;
 };
+/** Once, asked for by the owner: a new name for the cheaper way to ship abroad.
+ *  Orders already placed keep the name they were sold under. */
+export const renameAirmail = (db) => db.transaction(async (trx) => {
+  const [{ affectedRows }] = await trx.raw('INSERT IGNORE INTO settings (name, value) VALUES (?, ?)', ['site_rename_airmail', JSON.stringify({ at: new Date().toISOString() })]); if (!affectedRows) return false;
+  if (await trx('delivery_rates').where({ id: 'world-tracked', name: 'Tracked airmail' }).update({ name: 'Standard international shipping' })) await trx('audit_logs').insert({ actor: 'system', role: '', action: 'Changed delivery', item: 'Tracked airmail is now Standard international shipping', created_at: sqlDate() });
+  return true;
+});
