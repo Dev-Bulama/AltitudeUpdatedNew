@@ -142,6 +142,7 @@ describe.skipIf(!TEST_DB_NAME)('with a database', () => {
     await row().update({ [key]: old }); expect(await shortenHook(db)).toBe(false); await db('settings').where({ name: 'site_shorten_hook' }).del(); await shortenHook(db); await store.refresh();
     const t = (await request(app).get('/')).text; expect(t).toContain('Work that doesn’t comfort illusion, but confronts it.'); expect(t).not.toContain('Work that does not comfort');
   });
+  it('says on the book page where the delivery cost and date appear', async () => { expect((await request(app).get('/books/no-excuses-no-miracles')).text).toContain('Delivery cost and estimated shipping date appear at checkout.'); });
   it('opens social links and the author\'s site in a new tab, and no link of our own', async () => {
     let seen = 0; for (const p of ['/', '/authors/duke-ofotare', '/books/no-excuses-no-miracles', ...(await db('pages').where({ status: 'published' }).whereNot({ slug: 'home' }).pluck('slug')).map((x) => `/${x}`)]) for (const [a] of (await request(app).get(p)).text.matchAll(/<a [^>]*>/g)) { const social = /href="https:\/\/(www\.(instagram|youtube|facebook|tiktok)|dukeofotare)\.com/.test(a); seen += social; expect(a.includes('target="_blank"'), `${p} ${a}`).toBe(social); if (social) expect(a).toContain('rel="noopener"'); }
     expect(seen).toBeGreaterThan(4);
