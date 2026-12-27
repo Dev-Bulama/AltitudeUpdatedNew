@@ -153,6 +153,10 @@ describe.skipIf(!TEST_DB_NAME)('with a database', () => {
       await row().update({ sections: JSON.stringify(now).replace(better, old) }); expect(await imports[run](db)).toBe(false); await db('settings').where({ name }).del(); await imports[run](db); expect(await get()).toEqual(now); await store.refresh(); expect((await request(app).get('/')).text).toContain(better);
     }
   });
+  it('says ineffective in About the book, once', async () => {
+    const { importIneffective } = await import('../src/db/site-import.js'), row = () => db('books').where({ slug: 'no-excuses-no-miracles' }), was = await row().first(), key = 'description' in was ? 'description' : 'details', text = typeof was[key] === 'string' ? was[key] : JSON.stringify(was[key]), old = text.replace('keep leaders ineffective', 'keep leaders unserious'); expect(old).not.toBe(text);
+    await row().update({ [key]: old }); expect(await importIneffective(db)).toBe(false); await db('settings').where({ name: 'site_import_ineffective' }).del(); await importIneffective(db); await store.refresh(); const t = (await request(app).get('/books/no-excuses-no-miracles')).text; expect(t).toContain('keep leaders ineffective'); expect(t).not.toContain('leaders unserious');
+  });
   it('takes a partnership request into quotes, by email too', async () => {
     const b = browserFor(app); await b.get('/partnership'); expect((await b.post('/partnership', { contact: 'Ada' })).status).toBe(422);
     const r = await b.post('/partnership', { contact: 'Ada', organisation: 'River School', email: 'school@example.com', phone: '+234 803 000 0000', kind: 'University or school', amount: '100 to 249', uses: ['Youth program', '<script>'], message: 'For our final year.' }); expect(r.text).toContain('We have your request');

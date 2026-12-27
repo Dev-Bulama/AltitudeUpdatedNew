@@ -197,3 +197,10 @@ export const importEbookIsbn = (db) => db.transaction(async (trx) => {
   if (book && !taken && await trx('book_formats').where({ book_id: book.id, type: 'ebook' }).whereNull('isbn').update({ isbn })) await trx('audit_logs').insert({ actor: 'system', role: '', action: 'Changed an ISBN', item: `${book.title}, ebook: ${isbn}`, created_at: sqlDate() });
   return true;
 });
+/** Once, asked for by the owner: "ineffective" for "unserious" in About the book. */
+export const importIneffective = (db) => db.transaction(async (trx) => {
+  const [{ affectedRows }] = await trx.raw('INSERT IGNORE INTO settings (name, value) VALUES (?, ?)', ['site_import_ineffective', JSON.stringify({ at: new Date().toISOString() })]); if (!affectedRows) return false;
+  const row = await trx('books').where({ slug: noExcuses.slug }).first(), book = row && fromRow('books', row); if (!book?.description?.includes('keep leaders unserious')) return true;
+  const { id, updated_at, ...rest } = book; await trx('books').where({ id }).update(toRow('books', { ...rest, description: book.description.replace('keep leaders unserious', 'keep leaders ineffective') }));
+  await trx('audit_logs').insert({ actor: 'system', role: '', action: 'Changed a book', item: `${book.title}: “ineffective” in About the book`, created_at: sqlDate() }); return true;
+});
