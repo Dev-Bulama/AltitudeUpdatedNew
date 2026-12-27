@@ -16,7 +16,7 @@ An ebook or audiobook cannot be bought until its file is there. The Complete Edi
 
 **Signed copy, extra** is the price for a copy signed with the buyer's own words. Leave it empty if the author is not signing.
 
-**Barcode:** press **Generate barcode** beside a book in the list, or on the book's own page, and enter its ISBN. The ISBN is saved with the book, and scanning the barcode shows it. **Download for print (SVG)** is the file for your printer; **Download picture (PNG)** is for everything else. An ISBN with a mistyped digit, or one that another book has, is refused. ISBNs come from your national ISBN agency: the shop cannot make one up. A paperback and an ebook each need their own.
+**Barcode:** press **Generate barcode** beside a book in the list, or on the book's own page, and enter its ISBN. The ISBN is saved with the book, and scanning the barcode shows it. **Download for print (SVG)** is the file for your printer; **Download picture (PNG)** is for everything else. An ISBN with a mistyped digit, or one that another book has, is refused. ISBNs come from your national ISBN agency: the shop cannot make one up. A paperback and an ebook each need their own: the ebook's goes in **Ebook ISBN**, on the book's own page. The book's page in the shop lists both.
 
 **First page of the 3D book** holds the words a visitor sees on opening the book on the home page or the book's page. Leave it empty to show the free sample there instead.
 

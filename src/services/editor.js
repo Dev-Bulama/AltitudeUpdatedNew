@@ -50,7 +50,7 @@ const Book = z.object({
   opening: z.string().max(600, 'Keep this under 600 characters, or it will not fit the page.').transform((v) => v.replace(/\r\n/g, '\n').trim()).optional(), slug, seo_title: line(120), seo_description: line(300), language: line(60, 'Enter the language.'), status: z.enum(['published', 'draft', 'scheduled', 'archived']), publish_at: localTime,
   author: count(1e9, 'Choose an author.'), category: count(1e9, 'Choose a subject.'), series: maybe(count(1e9)), related: many, cover: picture, back_cover: picture, cover_color: z.string().regex(/^#[0-9a-f]{6}$/i, 'Choose a colour.').default('#5b4214'),
   moods: z.union([z.string(), z.array(z.string())]).optional().transform((v) => [v ?? []].flat().filter((m) => Object.hasOwn(MOODS, m))), dedication_kobo: maybe(naira).transform((v) => v || null),
-  is_featured: flag, details_pending: flag, binding: line(40), stock: whole, stock_was: whole, weight_g: maybe(count(20000, 'Enter the weight in grams, such as 450.')), pages: whole, dimensions: line(40), isbn: maybe(isbnField), narrator: line(120),
+  is_featured: flag, details_pending: flag, binding: line(40), stock: whole, stock_was: whole, weight_g: maybe(count(20000, 'Enter the weight in grams, such as 450.')), pages: whole, dimensions: line(40), isbn: maybe(isbnField), ebook_isbn: maybe(isbnField).optional(), narrator: line(120),
 });
 export async function saveBook(req, id, form) {
   const parsed = Book.safeParse(form), formats = Object.fromEntries(TYPES.map((t) => [t, Format.safeParse({ active: form[`${t}_active`], price: fromDollars(form[`${t}_price`]), sale: fromDollars(form[`${t}_sale`]) })])), errors = parsed.success ? {} : fieldErrors(parsed.error);
@@ -62,7 +62,7 @@ export async function saveBook(req, id, form) {
   return save(async (trx) => {
     const old = id && await read(trx, 'books', id), when = timing(v, old); if (when.error) refuse('publish_at', when.error);
     if (['published', 'scheduled'].includes(v.status) && !v.cover && (!old || old.art === null)) refuse('cover', 'Choose a front cover before publishing.');
-    const { opening, sample_heading, sample_text, related, author, category, series, stock, stock_was, weight_g, pages, dimensions, isbn, narrator, binding, status, publish_at, ...plain } = v;
+    const { opening, sample_heading, sample_text, related, author, category, series, stock, stock_was, weight_g, pages, dimensions, isbn, ebook_isbn, narrator, binding, status, publish_at, ...plain } = v;
     const base = old || { sales_rank: null, is_demo: false, art: null, tags: [], inside: null };
     // The drawn art is found by address, so remember it if the address changes.
     if (old && old.art === undefined) base.art = old.slug;
@@ -74,9 +74,10 @@ export async function saveBook(req, id, form) {
     await trx('related_books').where({ book_id }).del(); const others = related.filter((r) => r !== book_id).slice(0, 12); if (others.length) await trx('related_books').insert(others.map((related_id, position) => ({ book_id, related_id, position })));
     await record(req, trx, 'a book', book.title, old && { ...old, description: undefined }, { ...plain, ...(opening === undefined ? {} : { inside: base.inside }), ...when, slug: book.slug, category_id: category, series_id: series, description: undefined });
     const rows = await trx('book_formats').where({ book_id }).forUpdate(); if (isbn) await freeIsbn(trx, isbn, book_id);
+    if (ebook_isbn) { if (isbn && digits(isbn) === digits(ebook_isbn)) refuse('ebook_isbn', 'The printed book already has that ISBN. The ebook needs its own.'); await freeIsbn(trx, ebook_isbn, book_id, 'ebook_isbn'); }
     for (const t of TYPES) {
       const f = formats[t].data, row = rows.find((r) => r.type === t), was = row && fromRow('book_formats', row); if (!row && !f.active) continue;
-      const extra = t === 'physical' ? { weight_g, isbn: isbn || null, binding: binding || 'Paperback', pages, dimensions: dimensions || null } : t === 'ebook' ? { pages } : t === 'audiobook' ? { narrator: narrator || null } : {};
+      const extra = t === 'physical' ? { weight_g, isbn: isbn || null, binding: binding || 'Paperback', pages, dimensions: dimensions || null } : t === 'ebook' ? { pages, ...(ebook_isbn === undefined ? {} : { isbn: ebook_isbn || null }) } : t === 'audiobook' ? { narrator: narrator || null } : {};
       const next = { ...(was || { book_id, type: t, sku: `AW-${String(book_id).padStart(3, '0')}-${t.slice(0, 2).toUpperCase()}`, stock: t === 'physical' ? 0 : null }), price_kobo: f.price ?? was?.price_kobo ?? 0, sale_price_kobo: f.sale, is_active: f.active, ...extra };
       const format_id = await write(trx, 'book_formats', next, ['stock']);
       await record(req, trx, `${t} price or details`, book.title, was && { price_kobo: was.price_kobo, sale_price_kobo: was.sale_price_kobo, is_active: was.is_active, ...Object.fromEntries(Object.keys(extra).map((k) => [k, was[k]])) }, { price_kobo: next.price_kobo, sale_price_kobo: next.sale_price_kobo, is_active: next.is_active, ...extra });
@@ -89,7 +90,7 @@ export async function saveBook(req, id, form) {
 }
 /** The other book that already has this ISBN, however its hyphens are placed. */
 const isbnOwner = async (trx, isbn, book_id) => (await trx('book_formats').join('books', 'books.id', 'book_formats.book_id').whereNot({ book_id }).whereRaw("REPLACE(isbn, '-', '') = ?", [digits(isbn)]).first('books.title'))?.title;
-const freeIsbn = async (trx, isbn, book_id) => { const taken = await isbnOwner(trx, isbn, book_id); if (taken) refuse('isbn', `That ISBN belongs to ${taken}. Every book needs its own.`); };
+const freeIsbn = async (trx, isbn, book_id, field = 'isbn') => { const taken = await isbnOwner(trx, isbn, book_id); if (taken) refuse(field, `That ISBN belongs to ${taken}. Every book needs its own.`); };
 /** The number behind a book's barcode. Kept on the printed version, or on the
  *  first format of a book that is not printed. */
 export async function saveIsbn(req, book_id, form) {

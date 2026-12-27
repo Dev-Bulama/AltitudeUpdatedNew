@@ -9,7 +9,7 @@ const about = [
   'That is what gives his work its edge: He speaks from the kind of knowledge that costs. He is not interested in decorating pain, flattering weakness, or feeding people emotional language they can hide behind.',
 ];
 const more = [
-  'His work speaks to both the individual and the wider culture. It confronts the beliefs, excuses, inherited patterns, and habits of surrender that keep people weak, keep leaders unserious, and keep communities trapped in cycles they should have outgrown long ago.',
+  'His work speaks to both the individual and the wider culture. It confronts the beliefs, excuses, inherited patterns, and habits of surrender that keep people weak, keep leaders ineffective, and keep communities trapped in cycles they should have outgrown long ago.',
   'At the center of his work is a deep concern for Africa, not only as a place of beauty, history, and possibility, but as a continent burdened by misguided faith, weak leadership, inherited distortion, and habits of waiting that have cost too much.',
 ];
 
@@ -22,7 +22,7 @@ export const dukeOfotare = {
 };
 
 /** The description this title started with, so an update can tell if staff changed it. */
-export const JACKET = '<p>This is a book about the beliefs, excuses, inherited patterns, and habits of surrender that keep people weak, keep leaders unserious, and keep communities trapped in cycles they should have outgrown long ago.</p><p>It speaks to both the individual and the wider culture. It challenges falsehoods, defends what is necessary, and calls people back to responsibility, structure, and stronger standards of thought and action.</p>';
+export const JACKET = '<p>This is a book about the beliefs, excuses, inherited patterns, and habits of surrender that keep people weak, keep leaders ineffective, and keep communities trapped in cycles they should have outgrown long ago.</p><p>It speaks to both the individual and the wider culture. It challenges falsehoods, defends what is necessary, and calls people back to responsibility, structure, and stronger standards of thought and action.</p>';
 
 export const noExcuses = {
   id: 13, slug: 'no-excuses-no-miracles', title: 'No Excuses. No Miracles.', subtitle: 'A manifesto against mental slavery and continental decay',
@@ -40,7 +40,7 @@ const row = (id, type, naira, more = {}) => ({ id, book_id: 13, type, price_kobo
 const PRICE = siteFormats[0].price_kobo / 100;
 export const noExcusesFormats = [
   row(901, 'physical', PRICE, { binding: 'Paperback', stock: 50, pages: null, weight_g: null, dimensions: null, isbn: '978-1-0698138-0-0' }),
-  row(902, 'ebook', PRICE, { files: ['PDF'], pages: null, file_size_kb: null }),
+  row(902, 'ebook', PRICE, { files: ['PDF'], pages: null, file_size_kb: null, isbn: '978-1-0698138-1-7' }),
   row(903, 'audiobook', 9500, { is_active: false, duration_minutes: null, narrator: null, chapter_count: null, sample_url: null }),
   row(904, 'complete', 25000, { is_active: false }),
 ];

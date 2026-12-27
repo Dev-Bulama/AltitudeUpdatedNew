@@ -190,3 +190,10 @@ export const importHeadings = (db) => improveHome(db, 'site_import_headings', 'H
 export const importResistant = (db) => improveHome(db, 'site_import_resistant', 'Home: “resistant” in place of “dangerous”', (sections) => {
   const old = (s) => typeof s.props?.body === 'string' && s.props.body.startsWith('It exists to challenge illusion') && s.props.body.includes('more dangerous to'); return sections?.some?.(old) ? sections.map((s) => (old(s) ? { ...s, props: { ...s.props, body: s.props.body.replace('more dangerous to', 'more resistant to') } } : s)) : null;
 });
+/** Once, from the owner: the ebook's own ISBN, where staff have not given one. */
+export const importEbookIsbn = (db) => db.transaction(async (trx) => {
+  const [{ affectedRows }] = await trx.raw('INSERT IGNORE INTO settings (name, value) VALUES (?, ?)', ['site_import_ebook_isbn', JSON.stringify({ at: new Date().toISOString() })]); if (!affectedRows) return false;
+  const { isbn } = noExcusesFormats.find((f) => f.type === 'ebook'), book = await trx('books').where({ slug: noExcuses.slug }).first('id', 'title'), taken = await trx('book_formats').whereRaw("REPLACE(isbn, '-', '') = ?", [isbn.replaceAll('-', '')]).first();
+  if (book && !taken && await trx('book_formats').where({ book_id: book.id, type: 'ebook' }).whereNull('isbn').update({ isbn })) await trx('audit_logs').insert({ actor: 'system', role: '', action: 'Changed an ISBN', item: `${book.title}, ebook: ${isbn}`, created_at: sqlDate() });
+  return true;
+});
