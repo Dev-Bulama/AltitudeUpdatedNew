@@ -512,7 +512,7 @@ export const pages = [
     "type": "book_grid",
     "is_hidden": false,
     "props": {
-     "heading": "Books, journals, and field guides",
+     "heading": "Books, journals, and more",
      "book_ids": [
       13,
       101,
@@ -529,7 +529,7 @@ export const pages = [
     "type": "audit_invite",
     "is_hidden": false,
     "props": {
-     "heading": "You do not need another motivational speech. You need a diagnosis.",
+     "heading": "You don’t need another motivational speech. You need a diagnosis.",
      "body": "Eighteen honest answers. About five minutes. You get your Altitude Type and a free 7-day prescription.",
      "label": "Take the Altitude Audit"
     }

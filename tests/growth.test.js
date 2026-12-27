@@ -146,9 +146,9 @@ describe.skipIf(!TEST_DB_NAME)('with a database', () => {
     let seen = 0; for (const p of ['/', '/authors/duke-ofotare', '/books/no-excuses-no-miracles', ...(await db('pages').where({ status: 'published' }).whereNot({ slug: 'home' }).pluck('slug')).map((x) => `/${x}`)]) for (const [a] of (await request(app).get(p)).text.matchAll(/<a [^>]*>/g)) { const social = /href="https:\/\/(www\.(instagram|youtube|facebook|tiktok)|dukeofotare)\.com/.test(a); seen += social; expect(a.includes('target="_blank"'), `${p} ${a}`).toBe(social); if (social) expect(a).toContain('rel="noopener"'); }
     expect(seen).toBeGreaterThan(4);
   });
-  it('writes two lines on the home page the owner\'s way, once', async () => {
+  it('writes three lines on the home page the owner\'s way, once', async () => {
     const imports = await import('../src/db/site-import.js'), row = () => db('pages').where({ slug: 'home' }), get = async () => { const v = (await row().first()).sections; return typeof v === 'string' ? JSON.parse(v) : v; }, now = await get();
-    for (const [run, name, old, better] of [['importKicker', 'site_import_kicker', 'Pain, purpose, passport', 'PAIN | PURPOSE | PASSPORT'], ['importComma', 'site_import_comma', 'Books, journals and field guides', 'Books, journals, and field guides']]) {
+    for (const [run, name, old, better] of [['importKicker', 'site_import_kicker', 'Pain, purpose, passport', 'PAIN | PURPOSE | PASSPORT'], ['importHeadings', 'site_import_headings', 'Books, journals, and field guides', 'Books, journals, and more'], ['importHeadings', 'site_import_headings', 'Books, journals and field guides', 'Books, journals, and more'], ['importHeadings', 'site_import_headings', 'You do not need another', 'You don’t need another']]) {
       await row().update({ sections: JSON.stringify(now).replace(better, old) }); expect(await imports[run](db)).toBe(false); await db('settings').where({ name }).del(); await imports[run](db); expect(await get()).toEqual(now); await store.refresh(); expect((await request(app).get('/')).text).toContain(better);
     }
   });
