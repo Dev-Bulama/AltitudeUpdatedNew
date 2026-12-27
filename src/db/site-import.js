@@ -207,3 +207,10 @@ export const importIneffective = (db) => db.transaction(async (trx) => {
 /** Asked for by the owner: "eBook", in the two pages that spelled it another way. */
 const spellEbook = (sections) => { const text = JSON.stringify(sections ?? null), next = text.replace(/(?<=[ >“])ebook(s?)\b/g, 'eBook$1'); return next === text ? null : JSON.parse(next); };
 export const importEbookSpelling = async (db) => { for (const slug of ['contact', 'policies/refunds']) await improveHome(db, `site_import_ebook_${slug}`, `${slug}: eBook`, spellEbook, slug); };
+/** Once, asked for by the owner: the title always ends in a full stop. */
+export const importFullStop = (db) => db.transaction(async (trx) => {
+  const [{ affectedRows }] = await trx.raw('INSERT IGNORE INTO settings (name, value) VALUES (?, ?)', ['site_import_full_stop', JSON.stringify({ at: new Date().toISOString() })]); if (!affectedRows) return false;
+  const row = await trx('books').where({ slug: noExcuses.slug }).first(), book = row && fromRow('books', row), description = book?.description?.replace(/No Excuses\. No Miracles(?=\s)/g, 'No Excuses. No Miracles.'); if (!book || description === book.description) return true;
+  const { id, updated_at, ...rest } = book; await trx('books').where({ id }).update(toRow('books', { ...rest, description }));
+  await trx('audit_logs').insert({ actor: 'system', role: '', action: 'Changed a book', item: `${book.title}: the full stop in About the book`, created_at: sqlDate() }); return true;
+});
