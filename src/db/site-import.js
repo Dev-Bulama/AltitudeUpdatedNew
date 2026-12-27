@@ -170,3 +170,10 @@ export const renameAirmail = (db) => db.transaction(async (trx) => {
   if (await trx('delivery_rates').where({ id: 'world-tracked', name: 'Tracked airmail' }).update({ name: 'Standard international shipping' })) await trx('audit_logs').insert({ actor: 'system', role: '', action: 'Changed delivery', item: 'Tracked airmail is now Standard international shipping', created_at: sqlDate() });
   return true;
 });
+/** Once, asked for by the owner: "doesn’t" in the line under the title in the hero. */
+export const shortenHook = (db) => db.transaction(async (trx) => {
+  const [{ affectedRows }] = await trx.raw('INSERT IGNORE INTO settings (name, value) VALUES (?, ?)', ['site_shorten_hook', JSON.stringify({ at: new Date().toISOString() })]); if (!affectedRows) return false;
+  const row = await trx('books').where({ slug: noExcuses.slug }).first(), book = row && fromRow('books', row); if (!book?.hook?.includes('Work that does not comfort')) return true;
+  const { id, updated_at, ...rest } = book; await trx('books').where({ id }).update(toRow('books', { ...rest, hook: book.hook.replace('Work that does not comfort', 'Work that doesn’t comfort') }));
+  await trx('audit_logs').insert({ actor: 'system', role: '', action: 'Changed a book', item: `${book.title}: “doesn’t” in its one-line description`, created_at: sqlDate() }); return true;
+});

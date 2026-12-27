@@ -26,7 +26,7 @@ export const JACKET = '<p>This is a book about the beliefs, excuses, inherited p
 
 export const noExcuses = {
   id: 13, slug: 'no-excuses-no-miracles', title: 'No Excuses. No Miracles.', subtitle: 'A manifesto against mental slavery and continental decay',
-  hook: 'Work that does not comfort illusion, but confronts it.',
+  hook: 'Work that doesn’t comfort illusion, but confronts it.',
   authors: [5], category_id: 5, cover_color: '#33291f', status: 'published', language: 'English', is_demo: false, is_featured: true, details_pending: true, supplied_cover: true,
   published_at: '2026-12-20', // only used for ordering while details are pending
   series_id: null, sample: null, tags: [], related: [101, 102, 103], toc: [], who_for: mainBook.who_for, faq: mainBook.faq,
