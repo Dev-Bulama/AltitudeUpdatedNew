@@ -98,7 +98,7 @@ async function bulk(req, res) {
     sent = !Object.keys(errors).length;
   }
   if (Object.keys(errors).length) res.status(422);
-  return res.page('pages/bulk', { title: 'Bulk and institutional orders', description: 'Order print, ebook and audiobook copies for a school, church, company or book club, with a discount from 10 copies.', titles, rows, totals, tiers: await listTiers(), needs_quote, values, errors, sent, labels: FORMAT_LABELS, canAdd: rows.length < MAX_LINES });
+  return res.page('pages/bulk', { title: 'Bulk and institutional orders', description: 'Order print, eBook and audiobook copies for a school, church, company or book club, with a discount from 10 copies.', titles, rows, totals, tiers: await listTiers(), needs_quote, values, errors, sent, labels: FORMAT_LABELS, canAdd: rows.length < MAX_LINES });
 }
 orders.get('/bulk-orders', bulk);
 orders.post('/bulk-orders', form, bulk);

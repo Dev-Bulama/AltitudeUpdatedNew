@@ -57,8 +57,8 @@ describe.skipIf(!TEST_DB_NAME)('saving content', () => {
   it('gives the ebook an ISBN of its own, beside the paperback\'s', async () => {
     const { importEbookIsbn } = await import('../src/db/site-import.js'), ebook = () => db('book_formats').where({ book_id: 13, type: 'ebook' }), its = async () => (await ebook().first()).isbn, paper = '978-1-0698138-0-0', own = '978-1-0698138-1-7';
     await ebook().update({ isbn: null }); expect(await importEbookIsbn(db)).toBe(false); await db('settings').where({ name: 'site_import_ebook_isbn' }).del(); await importEbookIsbn(db); expect(await its()).toBe(own);
-    await staff.post('/admin/books/13', real({ isbn: paper })); expect(await its()).toBe(own); const t = (await site('/books/no-excuses-no-miracles')).text; for (const x of [`ISBN, paperback</dt><dd>${paper}`, `ISBN, ebook</dt><dd>${own}`]) expect(t).toContain(x);
-    const same = await staff.post('/admin/books/13', real({ isbn: paper, ebook_isbn: paper })); expect(same.status).toBe(422); expect(same.text).toContain('The ebook needs its own'); expect((await staff.post('/admin/books/13', real({ isbn: paper, ebook_isbn: '9781069813818' }))).status).toBe(422);
+    await staff.post('/admin/books/13', real({ isbn: paper })); expect(await its()).toBe(own); const t = (await site('/books/no-excuses-no-miracles')).text; for (const x of [`ISBN, paperback</dt><dd>${paper}`, `ISBN, eBook</dt><dd>${own}`]) expect(t).toContain(x);
+    const same = await staff.post('/admin/books/13', real({ isbn: paper, ebook_isbn: paper })); expect(same.status).toBe(422); expect(same.text).toContain('The eBook needs its own'); expect((await staff.post('/admin/books/13', real({ isbn: paper, ebook_isbn: '9781069813818' }))).status).toBe(422);
     await staff.post('/admin/books/13', real({ isbn: paper, ebook_isbn: '' })); expect(await its()).toBeNull(); await staff.post('/admin/books/13', real({ isbn: paper, ebook_isbn: own })); expect(await its()).toBe(own);
   });
   it('brings in the owner\'s Facebook page, first page and ISBN once, over our words only', async () => {

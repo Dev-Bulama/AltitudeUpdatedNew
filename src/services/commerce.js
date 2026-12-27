@@ -117,7 +117,7 @@ export async function redeemCode(input, user) {
     const source = await trx('orders').where({ id: row.order_id }).first(); if (isClosed(source)) return { problem: 'That code is no longer open. Ask the person who sent it.' };
     const item = await trx('order_items').where({ order_id: row.order_id, book_id: row.book_id, type: row.type }).first();
     let id; while (!id) try { [id] = await trx('orders').insert({ number: `AW-${crypto.randomInt(100_000, 1_000_000)}`, kind: 'code', parent_id: row.order_id, user_id: user?.id ?? null, email: user?.email || '', name: user?.name || '', placed_at: sqlDate() }); } catch (err) { if (err.code !== 'ER_DUP_ENTRY') throw err; }
-    await trx('order_items').insert({ order_id: id, book_id: row.book_id, type: row.type, title: item.title, label: row.type === 'complete' ? 'Ebook and audiobook' : item.label, qty: 1, unit_kobo: 0 });
+    await trx('order_items').insert({ order_id: id, book_id: row.book_id, type: row.type, title: item.title, label: row.type === 'complete' ? 'eBook and audiobook' : item.label, qty: 1, unit_kobo: 0 });
     await trx('codes').where({ id: row.id }).update({ used_at: sqlDate(), used_order_id: id });
     await fulfil(trx, await trx('orders').where({ id }).first(), ''); return { id, token: await newLink(id, 'browser', undefined, trx) };
   });

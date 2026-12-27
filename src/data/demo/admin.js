@@ -21,7 +21,7 @@ let n = 0;
 const log = (created_at, actor, role, action, item, before = null, after = null, more = {}) => ({ id: n += 1, created_at, actor, role, action, item, before, after, ip: '203.0.113.24', device: 'Chrome on Android', ...more });
 export const auditLogs = [
   log('2026-12-24T08:55:00Z', 'owner@example.com', 'super_admin', 'Signed in', 'Account'),
-  log('2026-12-24T07:52:00Z', 'manager@example.com', 'manager', 'Changed price', 'Salt Roads North, ebook', { price: '₦5,500' }, { price: '₦6,000' }, { ip: '198.51.100.7', device: 'Safari on Mac' }),
+  log('2026-12-24T07:52:00Z', 'manager@example.com', 'manager', 'Changed price', 'Salt Roads North, eBook', { price: '₦5,500' }, { price: '₦6,000' }, { ip: '198.51.100.7', device: 'Safari on Mac' }),
   log('2026-12-24T07:44:00Z', 'manager@example.com', 'manager', 'Changed stock', 'What the River Lent Us, hardcover', { stock: 6 }, { stock: 4 }, { ip: '198.51.100.7', device: 'Safari on Mac' }),
   log('2026-12-23T21:10:00Z', 'reader@example.com', 'customer', 'Downloaded', 'Salt Roads North, EPUB'),
   log('2026-12-23T16:24:00Z', 'admin@example.com', 'admin', 'Published page', 'About', { status: 'draft' }, { status: 'published' }, { device: 'Edge on Windows' }),

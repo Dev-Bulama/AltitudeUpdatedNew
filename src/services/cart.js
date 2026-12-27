@@ -27,7 +27,7 @@ export function setItem(cart, id, type, change) {
 }
 
 export const wholeNaira = (kobo) => Math.floor(kobo / 100) * 100;
-/** A lower price for one ebook or audiobook, for people who have the book in print. */
+/** A lower price for one eBook or audiobook, for people who have the book in print. */
 export const readerPrice = (kobo) => { const off = Number(settingOf(store.groups || {}, 'upgrade_percent')) || 0; return off ? wholeNaira(kobo * (1 - off / 100)) : kobo; };
 const needsPost = (type) => type === 'physical' || type === 'complete';
 export const tierFor = (count) => store.bulkTiers.filter((t) => count >= t.from).at(-1) || null;

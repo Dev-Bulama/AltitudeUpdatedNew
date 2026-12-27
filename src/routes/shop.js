@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import * as catalogue from '../services/catalogue.js';
 import { listEntries } from '../services/content.js';
+import { inline } from '../lib/format.js';
 import { breadcrumbLd } from '../lib/breadcrumbs.js';
 import { fieldErrors, form } from '../lib/forms.js';
 import { hoursFor, MOODS, TIMES, WAYS } from '../data/moods.js';
@@ -63,10 +64,10 @@ async function shopPage(req, res, category = null) {
     catalogue.listBooks(category ? { ...f, category: [category.slug] } : f), catalogue.getFilterOptions(), catalogue.listCategories(),
   ]);
   const link = linker(path, f), chips = activeFilters(f, options, link, res.locals.money);
-  const title = f.q ? `Results for “${f.q}”` : category?.name || (f.format.length === 1 ? { physical: 'Books in print', ebook: 'Ebooks', audiobook: 'Audiobooks', complete: 'Complete Editions' }[f.format[0]] : 'All books');
+  const title = f.q ? `Results for “${f.q}”` : category?.name || (f.format.length === 1 ? { physical: 'Books in print', ebook: 'eBooks', audiobook: 'Audiobooks', complete: 'Complete Editions' }[f.format[0]] : 'All books');
   await res.page('pages/shop', {
     title, category, categories, filters: f, options, result, link, chips, sorts: catalogue.SORTS, formPath: path,
-    description: category?.description || 'Browse every title in print, as an ebook or as an audiobook. Filter by subject, author, price and format.',
+    description: category?.description || 'Browse every title in print, as an eBook or as an audiobook. Filter by subject, author, price and format.',
     noindex: Boolean(f.q) || chips.length > 1,
     jsonLd: { '@context': 'https://schema.org', ...breadcrumbLd(res.locals.origin, [['Shop', '/shop'], ...(category ? [[category.name, category.url]] : [])]) },
   });
@@ -135,10 +136,10 @@ shop.get('/books/:slug', async (req, res, next) => {
   const book = await catalogue.getBook(req.params.slug);
   if (!book) return next();
   const asked = book.formats.find((f) => f.type === req.query.format);
-  const mine = (await printOwner(res.locals.viewer))?.get(book.id), reader = book.formats.filter((f) => mine?.[f.type] && f.is_available && readerPrice(f.current_price_kobo) < f.current_price_kobo).map((f) => ({ label: f.label.toLowerCase(), price_kobo: readerPrice(f.current_price_kobo) }));
+  const mine = (await printOwner(res.locals.viewer))?.get(book.id), reader = book.formats.filter((f) => mine?.[f.type] && f.is_available && readerPrice(f.current_price_kobo) < f.current_price_kobo).map((f) => ({ label: inline(f.label), price_kobo: readerPrice(f.current_price_kobo) }));
   return res.page('pages/book', {
     reader,
-    title: book.seo_title || `${book.title} by ${book.authors[0].name}`, description: book.seo_description || `${book.hook} In ${book.formats.filter((f) => f.type !== 'complete').map((f) => f.label.toLowerCase()).join(', ')}.`,
+    title: book.seo_title || `${book.title} by ${book.authors[0].name}`, description: book.seo_description || `${book.hook} In ${book.formats.filter((f) => f.type !== 'complete').map((f) => inline(f.label)).join(', ')}.`,
     ogImage: book.images.large, book, selected: asked || book.formats.find((f) => f.is_available) || book.formats[0],
     entries: await listEntries({ book_id: book.id, limit: 3 }), jsonLd: bookLd(book, res.locals.origin),
   });

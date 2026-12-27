@@ -82,7 +82,7 @@ document.querySelector('[data-people]')?.addEventListener('change', async (e) =>
 const chapters = document.querySelector('[data-chapters]');
 if (chapters) import('./player.js').then((m) => m.initPlayer(chapters.querySelector('[data-player]')));
 
-// Starts the first ebook once per order. The button stays for browsers that block this.
+// Starts the first eBook once per order. The button stays for browsers that block this.
 const auto = document.querySelector('[data-autostart]');
 if (auto) {
   const key = `started-${auto.dataset.autostart}`; let done = true;

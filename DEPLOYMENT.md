@@ -51,7 +51,7 @@ Without a database the site shows the design preview. To make accounts real:
 If you have SSH, `npm run db -- super-admin you@example.com "Your Name"` does step 4 instead. `npm run db -- demo` adds the example books and `npm run db -- remove-demo` takes them away.
 
 ## A folder for uploads
-Covers, ebooks and audio must live outside the app, because Hostinger replaces the app folder at every update.
+Covers, eBooks and audio must live outside the app, because Hostinger replaces the app folder at every update.
 
 1. In hPanel's File Manager, make a folder beside `public_html`, not inside it, for example `/home/u123456789/altitude-files`.
 2. Set `STORAGE_PATH` to that full path and redeploy.

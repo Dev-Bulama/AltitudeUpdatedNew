@@ -4,7 +4,7 @@ import { db } from '../db/connection.js';
 import { store } from '../lib/store.js';
 import { NO_IMAGE } from './media.js';
 
-export const FORMAT_LABELS = { physical: 'Print', ebook: 'Ebook', audiobook: 'Audiobook', complete: 'Complete Edition' };
+export const FORMAT_LABELS = { physical: 'Print', ebook: 'eBook', audiobook: 'Audiobook', complete: 'Complete Edition' };
 const priceOf = (f) => f.sale_price_kobo ?? f.price_kobo;
 
 const lowest = (rows) => (rows.length ? Math.min(...rows.map((f) => f.current_price_kobo)) : null);
@@ -98,8 +98,8 @@ export const getFilterOptions = async () => ({
 });
 
 /**
- * One page of the shop. Prices follow the chosen formats: filtering by ebook
- * and sorting by price compares ebook prices, and that is the price shown.
+ * One page of the shop. Prices follow the chosen formats: filtering by eBook
+ * and sorting by price compares eBook prices, and that is the price shown.
  */
 export async function listBooks({ q = '', format = [], category = [], author = [], language = [], min = null, max = null, rating = null, available = false, sort = 'featured', page = 1 } = {}) {
   const found = published().map(hydrate).map((book) => {

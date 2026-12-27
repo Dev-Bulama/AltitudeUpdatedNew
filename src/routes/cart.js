@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { inline } from '../lib/format.js';
 import { clearCookie, readCookie, writeCookie } from '../lib/cookies.js';
 import { form } from '../lib/forms.js';
 import { emptyCart, MAX_QTY, parseCart, priceCart, setItem } from '../services/cart.js';
@@ -33,7 +34,7 @@ cart.post('/cart/add', form, async (req, res) => {
   const book = (await listTitles()).find((b) => b.slug === req.body.book), format = book?.formats.find((f) => f.type === type);
   const fail = (status, message) => (req.get('x-fragment') ? res.status(status).fragment('partials/cart-added', { problem: message, book: null }) : res.status(status).page('pages/message', { title: 'That did not go in', message, noindex: true }));
   if (!format) return fail(404, 'We could not find that book. Go back and try again.');
-  if (!format.is_available) return fail(409, `The ${format.label.toLowerCase()} of ${book.title} ${format.why_not === 'Coming soon' ? 'is not on sale yet' : 'has just sold out'}. Other formats may be available.`);
+  if (!format.is_available) return fail(409, `The ${inline(format.label)} of ${book.title} ${format.why_not === 'Coming soon' ? 'is not on sale yet' : 'has just sold out'}. Other formats may be available.`);
   const next = setItem(readCart(req), book.id, type, (n) => n + qty);
   if (!next) return fail(409, 'Your cart is full. Check out, or remove something first.');
   saveCart(res, next);

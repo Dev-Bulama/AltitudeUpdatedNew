@@ -74,7 +74,7 @@ export async function saveBook(req, id, form) {
     await trx('related_books').where({ book_id }).del(); const others = related.filter((r) => r !== book_id).slice(0, 12); if (others.length) await trx('related_books').insert(others.map((related_id, position) => ({ book_id, related_id, position })));
     await record(req, trx, 'a book', book.title, old && { ...old, description: undefined }, { ...plain, ...(opening === undefined ? {} : { inside: base.inside }), ...when, slug: book.slug, category_id: category, series_id: series, description: undefined });
     const rows = await trx('book_formats').where({ book_id }).forUpdate(); if (isbn) await freeIsbn(trx, isbn, book_id);
-    if (ebook_isbn) { if (isbn && digits(isbn) === digits(ebook_isbn)) refuse('ebook_isbn', 'The printed book already has that ISBN. The ebook needs its own.'); await freeIsbn(trx, ebook_isbn, book_id, 'ebook_isbn'); }
+    if (ebook_isbn) { if (isbn && digits(isbn) === digits(ebook_isbn)) refuse('ebook_isbn', 'The printed book already has that ISBN. The eBook needs its own.'); await freeIsbn(trx, ebook_isbn, book_id, 'ebook_isbn'); }
     for (const t of TYPES) {
       const f = formats[t].data, row = rows.find((r) => r.type === t), was = row && fromRow('book_formats', row); if (!row && !f.active) continue;
       const extra = t === 'physical' ? { weight_g, isbn: isbn || null, binding: binding || 'Paperback', pages, dimensions: dimensions || null } : t === 'ebook' ? { pages, ...(ebook_isbn === undefined ? {} : { isbn: ebook_isbn || null }) } : t === 'audiobook' ? { narrator: narrator || null } : {};
@@ -242,7 +242,7 @@ export function parseCsv(text) {
   return { keys, rows: body.map((r) => Object.fromEntries(keys.map((k, i) => [k, (r[i] ?? '').trim()]))) };
 }
 export const CSV_COLUMNS = ['title', 'author', 'subject', 'hook', 'format', 'price', 'sale_price', 'stock', 'weight_g', 'isbn'];
-const Row = z.object({ title: line(200, 'title is missing'), author: line(160).default(''), subject: line(120).default(''), hook: line(200).default(''), format: z.string().toLowerCase().transform((v) => ({ print: 'physical', complete_edition: 'complete', 'complete edition': 'complete' }[v] || v)).pipe(z.enum(TYPES, 'format must be print, ebook, audiobook or complete')), price: naira, sale_price: maybe(naira), stock: whole, weight_g: whole, isbn: maybe(isbnField) });
+const Row = z.object({ title: line(200, 'title is missing'), author: line(160).default(''), subject: line(120).default(''), hook: line(200).default(''), format: z.string().toLowerCase().transform((v) => ({ print: 'physical', complete_edition: 'complete', 'complete edition': 'complete' }[v] || v)).pipe(z.enum(TYPES, 'format must be print, eBook, audiobook or complete')), price: naira, sale_price: maybe(naira), stock: whole, weight_g: whole, isbn: maybe(isbnField) });
 /** With `dry`, does everything and then undoes it, so the preview is the truth. */
 export async function importBooks(req, text, { dry }) {
   const { keys, rows } = parseCsv(text), done = [], problems = [];

@@ -35,7 +35,7 @@ export const noExcuses = {
 };
 
 const row = (id, type, naira, more = {}) => ({ id, book_id: 13, type, price_kobo: naira * 100, sale_price_kobo: null, is_active: true, sku: `AW-013-${type.slice(0, 2).toUpperCase()}`, ...more });
-// The owner sells print and ebook today. Audio and the Complete Edition wait
+// The owner sells print and eBook today. Audio and the Complete Edition wait
 // in admin, switched off, with example prices.
 const PRICE = siteFormats[0].price_kobo / 100;
 export const noExcusesFormats = [

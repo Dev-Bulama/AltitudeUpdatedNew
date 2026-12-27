@@ -204,3 +204,6 @@ export const importIneffective = (db) => db.transaction(async (trx) => {
   const { id, updated_at, ...rest } = book; await trx('books').where({ id }).update(toRow('books', { ...rest, description: book.description.replace('keep leaders unserious', 'keep leaders ineffective') }));
   await trx('audit_logs').insert({ actor: 'system', role: '', action: 'Changed a book', item: `${book.title}: “ineffective” in About the book`, created_at: sqlDate() }); return true;
 });
+/** Asked for by the owner: "eBook", in the two pages that spelled it another way. */
+const spellEbook = (sections) => { const text = JSON.stringify(sections ?? null), next = text.replace(/(?<=[ >“])ebook(s?)\b/g, 'eBook$1'); return next === text ? null : JSON.parse(next); };
+export const importEbookSpelling = async (db) => { for (const slug of ['contact', 'policies/refunds']) await improveHome(db, `site_import_ebook_${slug}`, `${slug}: eBook`, spellEbook, slug); };

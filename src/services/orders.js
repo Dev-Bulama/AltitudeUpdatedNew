@@ -44,7 +44,7 @@ export async function openOrder(value) {
 }
 export const owns = (order, book_id, kind) => Boolean(order?.lines.some((l) => l.book.id === book_id && l[kind === 'audio' ? 'has_audio' : 'has_ebook']));
 
-export const getCodeBatch = async () => { const b = codeBatches[0]; return { label: 'Ebook', ...b, book: (await getBooksByIds([b.book_id]))[0], used: b.codes.filter((c) => c.used_at).length }; };
+export const getCodeBatch = async () => { const b = codeBatches[0]; return { label: 'eBook', ...b, book: (await getBooksByIds([b.book_id]))[0], used: b.codes.filter((c) => c.used_at).length }; };
 export async function findCode(input) {
   const code = input.trim().toUpperCase();
   for (const b of codeBatches) { const row = b.codes.find((c) => c.code === code); if (row) return { ...row, book_id: b.book_id, type: b.type }; }
@@ -96,5 +96,5 @@ export async function openLink(token, purposes = ['browser', 'email']) {
 }
 export async function listCodes(order) {
   const rows = await db('codes').where({ order_id: order.id }).orderBy('id');
-  return order.lines.map((l) => ({ book_id: l.book.id, type: l.format.type, title: l.book.title, label: l.format.type === 'complete' ? 'Ebook and audiobook' : l.format.label, codes: rows.filter((c) => c.book_id === l.book.id && c.type === l.format.type).map((c) => ({ ...c, used_at: iso(c.used_at), sent_at: iso(c.sent_at) })) })).filter((b) => b.codes.length).map((b) => ({ ...b, used: b.codes.filter((c) => c.used_at).length, unsent: b.codes.filter((c) => !c.used_at && !c.sent_to).length }));
+  return order.lines.map((l) => ({ book_id: l.book.id, type: l.format.type, title: l.book.title, label: l.format.type === 'complete' ? 'eBook and audiobook' : l.format.label, codes: rows.filter((c) => c.book_id === l.book.id && c.type === l.format.type).map((c) => ({ ...c, used_at: iso(c.used_at), sent_at: iso(c.sent_at) })) })).filter((b) => b.codes.length).map((b) => ({ ...b, used: b.codes.filter((c) => c.used_at).length, unsent: b.codes.filter((c) => !c.used_at && !c.sent_to).length }));
 }

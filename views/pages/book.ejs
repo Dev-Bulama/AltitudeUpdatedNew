@@ -1,9 +1,9 @@
 <% const author = book.authors[0], stock = (f) => f.type === 'physical' && f.stock > 0 && f.stock <= 5;
 const info = (f) => ({
-  physical: { head: !f.is_available ? 'Out of stock in print' : stock(f) ? `Only ${f.stock} left` : 'In stock', text: f.is_available ? 'Shipped to your address with tracking. Delivery cost and estimated shipping date appear at checkout.' : 'The other formats are ready to read or hear now.', cta: `Add ${(f.label || '').toLowerCase()} to cart` },
-  ebook: { head: f.is_available ? 'Ready as soon as you pay' : 'Coming soon', text: !f.is_available ? 'The ebook is not on sale yet.' : `${f.files?.length ? `${f.files.join(' and ')}${f.file_size_kb ? `, ${fileSize(f.file_size_kb)}` : ''}. ` : ''}Download it, or read it in My Library.`, cta: 'Add ebook to cart' },
+  physical: { head: !f.is_available ? 'Out of stock in print' : stock(f) ? `Only ${f.stock} left` : 'In stock', text: f.is_available ? 'Shipped to your address with tracking. Delivery cost and estimated shipping date appear at checkout.' : 'The other formats are ready to read or hear now.', cta: `Add ${inline(f.label)} to cart` },
+  ebook: { head: f.is_available ? 'Ready as soon as you pay' : 'Coming soon', text: !f.is_available ? 'The eBook is not on sale yet.' : `${f.files?.length ? `${f.files.join(' and ')}${f.file_size_kb ? `, ${fileSize(f.file_size_kb)}` : ''}. ` : ''}Download it, or read it in My Library.`, cta: 'Add eBook to cart' },
   audiobook: { head: f.is_available ? 'Ready as soon as you pay' : 'Coming soon', text: !f.is_available ? 'The audiobook is not on sale yet.' : `${f.duration_minutes ? `${duration(f.duration_minutes)} in ${f.chapter_count} chapters. ` : ''}Stream it here, or download the chapters.`, cta: 'Add audiobook to cart' },
-  complete: { head: f.is_available ? 'All three formats together' : f.why_not === 'Coming soon' ? 'Coming soon' : 'Not available while print is out of stock', text: `The printed book shipped to you, with the ebook and audiobook straight away. Bought separately: ${money(f.parts_total_kobo || 0)}.`, cta: 'Add Complete Edition to cart' },
+  complete: { head: f.is_available ? 'All three formats together' : f.why_not === 'Coming soon' ? 'Coming soon' : 'Not available while print is out of stock', text: `The printed book shipped to you, with the eBook and audiobook straight away. Bought separately: ${money(f.parts_total_kobo || 0)}.`, cta: 'Add Complete Edition to cart' },
 }[f.type]);
 const audio = book.formats.find((f) => f.type === 'audiobook'), print = book.formats.find((f) => f.type === 'physical'), ebook = book.formats.find((f) => f.type === 'ebook');
 const now = info(selected);
@@ -53,8 +53,8 @@ const model = { id: book.id, title: book.title, author: author.name, hook: book.
   <div class="lg:pt-3"><% if (book.toc.length) { %><h2 class="text-3xl!">Contents</h2><ol class="mt-4"><% book.toc.forEach((t, i) => { %><li class="flex gap-4 border-t border-border py-2.5"><span class="w-6 text-muted tabular-nums"><%= i + 1 %></span><%= t %></li><% }) %></ol><% } %>
     <h2 class="<%= book.toc.length ? 'mt-12' : '' %> text-3xl!">Details</h2><dl class="mt-4"><% const rows = [...(book.details_pending ? [] : [['Published', date(book.published_at)]]), ['Language', book.language], ['Subject', book.category.name]];
       if (print) { rows.push(['Print', print.pages ? `${print.binding}, ${print.pages} pages` : print.binding]); if (print.dimensions) rows.push(['Size and weight', [print.dimensions, print.weight_g && `${print.weight_g} g`].filter(Boolean).join(', ')]); if (book.is_demo && !print.isbn) rows.push(['ISBN', 'Demo title, none assigned']); }
-      for (const f of book.formats) if (f.isbn) rows.push([`ISBN, ${(f.type === 'physical' && f.binding ? f.binding : f.label).toLowerCase()}`, f.isbn]);
-      if (ebook) rows.push(['Ebook', `${ebook.files.join(' and ') || 'Included'}${ebook.pages ? `, ${ebook.pages} pages` : ''}${ebook.file_size_kb ? `, ${fileSize(ebook.file_size_kb)}` : ''}`]);
+      for (const f of book.formats) if (f.isbn) rows.push([`ISBN, ${inline(f.type === 'physical' && f.binding ? f.binding : f.label)}`, f.isbn]);
+      if (ebook) rows.push(['eBook', `${ebook.files.join(' and ') || 'Included'}${ebook.pages ? `, ${ebook.pages} pages` : ''}${ebook.file_size_kb ? `, ${fileSize(ebook.file_size_kb)}` : ''}`]);
       if (audio?.duration_minutes) rows.push(['Audiobook', `${duration(audio.duration_minutes)}, ${audio.chapter_count} chapters`], ...(audio.narrator ? [['Read by', audio.narrator]] : []));
       for (const [k, v] of rows) { %><div class="grid grid-cols-[8.5rem_1fr] gap-4 border-t border-border py-2.5"><dt class="text-muted"><%= k %></dt><dd><%= v %></dd></div><% } %></dl></div></div>
 

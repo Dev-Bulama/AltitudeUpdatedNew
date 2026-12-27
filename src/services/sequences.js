@@ -103,7 +103,7 @@ export async function confirmJoin(req, token) {
 }
 
 // For the admin screens -------------------------------------------------------
-const TRIGGERS = () => [['any', 'Any purchase'], ...['physical', 'ebook', 'audiobook', 'complete'].map((t) => [`format:${t}`, `Buying: ${{ physical: 'print', ebook: 'an ebook', audiobook: 'an audiobook', complete: 'a Complete Edition' }[t]}`]), ...store.categories.map((c) => [`category:${c.id}`, `Subject: ${c.name}`]), ...store.books.map((b) => [`book:${b.id}`, `Book: ${b.title}`])];
+const TRIGGERS = () => [['any', 'Any purchase'], ...['physical', 'ebook', 'audiobook', 'complete'].map((t) => [`format:${t}`, `Buying: ${{ physical: 'print', ebook: 'an eBook', audiobook: 'an audiobook', complete: 'a Complete Edition' }[t]}`]), ...store.categories.map((c) => [`category:${c.id}`, `Subject: ${c.name}`]), ...store.books.map((b) => [`book:${b.id}`, `Book: ${b.title}`])];
 export const listTriggers = async () => TRIGGERS();
 /** Sent, failed, clicked, stopped, and what was bought within 30 days of a click. */
 async function report() {

@@ -42,9 +42,9 @@ export const paymentMethods = [
 const event = (status, at, note) => ({ status, at, note });
 export const demoOrders = [
   { number: 'AW-10241', email: 'reader@example.com', placed_at: '2026-12-15', status: 'shipped', provider: 'paystack', items: [[13, 'physical', 1], [2, 'ebook', 1]], delivery: { name: 'Standard delivery', state: 'Rivers', eta: ['2026-12-21', '2026-12-23'] }, courier: 'Demo Courier', tracking_number: 'DEMO-558-204',
-    events: [event('paid', '2026-12-15T09:12:00Z', 'Payment confirmed. The ebook was released straight away.'), event('packed', '2026-12-16T13:40:00Z', 'Packed and labelled.'), event('shipped', '2026-12-17T08:05:00Z', 'Collected by the courier.')] },
+    events: [event('paid', '2026-12-15T09:12:00Z', 'Payment confirmed. The eBook was released straight away.'), event('packed', '2026-12-16T13:40:00Z', 'Packed and labelled.'), event('shipped', '2026-12-17T08:05:00Z', 'Collected by the courier.')] },
   { number: 'AW-10236', email: 'reader@example.com', placed_at: '2026-12-04', status: 'delivered', provider: 'paypal', items: [[7, 'complete', 1]], delivery: { name: 'Next working day', state: 'Lagos', eta: ['2026-12-07', '2026-12-07'] }, courier: 'Demo Courier', tracking_number: 'DEMO-551-870',
-    events: [event('paid', '2026-12-04T15:20:00Z', 'Payment confirmed. The ebook and audiobook were released.'), event('packed', '2026-12-04T17:02:00Z', 'Packed and labelled.'), event('shipped', '2026-12-05T08:10:00Z', 'Collected by the courier.'), event('delivered', '2026-12-07T11:34:00Z', 'Signed for at the door.')] },
+    events: [event('paid', '2026-12-04T15:20:00Z', 'Payment confirmed. The eBook and audiobook were released.'), event('packed', '2026-12-04T17:02:00Z', 'Packed and labelled.'), event('shipped', '2026-12-05T08:10:00Z', 'Collected by the courier.'), event('delivered', '2026-12-07T11:34:00Z', 'Signed for at the door.')] },
   { number: 'AW-10244', email: 'reader@example.com', placed_at: '2026-12-18', status: 'complete', provider: 'paystack', items: [[5, 'audiobook', 1]], delivery: null, courier: null, tracking_number: null,
     events: [event('paid', '2026-12-18T19:45:00Z', 'Payment confirmed. The audiobook is in your library.')] },
 ];

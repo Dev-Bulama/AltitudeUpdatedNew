@@ -7,16 +7,16 @@ Sign in at `/sign-in`, then open `/admin`. What you see depends on your role. Ev
 1. Open **Books**, then **Add a book**. Fill in the title, author, short hook and description.
 2. Under **Formats, prices and stock**, add a price for each format you sell. Leave a format empty if you do not sell it. A printed book also needs its stock and its weight, because delivery is priced by weight. You can type a price in dollars, such as $9.99: it is turned into naira at the rate under **Payments**, and PayPal then charges exactly that. Naira is what is kept, so if you change the rate later, the dollar price changes with it.
 3. Upload the front cover. If you leave **Status** on draft, nobody else can see the book.
-4. Save. Then, beside the ebook price, open **PDF and EPUB** to add the files. Beside the audiobook price, open **Chapters and sample**. Large files upload in pieces and carry on after a lost connection.
+4. Save. Then, beside the eBook price, open **PDF and EPUB** to add the files. Beside the audiobook price, open **Chapters and sample**. Large files upload in pieces and carry on after a lost connection.
 5. Set **Status** to published and save. To publish later, fill in **Publish on**.
 
-An ebook or audiobook cannot be bought until its file is there. The Complete Edition includes every format of the book.
+An eBook or audiobook cannot be bought until its file is there. The Complete Edition includes every format of the book.
 
 **Moods** decide when the book finder suggests a book. The finder appears in the shop once one published book has a mood.
 
 **Signed copy, extra** is the price for a copy signed with the buyer's own words. Leave it empty if the author is not signing.
 
-**Barcode:** press **Generate barcode** beside a book in the list, or on the book's own page, and enter its ISBN. The ISBN is saved with the book, and scanning the barcode shows it. **Download for print (SVG)** is the file for your printer; **Download picture (PNG)** is for everything else. An ISBN with a mistyped digit, or one that another book has, is refused. ISBNs come from your national ISBN agency: the shop cannot make one up. A paperback and an ebook each need their own: the ebook's goes in **Ebook ISBN**, on the book's own page. The book's page in the shop lists both.
+**Barcode:** press **Generate barcode** beside a book in the list, or on the book's own page, and enter its ISBN. The ISBN is saved with the book, and scanning the barcode shows it. **Download for print (SVG)** is the file for your printer; **Download picture (PNG)** is for everything else. An ISBN with a mistyped digit, or one that another book has, is refused. ISBNs come from your national ISBN agency: the shop cannot make one up. A paperback and an eBook each need their own: the eBook's goes in **eBook ISBN**, on the book's own page. The book's page in the shop lists both.
 
 **First page of the 3D book** holds the words a visitor sees on opening the book on the home page or the book's page. Leave it empty to show the free sample there instead.
 

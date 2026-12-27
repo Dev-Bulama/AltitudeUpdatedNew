@@ -4,7 +4,7 @@ import { db, json, sqlDate } from '../db/connection.js';
 import { digest, newToken } from '../lib/secrets.js';
 import { settingOf } from '../lib/settings.js';
 import { store } from '../lib/store.js';
-import { money } from '../lib/format.js';
+import { inline, money } from '../lib/format.js';
 import { canSend, sendNow } from './mail.js';
 import { composeStep, textFor } from './sequences.js';
 import { resultValues } from './growth.js';
@@ -24,8 +24,8 @@ const VALUES = {
   links: () => ({}),
   status: (o, d) => ({ update_title: d.label, update_text: d.text, tracking: d.tracking ? `${d.courier || 'Courier'}, tracking number ${d.tracking}` : '' }),
   refund: (o, d) => ({ refund_amount: money(d.amount_kobo), refund_note: d.full ? 'The digital copies from this order are now closed.' : '' }),
-  gift: (o, d) => ({ gift_from: d.from, gift_to: d.to, gift_message: d.msg && `“${d.msg}”`, book_title: `${d.title} (${d.label.toLowerCase()})`, code: d.code }),
-  code: (o, d) => ({ gift_from: d.from, first_name: d.name, book_title: `${d.title} (${d.label.toLowerCase()})`, code: d.code }),
+  gift: (o, d) => ({ gift_from: d.from, gift_to: d.to, gift_message: d.msg && `“${d.msg}”`, book_title: `${d.title} (${inline(d.label)})`, code: d.code }),
+  code: (o, d) => ({ gift_from: d.from, first_name: d.name, book_title: `${d.title} (${inline(d.label)})`, code: d.code }),
   quote: (o, d) => ({ organisation: d.organisation, order_items: d.items, order_total: money(o.total_kobo), quote_note: d.note }),
   subscribe: () => ({}),
   audit: (o, d) => ({ ...resultValues(d), first_name: d.name }), resource: (o, d) => ({ resource_title: d.title, resource_link: `${d.origin}/free-resources/${d.slug}?k=${d.k}` }),
