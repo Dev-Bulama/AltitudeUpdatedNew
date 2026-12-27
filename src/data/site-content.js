@@ -512,7 +512,7 @@ export const pages = [
     "type": "book_grid",
     "is_hidden": false,
     "props": {
-     "heading": "Books, journals and field guides",
+     "heading": "Books, journals, and field guides",
      "book_ids": [
       13,
       101,

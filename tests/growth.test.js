@@ -146,9 +146,11 @@ describe.skipIf(!TEST_DB_NAME)('with a database', () => {
     let seen = 0; for (const p of ['/', '/authors/duke-ofotare', '/books/no-excuses-no-miracles', ...(await db('pages').where({ status: 'published' }).whereNot({ slug: 'home' }).pluck('slug')).map((x) => `/${x}`)]) for (const [a] of (await request(app).get(p)).text.matchAll(/<a [^>]*>/g)) { const social = /href="https:\/\/(www\.(instagram|youtube|facebook|tiktok)|dukeofotare)\.com/.test(a); seen += social; expect(a.includes('target="_blank"'), `${p} ${a}`).toBe(social); if (social) expect(a).toContain('rel="noopener"'); }
     expect(seen).toBeGreaterThan(4);
   });
-  it('writes the small line on the home page the owner\'s way, once', async () => {
-    const { importKicker } = await import('../src/db/site-import.js'), row = () => db('pages').where({ slug: 'home' }), get = async () => { const v = (await row().first()).sections; return typeof v === 'string' ? JSON.parse(v) : v; }, now = await get();
-    await row().update({ sections: JSON.stringify(now).replace('PAIN | PURPOSE | PASSPORT', 'Pain, purpose, passport') }); expect(await importKicker(db)).toBe(false); await db('settings').where({ name: 'site_import_kicker' }).del(); await importKicker(db); expect(await get()).toEqual(now); await store.refresh(); expect((await request(app).get('/')).text).toContain('PAIN | PURPOSE | PASSPORT');
+  it('writes two lines on the home page the owner\'s way, once', async () => {
+    const imports = await import('../src/db/site-import.js'), row = () => db('pages').where({ slug: 'home' }), get = async () => { const v = (await row().first()).sections; return typeof v === 'string' ? JSON.parse(v) : v; }, now = await get();
+    for (const [run, name, old, better] of [['importKicker', 'site_import_kicker', 'Pain, purpose, passport', 'PAIN | PURPOSE | PASSPORT'], ['importComma', 'site_import_comma', 'Books, journals and field guides', 'Books, journals, and field guides']]) {
+      await row().update({ sections: JSON.stringify(now).replace(better, old) }); expect(await imports[run](db)).toBe(false); await db('settings').where({ name }).del(); await imports[run](db); expect(await get()).toEqual(now); await store.refresh(); expect((await request(app).get('/')).text).toContain(better);
+    }
   });
   it('takes a partnership request into quotes, by email too', async () => {
     const b = browserFor(app); await b.get('/partnership'); expect((await b.post('/partnership', { contact: 'Ada' })).status).toBe(422);

@@ -181,3 +181,7 @@ export const shortenHook = (db) => db.transaction(async (trx) => {
 export const importKicker = (db) => improveHome(db, 'site_import_kicker', 'Home: PAIN | PURPOSE | PASSPORT', (sections) => {
   const old = (s) => s.props?.kicker === 'Pain, purpose, passport'; return sections?.some?.(old) ? sections.map((s) => (old(s) ? { ...s, props: { ...s.props, kicker: 'PAIN | PURPOSE | PASSPORT' } } : s)) : null;
 });
+/** Asked for by the owner: a comma after "journals" in the heading over the books. */
+export const importComma = (db) => improveHome(db, 'site_import_comma', 'Home: Books, journals, and field guides', (sections) => {
+  const old = (s) => s.props?.heading === 'Books, journals and field guides'; return sections?.some?.(old) ? sections.map((s) => (old(s) ? { ...s, props: { ...s.props, heading: 'Books, journals, and field guides' } } : s)) : null;
+});
