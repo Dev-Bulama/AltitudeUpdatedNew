@@ -214,3 +214,12 @@ export const importFullStop = (db) => db.transaction(async (trx) => {
   const { id, updated_at, ...rest } = book; await trx('books').where({ id }).update(toRow('books', { ...rest, description }));
   await trx('audit_logs').insert({ actor: 'system', role: '', action: 'Changed a book', item: `${book.title}: the full stop in About the book`, created_at: sqlDate() }); return true;
 });
+/** One phrase of About the book, changed once where it still reads as we wrote it. */
+const rewordBook = (db, name, item, from, to) => db.transaction(async (trx) => {
+  const [{ affectedRows }] = await trx.raw('INSERT IGNORE INTO settings (name, value) VALUES (?, ?)', [name, JSON.stringify({ at: new Date().toISOString() })]); if (!affectedRows) return false;
+  const row = await trx('books').where({ slug: noExcuses.slug }).first(), book = row && fromRow('books', row); if (!book?.description?.includes(from)) return true;
+  const { id, updated_at, ...rest } = book; await trx('books').where({ id }).update(toRow('books', { ...rest, description: book.description.replace(from, to) }));
+  await trx('audit_logs').insert({ actor: 'system', role: '', action: 'Changed a book', item: `${book.title}: ${item}`, created_at: sqlDate() }); return true;
+});
+/** Asked for by the owner. */
+export const importExploit = (db) => rewordBook(db, 'site_import_exploit', '“exploit” in What this book confronts', 'stagnant, and easier to control.', 'stagnant, and easier to exploit.');
