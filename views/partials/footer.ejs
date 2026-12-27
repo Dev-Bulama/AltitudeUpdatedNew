@@ -15,7 +15,7 @@
     </nav>
   </div>
   <div class="wrap"><div class="grid gap-2 border-t border-border py-6 text-[0.95rem] text-muted lg:grid-cols-[1fr_auto]">
-    <p>© <%= new Date().getFullYear() %> <%= company.legal_name || settings.store_name %></p>
+    <p>© <%= Math.max(2027, new Date().getFullYear()) %> <%= company.legal_name || settings.store_name %></p>
     <p><% if (settings.support_email) { %><a class="underline underline-offset-4 hover:text-ink" href="mailto:<%= settings.support_email %>"><%= settings.support_email %></a><% } %><%= [company.location, company.hours].filter(Boolean).map((x) => `, ${x}`).join('') %></p>
     <% if (hasDemo) { %><p>Preview. Books by other authors, and their reviews, are invented.</p><% } %>
   </div></div>
