@@ -133,3 +133,4 @@
 | 129 | The back cover on the site is set from the owner's document, in light ink on the jacket's stone | Their words, fonts and layout. Black on white would not match the front |
 | 130 | Staff tick the countries the shop posts to. Checkout and the delivery page read the same list | A page that promises a country checkout refuses loses the reader and the sale |
 | 131 | Free delivery is gone from the cart, checkout, settings and delivery page | The owner never offers it, and a setting nobody uses can be switched on by mistake |
+| 132 | On cPanel the server fetches updates itself, from a cron job, after a trial start | No server password or key has to be kept at GitHub, and an update that cannot start never reaches readers |
