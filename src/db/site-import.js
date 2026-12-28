@@ -258,3 +258,5 @@ export const BUNDLE_END = [
 export const importBundleEnd = (db) => rewordBook(db, 'site_import_bundle_end', 'the end of its description', BUNDLE_END, 'no-excuses-no-miracles-bundle');
 export const BUNDLE_SYSTEM = [['a complete mind ownership growth system designed for lasting transformation', 'a complete mind ownership and growth system for lasting transformation']];
 export const importBundleSystem = (db) => rewordBook(db, 'site_import_bundle_system', 'the end of its description', BUNDLE_SYSTEM, 'no-excuses-no-miracles-bundle');
+export const BUNDLE_WHO = [['pursuing ambitious goals, growing a business, leading others, or simply refusing to settle for average, this bundle', 'pursuing ambitious goals, leading others, or simply refusing to surrender to inherited beliefs, this bundle']];
+export const importBundleWho = (db) => rewordBook(db, 'site_import_bundle_who', 'who the bundle is for', BUNDLE_WHO, 'no-excuses-no-miracles-bundle');
