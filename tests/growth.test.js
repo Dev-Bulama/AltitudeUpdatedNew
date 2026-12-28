@@ -174,6 +174,10 @@ describe.skipIf(!TEST_DB_NAME)('with a database', () => {
     for (const [run, name] of steps) { expect(await run(db)).toBe(false); await db('settings').where({ name }).del(); await run(db); } expect(text((await row().first())[key])).toBe(now); await store.refresh();
     expect((await request(app).get('/books/no-excuses-no-miracles')).text).toContain('leads to weak institutions, broken communities, and vulnerable nations.');
   });
+  it('names what is in the bundle, once', async () => {
+    const { importBundleLine } = await import('../src/db/site-import.js'), row = () => db('books').where({ slug: 'no-excuses-no-miracles-bundle' }), line = async () => (await row().first()).subtitle, now = 'The book, journal, guide and answer key', again = async () => { await db('settings').where({ name: 'site_import_bundle_line' }).del(); await importBundleLine(db); };
+    expect(await line()).toBe(now); await row().update({ subtitle: 'The book, the journal and both guides' }); expect(await importBundleLine(db)).toBe(false); await again(); expect(await line()).toBe(now); await row().update({ subtitle: 'Theirs' }); await again(); expect(await line()).toBe('Theirs'); await row().update({ subtitle: now }); await store.refresh(); expect((await request(app).get('/books/no-excuses-no-miracles-bundle')).text).toContain(now);
+  });
   it('takes a partnership request into quotes, by email too', async () => {
     const b = browserFor(app); await b.get('/partnership'); expect((await b.post('/partnership', { contact: 'Ada' })).status).toBe(422);
     const r = await b.post('/partnership', { contact: 'Ada', organisation: 'River School', email: 'school@example.com', phone: '+234 803 000 0000', kind: 'University or school', amount: '100 to 249', uses: ['Youth program', '<script>'], message: 'For our final year.' }); expect(r.text).toContain('We have your request');

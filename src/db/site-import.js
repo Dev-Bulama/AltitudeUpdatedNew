@@ -234,3 +234,9 @@ export const BOOK_WORDS = [
 export const importBookWords = (db) => rewordBook(db, 'site_import_book_words', 'six phrases in About the book', BOOK_WORDS);
 export const NATIONS = [['eventually lead to weak institutions, weak communities, and weak nations.', 'eventually leads to weak institutions, broken communities, and vulnerable nations.']];
 export const importNations = (db) => rewordBook(db, 'site_import_nations', 'Private Weakness and Public Collapse', NATIONS);
+/** Once, asked for by the owner: the line under the bundle's title. */
+export const importBundleLine = (db) => db.transaction(async (trx) => {
+  const [{ affectedRows }] = await trx.raw('INSERT IGNORE INTO settings (name, value) VALUES (?, ?)', ['site_import_bundle_line', JSON.stringify({ at: new Date().toISOString() })]); if (!affectedRows) return false;
+  if (await trx('books').where({ slug: 'no-excuses-no-miracles-bundle', subtitle: 'The book, the journal and both guides' }).update({ subtitle: 'The book, journal, guide and answer key' })) await trx('audit_logs').insert({ actor: 'system', role: '', action: 'Changed a book', item: 'No Excuses. No Miracles. (Bundle): the line under its title', created_at: sqlDate() });
+  return true;
+});

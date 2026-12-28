@@ -28,7 +28,7 @@ export const books = [
   "cover": "/img/covers/no-excuses-no-miracles-bundle",
   "published_at": "2026-12-19",
   "category_id": 5,
-  "subtitle": "The book, the journal and both guides",
+  "subtitle": "The book, journal, guide and answer key",
   "hook": "The book, the 90-Day Journal, the Discussion Guide and the Facilitator Answer Key, together.",
   "cover_color": "#4a3312",
   "related": [
