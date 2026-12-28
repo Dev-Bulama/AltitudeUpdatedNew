@@ -232,3 +232,5 @@ export const BOOK_WORDS = [
   ['It does not need louder excuses', 'It doesn’t need louder excuses'],
 ];
 export const importBookWords = (db) => rewordBook(db, 'site_import_book_words', 'six phrases in About the book', BOOK_WORDS);
+export const NATIONS = [['eventually lead to weak institutions, weak communities, and weak nations.', 'eventually leads to weak institutions, broken communities, and vulnerable nations.']];
+export const importNations = (db) => rewordBook(db, 'site_import_nations', 'Private Weakness and Public Collapse', NATIONS);

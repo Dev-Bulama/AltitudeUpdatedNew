@@ -167,12 +167,12 @@ describe.skipIf(!TEST_DB_NAME)('with a database', () => {
     await row().update({ [key]: old }); expect(await importFullStop(db)).toBe(false); await db('settings').where({ name: 'site_import_full_stop' }).del(); await importFullStop(db); await store.refresh();
     for (const u of ['/', '/books/no-excuses-no-miracles', '/authors/duke-ofotare', '/partnership', '/about']) expect((await request(app).get(u)).text, u).not.toMatch(/No Excuses\.? No Miracles(?!\.)/);
   });
-  it('changes phrases of About the book, once', async () => {
-    const { BOOK_WORDS, importBookWords, importExploit } = await import('../src/db/site-import.js'), row = () => db('books').where({ slug: 'no-excuses-no-miracles' }), was = await row().first(), key = 'description' in was ? 'description' : 'details', text = typeof was[key] === 'string' ? was[key] : JSON.stringify(was[key]);
-    for (const [run, name, pairs] of [[importExploit, 'site_import_exploit', [['easier to control.', 'easier to exploit.']]], [importBookWords, 'site_import_book_words', BOOK_WORDS]]) {
-      let old = text; for (const [from, to] of pairs) { expect(old, to).toContain(to); old = old.replace(to, from); } await row().update({ [key]: old }); expect(await run(db)).toBe(false); await db('settings').where({ name }).del(); await run(db); await store.refresh();
-      const t = (await request(app).get('/books/no-excuses-no-miracles')).text; for (const [from, to] of pairs) { expect(t).toContain(to); expect(t).not.toContain(from); }
-    }
+  it('changes phrases of About the book, in order and once', async () => {
+    const { BOOK_WORDS, NATIONS, importBookWords, importExploit, importNations } = await import('../src/db/site-import.js'), row = () => db('books').where({ slug: 'no-excuses-no-miracles' }), was = await row().first(), key = 'description' in was ? 'description' : 'details', text = (v) => (typeof v === 'string' ? v : JSON.stringify(v)), now = text(was[key]);
+    const steps = [[importExploit, 'site_import_exploit', [['easier to control.', 'easier to exploit.']]], [importBookWords, 'site_import_book_words', BOOK_WORDS], [importNations, 'site_import_nations', NATIONS]];
+    let old = now; for (const [, , pairs] of steps.toReversed()) for (const [from, to] of pairs) { expect(old).toContain(to); old = old.replace(to, from); } await row().update({ [key]: old });
+    for (const [run, name] of steps) { expect(await run(db)).toBe(false); await db('settings').where({ name }).del(); await run(db); } expect(text((await row().first())[key])).toBe(now); await store.refresh();
+    expect((await request(app).get('/books/no-excuses-no-miracles')).text).toContain('leads to weak institutions, broken communities, and vulnerable nations.');
   });
   it('takes a partnership request into quotes, by email too', async () => {
     const b = browserFor(app); await b.get('/partnership'); expect((await b.post('/partnership', { contact: 'Ada' })).status).toBe(422);
