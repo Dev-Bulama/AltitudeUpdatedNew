@@ -167,9 +167,12 @@ describe.skipIf(!TEST_DB_NAME)('with a database', () => {
     await row().update({ [key]: old }); expect(await importFullStop(db)).toBe(false); await db('settings').where({ name: 'site_import_full_stop' }).del(); await importFullStop(db); await store.refresh();
     for (const u of ['/', '/books/no-excuses-no-miracles', '/authors/duke-ofotare', '/partnership', '/about']) expect((await request(app).get(u)).text, u).not.toMatch(/No Excuses\.? No Miracles(?!\.)/);
   });
-  it('changes one phrase of About the book, once', async () => {
-    const { importExploit } = await import('../src/db/site-import.js'), row = () => db('books').where({ slug: 'no-excuses-no-miracles' }), was = await row().first(), key = 'description' in was ? 'description' : 'details', text = typeof was[key] === 'string' ? was[key] : JSON.stringify(was[key]), old = text.replace('easier to exploit.', 'easier to control.'); expect(old).not.toBe(text);
-    await row().update({ [key]: old }); expect(await importExploit(db)).toBe(false); await db('settings').where({ name: 'site_import_exploit' }).del(); await importExploit(db); await store.refresh(); const t = (await request(app).get('/books/no-excuses-no-miracles')).text; expect(t).toContain('stagnant, and easier to exploit.'); expect(t).toContain('dependent, and easy to control.');
+  it('changes phrases of About the book, once', async () => {
+    const { BOOK_WORDS, importBookWords, importExploit } = await import('../src/db/site-import.js'), row = () => db('books').where({ slug: 'no-excuses-no-miracles' }), was = await row().first(), key = 'description' in was ? 'description' : 'details', text = typeof was[key] === 'string' ? was[key] : JSON.stringify(was[key]);
+    for (const [run, name, pairs] of [[importExploit, 'site_import_exploit', [['easier to control.', 'easier to exploit.']]], [importBookWords, 'site_import_book_words', BOOK_WORDS]]) {
+      let old = text; for (const [from, to] of pairs) { expect(old, to).toContain(to); old = old.replace(to, from); } await row().update({ [key]: old }); expect(await run(db)).toBe(false); await db('settings').where({ name }).del(); await run(db); await store.refresh();
+      const t = (await request(app).get('/books/no-excuses-no-miracles')).text; for (const [from, to] of pairs) { expect(t).toContain(to); expect(t).not.toContain(from); }
+    }
   });
   it('takes a partnership request into quotes, by email too', async () => {
     const b = browserFor(app); await b.get('/partnership'); expect((await b.post('/partnership', { contact: 'Ada' })).status).toBe(422);

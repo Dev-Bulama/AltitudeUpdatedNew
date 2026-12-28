@@ -214,12 +214,21 @@ export const importFullStop = (db) => db.transaction(async (trx) => {
   const { id, updated_at, ...rest } = book; await trx('books').where({ id }).update(toRow('books', { ...rest, description }));
   await trx('audit_logs').insert({ actor: 'system', role: '', action: 'Changed a book', item: `${book.title}: the full stop in About the book`, created_at: sqlDate() }); return true;
 });
-/** One phrase of About the book, changed once where it still reads as we wrote it. */
-const rewordBook = (db, name, item, from, to) => db.transaction(async (trx) => {
+/** Phrases of About the book, [from, to], changed once where they still read as we wrote them. */
+const rewordBook = (db, name, item, pairs) => db.transaction(async (trx) => {
   const [{ affectedRows }] = await trx.raw('INSERT IGNORE INTO settings (name, value) VALUES (?, ?)', [name, JSON.stringify({ at: new Date().toISOString() })]); if (!affectedRows) return false;
-  const row = await trx('books').where({ slug: noExcuses.slug }).first(), book = row && fromRow('books', row); if (!book?.description?.includes(from)) return true;
-  const { id, updated_at, ...rest } = book; await trx('books').where({ id }).update(toRow('books', { ...rest, description: book.description.replace(from, to) }));
+  const row = await trx('books').where({ slug: noExcuses.slug }).first(), book = row && fromRow('books', row), was = book?.description || '', description = pairs.reduce((text, [from, to]) => text.replace(from, to), was); if (description === was) return true;
+  const { id, updated_at, ...rest } = book; await trx('books').where({ id }).update(toRow('books', { ...rest, description }));
   await trx('audit_logs').insert({ actor: 'system', role: '', action: 'Changed a book', item: `${book.title}: ${item}`, created_at: sqlDate() }); return true;
 });
 /** Asked for by the owner. */
-export const importExploit = (db) => rewordBook(db, 'site_import_exploit', '“exploit” in What this book confronts', 'stagnant, and easier to control.', 'stagnant, and easier to exploit.');
+export const importExploit = (db) => rewordBook(db, 'site_import_exploit', '“exploit” in What this book confronts', [['stagnant, and easier to control.', 'stagnant, and easier to exploit.']]);
+export const BOOK_WORDS = [
+  ['passive, dependent, and easy to control.', 'passive, dependent, and susceptible to manipulation.'],
+  ['It attacks the theater', 'It confronts the theater'],
+  ['do not stay private, but eventually harden into weak institutions', 'don’t stay private, but eventually lead to weak institutions'],
+  ['serious enough to outgrow them, or strong', 'determined enough to outgrow them, or strong'],
+  ['Africa does not need more performance', 'Africa doesn’t need more performance'],
+  ['It does not need louder excuses', 'It doesn’t need louder excuses'],
+];
+export const importBookWords = (db) => rewordBook(db, 'site_import_book_words', 'six phrases in About the book', BOOK_WORDS);
