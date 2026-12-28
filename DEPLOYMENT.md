@@ -139,15 +139,17 @@ Do one practice restore before launch. These steps were rehearsed on MariaDB: ev
 
 Back up, then push to the branch Hostinger deploys. New tables and columns are added by themselves on the first visit. To undo a bad update, redeploy the version before it in hPanel. Table changes only ever add, so the older version still runs.
 
-### Automatic updates on cPanel
+### Everything at once on cPanel
 
-On cPanel (Setup Node.js App), a cron job can fetch each new version from GitHub. In cPanel, open **Cron Jobs**, choose every five minutes, and add this with your own user name:
+On cPanel (Setup Node.js App), one script sends planned emails, checks payments and fetches each new version from GitHub. Run this once in the terminal and paste your `CRON_SECRET` when it asks:
 
 ```bash
-/bin/bash /home/YOUR_USER/altitude-app/scripts/cpanel-update.sh
+bash ~/altitude-app/scripts/cpanel-cron.sh setup https://your-domain
 ```
 
-It does nothing when there is nothing new. A new version is started once on a spare port before the shop restarts; one that will not start is put back. Everything it did is in `altitude-update.log` in your home folder. Do not edit files in the app folder by hand: updates stop when a changed file is in the way. This is a second cron job, beside the one for emails.
+It tries the secret, adds one cron job for every five minutes, and takes out the shop's older ones. Your other cron jobs stay, and a copy of the list as it was is kept in `altitude-crontab-before.txt`. If you change `CRON_SECRET` later, run it again.
+
+A new version is started once on a spare port before the shop restarts; one that will not start is put back. Every update is noted in `altitude-update.log` in your home folder. Do not edit files in the app folder by hand: updates stop when a changed file is in the way.
 
 ## On launch day
 

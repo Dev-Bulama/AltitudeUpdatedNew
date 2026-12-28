@@ -17,7 +17,7 @@ No React, Redis, Docker, WebSockets, second service or CDN assets.
 - `tests/live.test.js` needs `TEST_DB_*` (it empties that database); skipped without
 - `npm run check:deploy` rehearse a host deploy in a clean folder. Run before every push
 - `npm run screenshots -- 1C [page]` captures and layout checks into `screenshots/` (not committed)
-- `scripts/cpanel-update.sh` runs from cron on the owner's cPanel: every push goes live there within minutes
+- `scripts/cpanel-cron.sh` runs every five minutes on the owner's cPanel: `/cron/run`, then `cpanel-update.sh`. Every push goes live there within minutes
 - `npm run art` redraw demo covers, scenes and brand images
 
 ## Structure
