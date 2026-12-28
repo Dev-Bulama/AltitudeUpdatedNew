@@ -183,9 +183,11 @@ describe.skipIf(!TEST_DB_NAME)('with a database', () => {
     await row().update({ hook: 'The book, the 90-Day Journal, the Discussion Guide and the Facilitator Answer Key, together.', description: was.description.replace('needed to take charge of your mind and achieve lasting success through', 'needed to achieve lasting success through') }); expect(await importBundleWords(db)).toBe(false); await db('settings').where({ name: 'site_import_bundle_words' }).del(); await importBundleWords(db); const now = await row().first(); expect([now.hook, now.description]).toEqual([was.hook, was.description]);
     await store.refresh(); const t = (await request(app).get('/books/no-excuses-no-miracles-bundle')).text; expect(t).toContain(hook); expect(t).toContain('needed to take charge of your mind and achieve lasting success through');
   });
-  it('changes the end of the bundle description, once', async () => {
-    const { BUNDLE_END, importBundleEnd } = await import('../src/db/site-import.js'), row = () => db('books').where({ slug: 'no-excuses-no-miracles-bundle' }), now = (await row().first()).description; let old = now; for (const [from, to] of BUNDLE_END) { expect(old).toContain(to); old = old.replace(to, from); }
-    await row().update({ description: old }); expect(await importBundleEnd(db)).toBe(false); await db('settings').where({ name: 'site_import_bundle_end' }).del(); await importBundleEnd(db); expect((await row().first()).description).toBe(now); await store.refresh(); expect((await request(app).get('/books/no-excuses-no-miracles-bundle')).text).toContain('<strong>Across every resource</strong>');
+  it('changes the end of the bundle description, in order and once', async () => {
+    const { BUNDLE_END, BUNDLE_SYSTEM, importBundleEnd, importBundleSystem } = await import('../src/db/site-import.js'), row = () => db('books').where({ slug: 'no-excuses-no-miracles-bundle' }), now = (await row().first()).description, steps = [[importBundleEnd, 'site_import_bundle_end', BUNDLE_END], [importBundleSystem, 'site_import_bundle_system', BUNDLE_SYSTEM]];
+    let old = now; for (const [, , pairs] of steps.toReversed()) for (const [from, to] of pairs) { expect(old).toContain(to); old = old.replace(to, from); } await row().update({ description: old });
+    for (const [run, name] of steps) { expect(await run(db)).toBe(false); await db('settings').where({ name }).del(); await run(db); } expect((await row().first()).description).toBe(now); await store.refresh();
+    const t = (await request(app).get('/books/no-excuses-no-miracles-bundle')).text; for (const x of ['<strong>Across every resource</strong>', 'a complete mind ownership and growth system for lasting transformation.']) expect(t).toContain(x);
   });
   it('takes a partnership request into quotes, by email too', async () => {
     const b = browserFor(app); await b.get('/partnership'); expect((await b.post('/partnership', { contact: 'Ada' })).status).toBe(422);
