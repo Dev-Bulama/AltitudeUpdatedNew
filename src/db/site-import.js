@@ -215,9 +215,9 @@ export const importFullStop = (db) => db.transaction(async (trx) => {
   await trx('audit_logs').insert({ actor: 'system', role: '', action: 'Changed a book', item: `${book.title}: the full stop in About the book`, created_at: sqlDate() }); return true;
 });
 /** Phrases of About the book, [from, to], changed once where they still read as we wrote them. */
-const rewordBook = (db, name, item, pairs) => db.transaction(async (trx) => {
+const rewordBook = (db, name, item, pairs, slug = noExcuses.slug) => db.transaction(async (trx) => {
   const [{ affectedRows }] = await trx.raw('INSERT IGNORE INTO settings (name, value) VALUES (?, ?)', [name, JSON.stringify({ at: new Date().toISOString() })]); if (!affectedRows) return false;
-  const row = await trx('books').where({ slug: noExcuses.slug }).first(), book = row && fromRow('books', row), was = book?.description || '', description = pairs.reduce((text, [from, to]) => text.replace(from, to), was); if (description === was) return true;
+  const row = await trx('books').where({ slug }).first(), book = row && fromRow('books', row), was = book?.description || '', description = pairs.reduce((text, [from, to]) => text.replace(from, to), was); if (description === was) return true;
   const { id, updated_at, ...rest } = book; await trx('books').where({ id }).update(toRow('books', { ...rest, description }));
   await trx('audit_logs').insert({ actor: 'system', role: '', action: 'Changed a book', item: `${book.title}: ${item}`, created_at: sqlDate() }); return true;
 });
@@ -249,3 +249,10 @@ export const importBundleWords = (db) => db.transaction(async (trx) => {
   const { id, updated_at, ...rest } = book; await trx('books').where({ id }).update(toRow('books', { ...rest, hook, description }));
   await trx('audit_logs').insert({ actor: 'system', role: '', action: 'Changed a book', item: `${book.title}: two sentences on its page`, created_at: sqlDate() }); return true;
 });
+/** Asked for by the owner: the end of the bundle's description. */
+export const BUNDLE_END = [
+  ['<p>Across every resource, Duke', '<p><strong>Across every resource</strong>, Duke'],
+  ['Instead, you’ll develop the mindset', 'You’ll develop the mindset'],
+  ['a complete personal growth system', 'a complete mind ownership growth system'],
+];
+export const importBundleEnd = (db) => rewordBook(db, 'site_import_bundle_end', 'the end of its description', BUNDLE_END, 'no-excuses-no-miracles-bundle');
