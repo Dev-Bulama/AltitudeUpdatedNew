@@ -240,3 +240,12 @@ export const importBundleLine = (db) => db.transaction(async (trx) => {
   if (await trx('books').where({ slug: 'no-excuses-no-miracles-bundle', subtitle: 'The book, the journal and both guides' }).update({ subtitle: 'The book, journal, guide and answer key' })) await trx('audit_logs').insert({ actor: 'system', role: '', action: 'Changed a book', item: 'No Excuses. No Miracles. (Bundle): the line under its title', created_at: sqlDate() });
   return true;
 });
+/** Once, asked for by the owner: two sentences on the bundle's page, each only where it is still ours. */
+export const importBundleWords = (db) => db.transaction(async (trx) => {
+  const [{ affectedRows }] = await trx.raw('INSERT IGNORE INTO settings (name, value) VALUES (?, ?)', ['site_import_bundle_words', JSON.stringify({ at: new Date().toISOString() })]); if (!affectedRows) return false;
+  const row = await trx('books').where({ slug: 'no-excuses-no-miracles-bundle' }).first(), book = row && fromRow('books', row); if (!book) return true;
+  const hook = book.hook === 'The book, the 90-Day Journal, the Discussion Guide and the Facilitator Answer Key, together.' ? 'This bundle consists of the book, the 90-Day Journal, the Discussion Guide and the Facilitator Answer Key.' : book.hook, description = (book.description || '').replace('needed to achieve lasting success through', 'needed to take charge of your mind and achieve lasting success through');
+  if (hook === book.hook && description === (book.description || '')) return true;
+  const { id, updated_at, ...rest } = book; await trx('books').where({ id }).update(toRow('books', { ...rest, hook, description }));
+  await trx('audit_logs').insert({ actor: 'system', role: '', action: 'Changed a book', item: `${book.title}: two sentences on its page`, created_at: sqlDate() }); return true;
+});
