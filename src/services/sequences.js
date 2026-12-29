@@ -16,7 +16,7 @@ import { getBooksByIds, listTitles } from './catalogue.js';
 import { listEntries } from './content.js';
 
 const DAY = 86400_000;
-export const TOPICS = { recommendations: 'Books you may like', new_books: 'New books', journal: 'Journal entries' };
+export const TOPICS = { recommendations: 'Books you may like', new_books: 'New books', journal: 'Blog articles' };
 /** The Lagos clock time `hour`, `day` days after `from`. Never in the past. */
 export function sendTime(from, day, hour) {
   const date = new Date(from.getTime() + 3600_000 + day * DAY).toISOString().slice(0, 10), at = new Date(`${date}T${hour}:00+01:00`);

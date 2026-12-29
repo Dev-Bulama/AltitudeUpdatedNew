@@ -23,7 +23,7 @@ describe('account', () => {
   it('downloads and buyers-only entries follow what the reader owns', async () => {
     const get = (u) => request(app).get(u).set('Cookie', demo);
     expect((await get('/download/salt-roads-north/epub')).status).toBe(200); expect((await get('/download/salt-roads-north/mp3')).status).toBe(403); expect((await get('/download/no-excuses-no-miracles/epub')).status).toBe(403);
-    expect((await get('/journal/low-water-notes')).text).not.toContain('for readers of the book');
+    expect((await get('/blog/low-water-notes')).text).not.toContain('for readers of the book');
   });
   it('never sends a password back to the page', async () => {
     for (const u of ['/sign-in', '/register', '/reset-password']) { const r = await request(app).post(u).type('form').send({ email: 'bad', password: 'secret-words-here', again: 'secret-words-there' }); expect(r.status, u).toBe(422); expect(r.text).not.toContain('secret-words'); }

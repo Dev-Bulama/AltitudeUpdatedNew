@@ -118,7 +118,7 @@ describe('shop', () => {
     for (const q of ['format=bad', 'min=abc&max=-4', 'page=-1', 'page=99999', 'sort[]=x', 'q[a]=b', 'rating=9', 'category=__proto__', 'format=constructor']) expect((await request(app).get(`/shop?${q}`)).status, q).toBe(200);
   });
   it('404s for unknown slugs', async () => {
-    for (const u of ['/books/x', '/books/x/journal', '/categories/x', '/collections/x', '/journal/x']) expect((await request(app).get(u)).status, u).toBe(404);
+    for (const u of ['/books/x', '/books/x/blog', '/categories/x', '/collections/x', '/blog/x']) expect((await request(app).get(u)).status, u).toBe(404);
   });
 });
 
@@ -140,7 +140,7 @@ describe('book pages', () => {
   });
   it('link only to pages that exist', async () => {
     const seen = new Set();
-    for (const page of ['/shop', '/collections', '/books/the-quiet-ascent', '/journal', '/journal/low-water-notes']) {
+    for (const page of ['/shop', '/collections', '/books/the-quiet-ascent', '/blog', '/blog/low-water-notes']) {
       for (const m of (await request(app).get(page)).text.matchAll(/href="(\/[^"#]*)"/g)) seen.add(m[1].replace(/&(amp|#38);/g, '&'));
     }
     for (const u of seen) if (!/^\/(img|build)/.test(u)) expect((await request(app).get(u)).status, u).toBeLessThan(400);
@@ -156,11 +156,19 @@ describe('the featured title', () => {
   });
 });
 
-describe('journal', () => {
+describe('blog', () => {
+  it('sends old journal addresses to the blog', async () => {
+    for (const [from, to] of [['/journal', '/blog'], ['/journal?tag=family', '/blog?tag=family'], ['/journal/low-water-notes', '/blog/low-water-notes'], ['/books/no-excuses-no-miracles/journal', '/books/no-excuses-no-miracles/blog'], ['/news', '/blog']]) { const r = await request(app).get(from); expect([r.status, r.headers.location], from).toEqual([301, to]); }
+    const { text } = await request(app).get('/'); expect(text).toContain('href="/blog"'); expect(text).not.toContain('href="/journal"');
+  });
+  it('turns marked words into links and nothing else', async () => {
+    const { linked } = await import('../src/lib/format.js'); expect(linked('See [FAQ](#s3) & <b>')).toMatch(/^See <a class="[^"]+" href="#s3">FAQ<\/a> &#38; &#60;b&#62;$/);
+    for (const bad of ['[x](javascript:alert(1))', '[x](//evil.test)', '[x](/a"onclick=1)']) expect(linked(bad).replace(/href="[^"]*"/, '')).not.toMatch(/href|"onclick/);
+  });
   it('never sends a buyers-only body to a stranger', async () => {
     const locked = await getEntry('low-water-notes');
     expect(locked).toMatchObject({ is_locked: true, body: null });
-    const { text } = await request(app).get('/journal/low-water-notes');
+    const { text } = await request(app).get('/blog/low-water-notes');
     expect(text).toContain('for readers of the book'); expect(text).not.toContain(journalEntries.find((e) => e.id === 6).body);
     expect((await getEntry('low-water-notes', { owns: true })).body).toBeTruthy();
   });

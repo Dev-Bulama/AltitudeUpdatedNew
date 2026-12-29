@@ -144,7 +144,7 @@ export const books = [
    105,
    102
   ],
-  "description": "<p>The High-Velocity Execution Blueprint</p><p>Inspiration is a luxury you can no longer afford to wait for. While you sit around planning, analyzing, and waiting for perfect conditions, momentum is dying.</p><p>The 30-Day War Plan is an aggressive, high-velocity operational roadmap designed to shock your system out of stagnation and force immediate execution. This is not a soft self-help book full of empty platitudes—it is a direct, tactical offensive engineered to strip away hesitation, isolate your highest-leverage targets, and install a relentless daily rhythm.</p><p>For the next four weeks, you will treat your primary ambitions like a critical military campaign. By breaking down overwhelming, long-term goals into non-negotiable daily objectives, this protocol completely eliminates choice paralysis and forces you to advance when your mind tries to negotiate a retreat.</p><p>Through strict structural accountability and an uncompromising focus on raw daily output, you will learn how to outwork self-doubt, short-circuit procrastination, and build an unshakeable baseline of momentum that carries you long after the 30 days are over.</p><p>The talking is finished. Draw the battle lines, deploy the strategy, and take the ground.</p><h2>What it is</h2><p>The 30-Day War Plan is a step-by-step daily challenge that turns discipline into a habit and turns your life into evidence. It tells you what to do each day, what to cut, what to build, and what proof you must produce.</p><p>It is not the War-Manual. The War-Manual is the fire that wakes you up.</p><p>This is the drill that trains you.</p><h2>What you get</h2><p>Inside the War Plan, you get:</p><ul><li>A 30-day mission map with daily orders</li><li>Weekly themes that target your real enemies: distraction, ego, inconsistency, weak boundaries, comfort addiction</li><li>A “proof requirement” so you don’t finish the day with nothing to show</li><li>A relapse protocol so one bad day doesn’t become a bad year</li><li>A simple reward structure that trains discipline without turning you into a robot</li></ul><p>This plan is designed to work even if your life is noisy.</p><p>It’s built for real people, not perfect conditions.</p><h2>How it works</h2><p>Every day has three parts:</p><ul><li>The Order (what you must do)</li><li>The Cut (what you must stop or reduce)</li><li>The Proof (what you must produce)</li></ul><p>You don’t need to do everything.</p><p>You need to do the daily mission and obey the standard.</p><h2>The 30 days</h2><h3>Week 1: Shut Down the Noise</h3><p>You cut the biggest leaks. You stop the daily bleeding. You reclaim your mornings and your attention.</p><h3>Week 2: Build Standards That Don’t Depend on Mood</h3><p>You stop letting emotions lead. You lock in minimum standards that run even on bad days.</p><h3>Week 3: Execute Like a Person Who Respects Their Life</h3><p>You build momentum through repetition. You stop restarting. You stop bargaining.</p><h3>Week 4: Become Hard to Stop</h3><p>You reinforce the identity. You create systems that survive stress. You finish strong.</p><h2>Your first 72 hours will tell the truth</h2><p>Most people don’t fail because they’re incapable. They fail because their life has no structure. This War Plan gives you structure immediately.</p><p>If you obey Day 1 to Day 3, you’ll feel it:</p><p>More control. Less drift. More self-respect.</p>"
+  "description": "<p>The High-Velocity Execution Blueprint</p><p>Inspiration is a luxury you can no longer afford to wait for. While you sit around planning, analyzing, and waiting for perfect conditions, momentum is dying.</p><p>The 30-Day War Plan is an aggressive, high-velocity operational roadmap designed to shock your system out of stagnation and force immediate execution. This is not a soft self-help book full of empty platitudes—it is a direct, tactical offensive engineered to strip away hesitation, isolate your highest-leverage targets, and install a relentless daily rhythm.</p><p>For the next four weeks, you will treat your primary ambitions like a critical military campaign. By breaking down overwhelming, long-term goals into non-negotiable daily objectives, this protocol completely eliminates choice paralysis and forces you to advance when your mind tries to negotiate a retreat.</p><p>Through strict structural accountability and an uncompromising focus on raw daily output, you will learn how to outwork self-doubt, short-circuit procrastination, and build an unshakeable baseline of momentum that carries you long after the 30 days are over.</p><p>The talking is finished. Draw the battle lines, deploy the strategy, and take the ground.</p><h2>What it is</h2><p>The 30-Day War Plan is a step-by-step daily challenge that turns discipline into a habit and turns your life into evidence. It tells you what to do each day, what to cut, what to build, and what proof you must produce.</p><p>This is the drill that trains you.</p><h2>What you get</h2><p>Inside the War Plan, you get:</p><ul><li>A 30-day mission map with daily orders</li><li>Weekly themes that target your real enemies: distraction, ego, inconsistency, weak boundaries, comfort addiction</li><li>A “proof requirement” so you don’t finish the day with nothing to show</li><li>A relapse protocol so one bad day doesn’t become a bad year</li><li>A simple reward structure that trains discipline without turning you into a robot</li></ul><p>This plan is designed to work even if your life is noisy.</p><p>It’s built for real people, not perfect conditions.</p><h2>How it works</h2><p>Every day has three parts:</p><ul><li>The Order (what you must do)</li><li>The Cut (what you must stop or reduce)</li><li>The Proof (what you must produce)</li></ul><p>You don’t need to do everything.</p><p>You need to do the daily mission and obey the standard.</p><h2>The 30 days</h2><h3>Week 1: Shut Down the Noise</h3><p>You cut the biggest leaks. You stop the daily bleeding. You reclaim your mornings and your attention.</p><h3>Week 2: Build Standards That Don’t Depend on Mood</h3><p>You stop letting emotions lead. You lock in minimum standards that run even on bad days.</p><h3>Week 3: Execute Like a Person Who Respects Their Life</h3><p>You build momentum through repetition. You stop restarting. You stop bargaining.</p><h3>Week 4: Become Hard to Stop</h3><p>You reinforce the identity. You create systems that survive stress. You finish strong.</p><h2>Your first 72 hours will tell the truth</h2><p>Most people don’t fail because they’re incapable. They fail because their life has no structure. This War Plan gives you structure immediately.</p><p>If you obey Day 1 to Day 3, you’ll feel it:</p><p>More control. Less drift. More self-respect.</p>"
  },
  {
   "authors": [
@@ -452,7 +452,7 @@ export const mainBook = {
   },
   {
    "q": "What is the Discussion Guide for?",
-   "a": "The Discussion Guide is built for reading circles, leadership spaces, youth groups, institutions, and serious cohorts that want to discuss the book intelligently and use it as more than a passive reading experience."
+   "a": "The Discussion Guide is built for reading circles, leadership spaces, youth groups, institutions, and cohorts that want to discuss the book intelligently and use it as more than a passive reading experience."
   },
   {
    "q": "What is the Facilitator Answer Key for?",
@@ -530,7 +530,7 @@ export const pages = [
     "is_hidden": false,
     "props": {
      "heading": "You don’t need another motivational speech. You need a diagnosis.",
-     "body": "Eighteen honest answers. About five minutes. You get your Altitude Type and a free 7-day prescription.",
+     "body": "Eighteen honest answers. About five minutes. You get your Altitude Type and a free 7-day action plan.",
      "label": "Take the Altitude Audit"
     }
    },
@@ -786,7 +786,7 @@ export const pages = [
     "is_hidden": false,
     "props": {
      "heading": "How can we help?",
-     "body": "Write to us about speaking, collaboration, or a product. Most quick answers are further down."
+     "body": "Reach out to us for product questions, speaking, collaboration, and more. Most questions have been answered in the [FAQ](#s3) section below."
     }
    },
    {
@@ -803,7 +803,7 @@ export const pages = [
     "type": "faq",
     "is_hidden": false,
     "props": {
-     "heading": "Common questions",
+     "heading": "Frequently Asked Questions",
      "items": [
       {
        "q": "I ordered the eBook but did not get it",
@@ -992,7 +992,7 @@ export const pages = [
        "body": ""
       },
       {
-       "title": "A free 7-day prescription to start correcting it immediately",
+       "title": "A free 7-day action plan to start correcting it immediately",
        "body": ""
       },
       {
@@ -1039,7 +1039,7 @@ export const pages = [
     "is_hidden": false,
     "props": {
      "heading": "Free resources",
-     "body": "Free download. Serious results. Give your email once and every tool here opens."
+     "body": "Free download. Serious results. Submit your email once and every tool here opens."
     }
    },
    {

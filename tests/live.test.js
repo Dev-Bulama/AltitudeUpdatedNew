@@ -24,7 +24,7 @@ describe.skipIf(!TEST_DB_NAME)('with a database', () => {
   describe('first start', () => {
     it('builds an empty database by itself and opens with only the real book', async () => {
       const r = await request(app).get('/'); expect(r.status).toBe(200); expect(r.text).toContain('No Excuses. No Miracles.'); expect(r.text).not.toContain('Salt Roads North'); expect(r.text).not.toMatch(/Infinity|NaN|undefined/);
-      for (const u of ['/shop', '/books/no-excuses-no-miracles', '/authors', '/journal', '/collections', '/about', '/cart', '/bulk-orders', '/policies/privacy']) { const p = await request(app).get(u); expect(p.status, u).toBe(200); expect(p.text, u).not.toMatch(/Infinity|NaN|>undefined/); }
+      for (const u of ['/shop', '/books/no-excuses-no-miracles', '/authors', '/blog', '/collections', '/about', '/cart', '/bulk-orders', '/policies/privacy']) { const p = await request(app).get(u); expect(p.status, u).toBe(200); expect(p.text, u).not.toMatch(/Infinity|NaN|>undefined/); }
       expect((await request(app).get('/health')).body).toEqual({ status: 'ok', database: 'ok' });
     });
     it('two copies starting together make one set of tables', async () => { const { migrate } = await import('../src/db/migrations.js'); expect((await Promise.all([migrate(db), migrate(db)])).flat()).toEqual([]); });

@@ -262,3 +262,34 @@ export const BUNDLE_WHO = [['pursuing ambitious goals, growing a business, leadi
 export const importBundleWho = (db) => rewordBook(db, 'site_import_bundle_who', 'who the bundle is for', BUNDLE_WHO, 'no-excuses-no-miracles-bundle');
 export const BUNDLE_LAST = [['Become the architect of your own destiny.', 'Become the architect of your own mind.']];
 export const importBundleLast = (db) => rewordBook(db, 'site_import_bundle_last', 'the last word of its description', BUNDLE_LAST, 'no-excuses-no-miracles-bundle');
+
+/** Once, from the owner's list of 29 December 2026. [from, to], each only where it is still ours. */
+export const FIXES = {
+  about: ['To empower individuals globally with transformative tools that elevate mindset, productivity, and personal growth.', 'We publish ideas and develop practical tools that strengthen independent thinking, personal responsibility, and disciplined action.'],
+  statement: ['Truth that exposes, discipline that rebuilds, and the kind of seriousness that can actually alter a life.', 'Truth that exposes, discipline that rebuilds, and intellectual clarity that transforms how you think, decide, and act.'],
+  categories: [['Arguments about belief, responsibility and the standards people live by.', 'Confronting beliefs, responsibility and the standards people live by.'], ['Journals, playbooks and workbooks that turn the reading into daily proof.', 'Journals and tools that turn the reading into daily proof.']],
+  war: [['<p>It is not the War-Manual. The War-Manual is the fire that wakes you up.</p>', '']],
+  faq: ['institutions, and serious cohorts that want', 'institutions, and cohorts that want'],
+  pages: [['Write to us about speaking, collaboration, or a product. Most quick answers are further down.', 'Reach out to us for product questions, speaking, collaboration, and more. Most questions have been answered in the [FAQ](#s3) section below.'], ['"heading":"Common questions"', '"heading":"Frequently Asked Questions"'], ['Give your email once and every tool here opens.', 'Submit your email once and every tool here opens.'], ['7-day prescription', '7-day action plan']],
+};
+export const importFixes = async (db) => {
+  // Every page that may hold one of the phrases; each is guarded by its own row.
+  for (const slug of ['contact', 'free-resources', 'audit', 'home']) await improveHome(db, `site_import_fixes_${slug}`, `${slug}: the owner’s corrections`, (sections) => {
+    const was = JSON.stringify(sections ?? null), faq = sections?.find?.((s) => s.type === 'faq')?.id; let text = was;
+    for (const [from, to] of FIXES.pages) text = text.replaceAll(from, faq ? to.replace('#s3', `#${faq}`) : to); return text === was ? null : JSON.parse(text);
+  }, slug);
+  await rewordBook(db, 'site_import_fixes_war', 'What it is', FIXES.war, '30-day-war-plan');
+  return db.transaction(async (trx) => {
+    const [{ affectedRows }] = await trx.raw('INSERT IGNORE INTO settings (name, value) VALUES (?, ?)', ['site_import_fixes', JSON.stringify({ at: new Date().toISOString() })]); if (!affectedRows) return false;
+    for (const [from, to] of FIXES.categories) await trx('categories').where({ description: from }).update({ description: to });
+    for (const row of await trx('authors')) { const { id, updated_at, ...author } = fromRow('authors', row); if (author.statement === FIXES.statement[0]) await trx('authors').where({ id }).update(toRow('authors', { ...author, statement: FIXES.statement[1] })); }
+    const row = await trx('books').where({ slug: noExcuses.slug }).first(), book = row && fromRow('books', row), faq = JSON.stringify(book?.faq ?? null);
+    if (faq.includes(FIXES.faq[0])) { const { id, updated_at, ...rest } = book; await trx('books').where({ id }).update(toRow('books', { ...rest, faq: JSON.parse(faq.replace(...FIXES.faq)) })); }
+    const settings = Object.fromEntries((await trx('settings').whereIn('name', ['company', 'menus'])).map((s) => [s.name, json(s.value)]));
+    if (settings.company?.about === FIXES.about[0]) await trx('settings').where({ name: 'company' }).update({ value: JSON.stringify({ ...settings.company, about: FIXES.about[1] }) });
+    if (settings.menus) await trx('settings').where({ name: 'menus' }).update({ value: JSON.stringify(settings.menus).replaceAll('"url":"/journal"', '"url":"/blog"') });
+    for (const s of await trx('email_steps').where('body', 'like', '%[Open the journal](/journal)%')) await trx('email_steps').where({ id: s.id }).update({ body: s.body.replace('[Open the journal](/journal)', '[Open the blog](/blog)') });
+    for (const t of await trx('email_texts').where('body', 'like', '%7-day prescription%')) await trx('email_texts').where({ kind: t.kind }).update({ body: t.body.replaceAll('7-day prescription', '7-day action plan') });
+    await trx('audit_logs').insert({ actor: 'system', role: '', action: 'Changed the site', item: 'The owner’s corrections, and the blog moved to /blog', created_at: sqlDate() }); return true;
+  });
+};

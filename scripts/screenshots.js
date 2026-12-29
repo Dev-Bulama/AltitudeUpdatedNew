@@ -27,8 +27,8 @@ const BATCHES = { '1A': [
   { name: 'book', url: '/books/salt-roads-north?format=complete', dark: true },
   { name: 'book-3d', url: '/books/what-the-river-lent-us?scene=force', viewport: true, act: async (page) => { await page.click('[data-show-view="3d"]'); await page.waitForSelector('.stage.is-live', { timeout: 45000 }); await page.waitForTimeout(2500); } },
   { name: 'book-sold-out', url: '/books/maps-my-mother-folded?format=physical' },
-  { name: 'book-journal', url: '/books/what-the-river-lent-us/journal' }, { name: 'book-journal-empty', url: '/books/small-fires-kept/journal' },
-  { name: 'journal', url: '/journal' }, { name: 'entry', url: '/journal/the-hill-behind-the-clinic' }, { name: 'entry-buyers', url: '/journal/low-water-notes' },
+  { name: 'book-journal', url: '/books/what-the-river-lent-us/blog' }, { name: 'book-journal-empty', url: '/books/small-fires-kept/blog' },
+  { name: 'journal', url: '/blog' }, { name: 'entry', url: '/blog/the-hill-behind-the-clinic' }, { name: 'entry-buyers', url: '/blog/low-water-notes' },
 ], '1C': [
   { name: 'cart', url: '/cart', dark: true, cookies: { cart: { ...mixed, g: { to: 'Demo Friend', msg: 'For the long train home.' } } } }, { name: 'cart-empty', url: '/cart' },
   { name: 'cart-problem', url: '/cart', cookies: { cart: { i: [[7, 'physical', 6]], c: 'HARMATTAN', g: null } } },

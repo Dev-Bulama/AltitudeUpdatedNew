@@ -134,3 +134,4 @@
 | 130 | Staff tick the countries the shop posts to. Checkout and the delivery page read the same list | A page that promises a country checkout refuses loses the reader and the sale |
 | 131 | Free delivery is gone from the cart, checkout, settings and delivery page | The owner never offers it, and a setting nobody uses can be switched on by mistake |
 | 132 | On cPanel the server fetches updates itself, from a cron job, after a trial start | No server password or key has to be kept at GitHub, and an update that cannot start never reaches readers |
+| 133 | The blog moved from `/journal` to `/blog`, and old addresses redirect | The menu says Blog, and the shop sells a journal, so one word meant two things |

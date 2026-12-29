@@ -33,13 +33,13 @@ export const settings = {
 export const menus = {
   header: [
     { label: 'Home', url: '/' }, { label: 'Books', url: '/shop' }, { label: 'Audit', url: '/audit' },
-    { label: 'About Us', url: '/about' }, { label: 'Free Resources', url: '/free-resources' }, { label: 'Blog', url: '/journal' },
+    { label: 'About Us', url: '/about' }, { label: 'Free Resources', url: '/free-resources' }, { label: 'Blog', url: '/blog' },
   ],
   button: { label: 'Get in touch', url: '/contact' },
   footer: [
     { heading: 'Read', links: [
       { label: 'All books', url: '/shop' }, { label: 'Guides and journals', url: '/categories/guides-and-journals' },
-      { label: 'Free resources', url: '/free-resources' }, { label: 'Altitude Audit', url: '/audit' }, { label: 'Blog', url: '/journal' } ] },
+      { label: 'Free resources', url: '/free-resources' }, { label: 'Altitude Audit', url: '/audit' }, { label: 'Blog', url: '/blog' } ] },
     { heading: 'Your order', links: [
       { label: 'Track an order', url: '/track' }, { label: 'My Library', url: '/account/library' },
       { label: 'Redeem a gift', url: '/redeem' }, { label: 'Bulk orders', url: '/bulk-orders' },

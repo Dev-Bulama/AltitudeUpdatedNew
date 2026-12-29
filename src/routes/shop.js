@@ -144,8 +144,9 @@ shop.get('/books/:slug', async (req, res, next) => {
     entries: await listEntries({ book_id: book.id, limit: 3 }), jsonLd: bookLd(book, res.locals.origin),
   });
 });
-shop.get('/books/:slug/journal', async (req, res, next) => {
+shop.get('/books/:slug/journal', (req, res) => res.redirect(301, `/books/${encodeURIComponent(req.params.slug)}/blog`));
+shop.get('/books/:slug/blog', async (req, res, next) => {
   const book = await catalogue.getBook(req.params.slug);
   if (!book) return next();
-  return res.page('pages/book-journal', { title: `The ${book.title} journal`, description: `Articles, excerpts and notes about ${book.title} by ${book.authors[0].name}.`, ogImage: book.images.large, book, entries: await listEntries({ book_id: book.id }) });
+  return res.page('pages/book-journal', { title: `From the blog: ${book.title}`, description: `Articles, excerpts and notes about ${book.title} by ${book.authors[0].name}.`, ogImage: book.images.large, book, entries: await listEntries({ book_id: book.id }) });
 });

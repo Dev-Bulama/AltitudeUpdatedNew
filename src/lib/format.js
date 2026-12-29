@@ -27,5 +27,7 @@ export const countryName = (code) => { try { return regions.of(code); } catch { 
 export { STATUS, statusOf, toLocal } from './fields.js';
 /** Which social site an address belongs to, if any. Those links open in a new tab. */
 export const socialSite = (url) => /^https:\/\/(?:[\w-]+\.)?(instagram|youtube|facebook|tiktok)\.com(?:\/|$)/.exec(url)?.[1];
+/** Plain text in which [words](/address) becomes a link. Everything else is escaped. */
+export const linked = (text) => String(text ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`).replace(/\[([^\]]+)\]\(((?:\/(?!\/)|#|https:\/\/)[^\s)]*)\)/g, '<a class="font-bold underline underline-offset-4" href="$2">$1</a>');
 /** A format's name inside a sentence: "paperback", but always "eBook". */
 export const inline = (label) => String(label || '').toLowerCase().replace(/\bebook/g, 'eBook');

@@ -7,7 +7,7 @@ export const getMenus = async () => store.menus;
 
 const withLinks = (e) => {
   const book = store.books.find((b) => b.id === e.book_id);
-  return { ...e, url: `/journal/${e.slug}`, author: store.authors.find((a) => a.id === e.author_id), book: { ...book, url: `/books/${book.slug}` } };
+  return { ...e, url: `/blog/${e.slug}`, author: store.authors.find((a) => a.id === e.author_id), book: { ...book, url: `/books/${book.slug}` } };
 };
 // Something planned for later opens by itself when its time comes.
 const isOut = (x) => x.status === 'published' && (!x.published_at || x.published_at <= new Date().toISOString());

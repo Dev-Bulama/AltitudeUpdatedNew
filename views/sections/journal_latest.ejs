@@ -1,6 +1,6 @@
 <% if (entries.length) { const [lead, ...rest] = entries; %>
 <section class="bg-sunken" id="<%= id %>"><div class="wrap section">
-  <div class="section-head"><h2><%= props.heading %></h2><a class="link" href="/journal">Read the journal <%- include('../partials/icon', { name: 'arrow', cls: 'go', size: 19 }) %></a></div>
+  <div class="section-head"><h2><%= props.heading %></h2><a class="link" href="/blog">Read the blog <%- include('../partials/icon', { name: 'arrow', cls: 'go', size: 19 }) %></a></div>
   <div class="grid gap-10 lg:grid-cols-[1.35fr_1fr] lg:gap-16">
     <article><a href="<%= lead.url %>" class="group block"><img src="<%= pic(lead.cover) %>-1200.webp" srcset="<%= pic(lead.cover) %>-480.webp 480w, <%= pic(lead.cover) %>-1200.webp 1200w" sizes="(min-width: 1024px) 55vw, 92vw" width="1200" height="857" loading="lazy" decoding="async" alt="" class="w-full">
       <h3 class="mt-6 text-[2.1rem]! group-hover:text-accent"><%= lead.title %></h3></a>

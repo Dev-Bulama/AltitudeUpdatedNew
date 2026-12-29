@@ -133,7 +133,7 @@ export async function saveTerm(req, kind, id, form) {
 }
 export const deleteTerm = async (req, kind, id) => save(async (trx) => {
   const t = TERMS[kind], old = await read(trx, t.table, id), uses = { authors: [['book_authors', 'author_id'], ['journal_entries', 'author_id']], subjects: [['books', 'category_id']], series: [['books', 'series_id']], collections: [] }[kind];
-  for (const [table, column] of uses) if (await trx(table).where({ [column]: id }).first()) refuse('name', `${old.name} still has books or journal entries. Move those first.`);
+  for (const [table, column] of uses) if (await trx(table).where({ [column]: id }).first()) refuse('name', `${old.name} still has books or blog articles. Move those first.`);
   await trx(t.table).where({ id }).del(); await audit(req, `Deleted ${kind === 'authors' ? 'an author' : `a ${t.one}`}`, old.name, { trx }); return { ok: true };
 });
 
@@ -144,14 +144,14 @@ export async function saveEntry(req, id, form) {
     const old = id && await read(trx, 'journal_entries', id), { status, publish_at, book, author, ...v } = parsed.data, when = timing({ status, publish_at }, old); if (when.error) refuse('publish_at', when.error);
     const words = v.body.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
     const row = { ...(old || { is_demo: false }), ...v, ...when, slug: v.slug || slugify(v.title), book_id: book, author_id: author, reading_minutes: Math.max(1, Math.round(words / 220)) };
-    const saved = await write(trx, 'journal_entries', row); if (old) await moved(trx, `/journal/${old.slug}`, `/journal/${row.slug}`);
-    await record(req, trx, 'a journal entry', row.title, old && { ...old, body: old.body?.length }, { ...row, body: row.body.length }); return { id: saved };
+    const saved = await write(trx, 'journal_entries', row); if (old) await moved(trx, `/blog/${old.slug}`, `/blog/${row.slug}`);
+    await record(req, trx, 'a blog article', row.title, old && { ...old, body: old.body?.length }, { ...row, body: row.body.length }); return { id: saved };
   });
 }
-export const deleteEntry = async (req, id) => save(async (trx) => { const old = await read(trx, 'journal_entries', id); await trx('journal_entries').where({ id }).del(); await audit(req, 'Deleted a journal entry', old.title, { trx }); return { ok: true }; });
+export const deleteEntry = async (req, id) => save(async (trx) => { const old = await read(trx, 'journal_entries', id); await trx('journal_entries').where({ id }).del(); await audit(req, 'Deleted a blog article', old.title, { trx }); return { ok: true }; });
 
 // The public site owns these first words; a page there would never be seen.
-const TAKEN = ['admin', 'account', 'authors', 'books', 'bulk-orders', 'build', 'cart', 'categories', 'checkout', 'collections', 'fonts', 'forgot-password', 'health', 'img', 'audio', 'journal', 'media', 'newsletter', 'order', 'orders', 'redeem', 'register', 'reset-password', 'search', 'setup', 'shop', 'sign-in', 'sign-out', 'styleguide', 'track', 'unsubscribe', 'verify-email', 'webhooks', 'downloads', 'cron', 'gift', 'audit', 'free-resources', 'join'];
+const TAKEN = ['admin', 'account', 'authors', 'blog', 'books', 'bulk-orders', 'build', 'cart', 'categories', 'checkout', 'collections', 'fonts', 'forgot-password', 'health', 'img', 'audio', 'journal', 'media', 'newsletter', 'order', 'orders', 'redeem', 'register', 'reset-password', 'search', 'setup', 'shop', 'sign-in', 'sign-out', 'styleguide', 'track', 'unsubscribe', 'verify-email', 'webhooks', 'downloads', 'cron', 'gift', 'audit', 'free-resources', 'join'];
 const Page = z.object({ title: line(120, 'Enter the page title.'), slug: z.string().max(160).default('').transform((v) => v.split('/').map(slugify).filter(Boolean).join('/')), seo_title: line(120), description: line(300), publish_at: localTime, menu: z.enum(['', 'header', 'footer']).default('') });
 /**
  * Drafts and older versions live in page_versions, so nothing unfinished can

@@ -77,12 +77,12 @@ export function contentRoutes(router, get, change) {
     return r.errors ? page(res, 'book', data.book?.title || 'Add a book', { ...data, errors: r.errors, posted: req.body }, 422) : done(res, `/books/${r.id}`);
   });
 
-  get('/journal', 'journal', 'Journal', async () => ({ entries: await admin.listAdminEntries() }));
-  get('/journal/:id', 'entry', (d) => d.entry?.title || 'Write an entry', async (req) => load.entry(req.params.id));
+  get('/journal', 'journal', 'Blog', async () => ({ entries: await admin.listAdminEntries() }));
+  get('/journal/:id', 'entry', (d) => d.entry?.title || 'Write an article', async (req) => load.entry(req.params.id));
   post('/journal/:id', async (req, res, next) => {
     const data = await load.entry(req.params.id); if (!data) return next(); if (data.entry && req.body.action === 'delete') { await edit.deleteEntry(req, data.entry.id); return done(res, '/journal', 'deleted'); }
     const r = await edit.saveEntry(req, data.entry?.id || null, req.body);
-    return r.errors ? page(res, 'entry', data.entry?.title || 'Write an entry', { ...data, errors: r.errors, posted: req.body }, 422) : done(res, `/journal/${r.id}`);
+    return r.errors ? page(res, 'entry', data.entry?.title || 'Write an article', { ...data, errors: r.errors, posted: req.body }, 422) : done(res, `/journal/${r.id}`);
   });
 
   get('/pages', 'pages', 'Pages', async () => ({ pages: await admin.listPages() }));

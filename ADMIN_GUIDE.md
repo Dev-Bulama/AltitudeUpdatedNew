@@ -104,7 +104,7 @@ It never runs in admin, on account or sign-in pages, or on private order links. 
 
 - **Super Admin:** everything.
 - **Admin:** everything except payment keys and other Super Admins.
-- **Manager:** books, orders, journal, pages, emails, reviews and marketing.
+- **Manager:** books, orders, blog, pages, emails, reviews and marketing.
 - **Support:** sees orders and customers, updates delivery, resends downloads.
 
 Give each person their own account. When someone leaves, close it under **Customers** or change their role.

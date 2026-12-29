@@ -36,7 +36,7 @@ export const SECTION_TYPES = {
   browse_formats: { label: 'Browse by format', fields: [heading] },
   collections: { label: 'Collections', fields: [heading, f('collection_ids', 'Collections', 'collections')] },
   complete_edition: { label: 'Complete Edition', fields: [heading, body, f('book_id', 'Book', 'book')] },
-  journal_latest: { label: 'Latest journal entries', fields: [heading, f('limit', 'How many', 'number')] },
+  journal_latest: { label: 'Latest blog articles', fields: [heading, f('limit', 'How many', 'number')] },
 };
 
 export const safeUrl = (v) => /^(\/(?![/\\])|https:\/\/|mailto:|#)[^\s<>"']*$/.test(v);

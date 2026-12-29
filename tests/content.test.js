@@ -114,8 +114,8 @@ describe.skipIf(!TEST_DB_NAME)('saving content', () => {
   });
   it('writes, plans and deletes a journal entry', async () => {
     const entry = { title: 'Why we print', kind: 'Author note', excerpt: 'Short.', body: `<p onclick="x()">${'word '.repeat(500)}</p>`, status: 'published', access: 'buyers', book: 13, author: 5, tags: 'Craft, craft, Print' }; const r = await staff.post('/admin/journal/new', entry), id = Number(/journal\/(\d+)/.exec(r.headers.location)[1]);
-    const row = await db('journal_entries').where({ id }).first(); expect(row.body).not.toContain('onclick'); expect((await site('/journal')).text).toContain('Why we print'); const page = await site('/journal/why-we-print'); expect(page.status).toBe(200); expect(page.text).not.toContain('word word');
-    await staff.post(`/admin/journal/${id}`, { ...entry, slug: 'why-we-print', status: 'scheduled', publish_at: '2099-01-01T09:00' }); expect((await site('/journal/why-we-print')).status).toBe(404); await staff.post(`/admin/journal/${id}`, { action: 'delete' }); expect((await staff.get(`/admin/journal/${id}`)).status).toBe(404);
+    const row = await db('journal_entries').where({ id }).first(); expect(row.body).not.toContain('onclick'); expect((await site('/blog')).text).toContain('Why we print'); const page = await site('/blog/why-we-print'); expect(page.status).toBe(200); expect(page.text).not.toContain('word word');
+    await staff.post(`/admin/journal/${id}`, { ...entry, slug: 'why-we-print', status: 'scheduled', publish_at: '2099-01-01T09:00' }); expect((await site('/blog/why-we-print')).status).toBe(404); await staff.post(`/admin/journal/${id}`, { action: 'delete' }); expect((await staff.get(`/admin/journal/${id}`)).status).toBe(404);
   });
 
   it('drafts stay private, publishing keeps versions, restoring goes through a draft', async () => {

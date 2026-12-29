@@ -16,7 +16,7 @@ const values = (b) => ({ name: typeof b.name === 'string' ? b.name.slice(0, 80) 
 const YEAR = 365 * 86400;
 const busy = 'That is a lot in one hour. Wait a while and try again.';
 
-const testPage = (res, data = {}) => res.page('pages/audit-test', { title: 'Take the Altitude Audit', description: 'Honest answers, about five minutes, and a free 7-day prescription.', test: growth.auditTest(), total: growth.countQuestions(), answers: {}, values: values({}), errors: {}, ...data });
+const testPage = (res, data = {}) => res.page('pages/audit-test', { title: 'Take the Altitude Audit', description: 'Honest answers, about five minutes, and a free 7-day action plan.', test: growth.auditTest(), total: growth.countQuestions(), answers: {}, values: values({}), errors: {}, ...data });
 growthRouter.get('/audit/test', (req, res) => testPage(res));
 growthRouter.post('/audit/test', form, async (req, res) => {
   const b = req.body, { answers, missing } = growth.readAnswers(b), person = Person.extend({ name: z.string().trim().min(1, 'Enter your first name.').max(80) }).safeParse(b), errors = person.success ? {} : fieldErrors(person.error);
@@ -34,7 +34,7 @@ growthRouter.post('/audit/test', form, async (req, res) => {
 growthRouter.get('/audit/results/:type', async (req, res, next) => {
   const result = await growth.getResult(req.params.type); if (!result) return next();
   const c = readCookie(req, 'audit'), mine = c?.k === result.key && Array.isArray(c.s) ? { name: String(c.n || ''), join: Boolean(c.j), scores: growth.auditTest().types.map((t) => ({ name: t.name, percent: Math.max(0, Math.min(100, Number(c.s.find(([k]) => k === t.key)?.[1]) || 0)), is_top: t.key === result.key })) } : null;
-  return res.page('pages/audit-result', { title: `Your Altitude Type: ${result.title}`, description: `${result.enemy} See what is really happening, and a 7-day prescription to correct it.`, noindex: true, result, mine });
+  return res.page('pages/audit-result', { title: `Your Altitude Type: ${result.title}`, description: `${result.enemy} See what is really happening, and a 7-day action plan to correct it.`, noindex: true, result, mine });
 });
 
 const open = (req) => readCookie(req, 'free')?.ok === 1;

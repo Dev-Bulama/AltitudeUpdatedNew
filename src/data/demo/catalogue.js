@@ -43,8 +43,8 @@ export const categories = [
   { id: 2, slug: 'fiction', name: 'Fiction', description: 'Long novels, locked carriages and families who are not saying something.' },
   { id: 3, slug: 'work-and-leadership', name: 'Work and leadership', description: 'Short, useful books for people who look after other people’s working days.' },
   { id: 4, slug: 'nature-and-travel', name: 'Nature and travel', description: 'Weather, rivers, roads and what happens when you go and look.' },
-  { id: 5, slug: 'mind-and-society', name: 'Mind and society', description: 'Arguments about belief, responsibility and the standards people live by.' },
-  { id: 6, slug: 'guides-and-journals', name: 'Guides and journals', description: 'Journals, playbooks and workbooks that turn the reading into daily proof.' },
+  { id: 5, slug: 'mind-and-society', name: 'Mind and society', description: 'Confronting beliefs, responsibility and the standards people live by.' },
+  { id: 6, slug: 'guides-and-journals', name: 'Guides and journals', description: 'Journals and tools that turn the reading into daily proof.' },
 ];
 
 const MOODS_OF = { 1: ['calm', 'comforted', 'hopeful'], 2: ['moved', 'curious'], 3: ['moved'], 4: ['calm'], 5: ['braver', 'curious'], 6: ['calm', 'comforted'], 7: ['moved', 'calm'], 8: ['hopeful', 'braver'], 9: ['moved', 'comforted'], 10: ['hopeful', 'braver'], 11: ['curious'], 12: ['curious', 'moved'] };
