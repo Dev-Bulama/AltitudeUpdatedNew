@@ -2,6 +2,7 @@
 // printed QR codes still arrive. Checked last, after every page of the shop.
 const BOOKS = { '90-day-journal': '90-day-journal', '90-day-no-excuses-journal': '90-day-journal', 'the-identity-forge-protocol': 'identity-forge-protocol', 'no-excuses-field-work-book': 'no-excuses-field-workbook', 'no-excuses-workbook': 'no-excuses-field-workbook' };
 const PAGES = {
+  '/wp-sitemap.xml': '/sitemap.xml', '/sitemap_index.xml': '/sitemap.xml', '/page-sitemap.xml': '/sitemap.xml', '/post-sitemap.xml': '/sitemap.xml', '/product-sitemap.xml': '/sitemap.xml',
   '/books-2': '/shop', '/ebook': '/shop', '/ebooks': '/shop', '/store': '/shop', '/altitude-test': '/audit/test', '/audittest': '/audit/test', '/about-altitude': '/about', '/about-us': '/about', '/faq': '/contact', '/contact-us': '/contact',
   '/privacy-policy': '/policies/privacy', '/terms-and-condition': '/policies/terms', '/terms-and-conditions': '/policies/terms', '/refund-policy': '/policies/refunds', '/news': '/blog', '/blog-2': '/blog',
   '/noexcusenomiracles': '/books/no-excuses-no-miracles', '/wait-list': '/books/no-excuses-no-miracles', '/30-day-war-plan': '/books/30-day-war-plan', '/no-excuses-field-workbook': '/books/no-excuses-field-workbook', '/90-day-journal': '/books/90-day-journal', '/90-day-journal-2': '/books/90-day-journal',

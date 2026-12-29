@@ -20,6 +20,7 @@ import { pagesRouter } from './pages.js';
 import { saveLead } from '../services/growth.js';
 import { growthRouter } from './growth.js';
 import { adminRouter } from './admin.js';
+import { sitemap } from './sitemap.js';
 
 export const site = Router();
 
@@ -54,6 +55,7 @@ site.post('/newsletter', express.urlencoded({ extended: false, limit: '2kb' }), 
 // Component sheet for reviewing the design system.
 site.get('/styleguide', async (req, res) => res.page('pages/styleguide', { title: 'Component sheet', noindex: true, books: await getBooksByIds([1, 5, 9]) }));
 
+site.use(sitemap);
 site.use(growthRouter);
 site.use(shop);
 site.use(journal);

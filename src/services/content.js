@@ -49,6 +49,8 @@ const loaders = {
 /** Visible sections in order, each with the data its template needs. */
 export const attachData = async (sections) => Promise.all(sections.filter((s) => !s.is_hidden && loaders[s.type]).map(async (s) => ({ ...s, data: await loaders[s.type](s.props) })));
 /** A published page with visible sections in order and their data attached. */
+/** Published pages, for the sitemap. */
+export const listPages = async () => store.pages.filter(isOut);
 export async function getPage(slug) {
   const page = store.pages.find((p) => p.slug === slug && isOut(p));
   if (!page) return null;

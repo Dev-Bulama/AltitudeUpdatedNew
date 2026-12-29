@@ -157,6 +157,13 @@ describe('the featured title', () => {
 });
 
 describe('blog', () => {
+  it('lists every public page once in the sitemap, and only pages that open', async () => {
+    const r = await request(app).get('/sitemap.xml'), all = [...r.text.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname); expect(r.headers['content-type']).toMatch(/xml/); expect(new Set(all).size).toBe(all.length);
+    for (const u of ['/', '/shop', '/contact', '/audit', '/policies/delivery', '/books/no-excuses-no-miracles', '/authors/duke-ofotare', '/categories/mind-and-society']) expect(all).toContain(u); expect(all.join(' ')).not.toMatch(/(^| )\/(admin|account|cart|checkout|styleguide|home)/);
+    for (const u of all) { const p = await request(app).get(u); expect(p.status, u).toBe(200); expect(p.text, u).not.toContain('name="robots"'); expect(new URL(/rel="canonical" href="([^"]+)"/.exec(p.text)[1]).pathname, u).toBe(u); }
+    const robots = (await request(app).get('/robots.txt')).text; expect(robots).toMatch(/Disallow: \/admin\n/); expect(robots).toMatch(/Sitemap: http[^\n]+\/sitemap\.xml\n/); for (const u of all) for (const [, no] of robots.matchAll(/Disallow: (\S+)/g)) expect(u.startsWith(no), u).toBe(false);
+    const old = await request(app).get('/wp-sitemap.xml'); expect([old.status, old.headers.location]).toEqual([301, '/sitemap.xml']);
+  }, 30000);
   it('sends old journal addresses to the blog', async () => {
     for (const [from, to] of [['/journal', '/blog'], ['/journal?tag=family', '/blog?tag=family'], ['/journal/low-water-notes', '/blog/low-water-notes'], ['/books/no-excuses-no-miracles/journal', '/books/no-excuses-no-miracles/blog'], ['/news', '/blog']]) { const r = await request(app).get(from); expect([r.status, r.headers.location], from).toEqual([301, to]); }
     const { text } = await request(app).get('/'); expect(text).toContain('href="/blog"'); expect(text).not.toContain('href="/journal"');

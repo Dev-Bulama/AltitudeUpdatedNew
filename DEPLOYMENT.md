@@ -157,5 +157,5 @@ A new version is started once on a spare port before the shop restarts; one that
 2. Buy the cheapest item with a real card. Check the order, the email and the download, then refund it.
 3. Read every policy page and change anything that is not right for your business. The delivery page holds your own words.
 4. Remove the example books if you loaded them: `npm run db -- remove-demo`.
-5. Add `https://your-domain/sitemap.xml` in Google Search Console.
+5. In Google Search Console, add your domain, open **Sitemaps** and enter `https://your-domain/sitemap.xml`. It lists every published page and keeps itself up to date.
 6. Set an uptime monitor to look for `"status":"ok"` at `/health`.

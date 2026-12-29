@@ -204,6 +204,11 @@ describe.skipIf(!TEST_DB_NAME)('with a database', () => {
     await db('categories').where({ slug: 'mind-and-society' }).update({ description: 'Theirs' }); await db('settings').whereIn('name', names).del(); await importFixes(db); expect((await db('categories').where({ slug: 'mind-and-society' }).first()).description).toBe('Theirs'); await db('categories').where({ slug: 'mind-and-society' }).update({ description: FIXES.categories[0][1] });
     await db('settings').where({ name: 'company' }).del(); if (had) await db('settings').insert(had); await store.refresh();
   });
+  it('keeps drafts out of the sitemap, and says when a page changed', async () => {
+    const map = async () => (await request(app).get('/sitemap.xml')).text, book = '/books/90-day-journal<'; expect(await map()).toContain(book); expect(await map()).toMatch(/90-day-journal<\/loc><lastmod>\d{4}-\d\d-\d\d</); expect(await map()).not.toContain('/blog<');
+    await db('books').where({ slug: '90-day-journal' }).update({ status: 'draft' }); await db('pages').where({ slug: 'my-story' }).update({ status: 'draft' }); await store.refresh(); expect(await map()).not.toContain(book); expect(await map()).not.toContain('/my-story<');
+    await db('books').where({ slug: '90-day-journal' }).update({ status: 'published' }); await db('pages').where({ slug: 'my-story' }).update({ status: 'published' }); await store.refresh(); expect(await map()).toContain('/my-story<');
+  });
   it('takes a partnership request into quotes, by email too', async () => {
     const b = browserFor(app); await b.get('/partnership'); expect((await b.post('/partnership', { contact: 'Ada' })).status).toBe(422);
     const r = await b.post('/partnership', { contact: 'Ada', organisation: 'River School', email: 'school@example.com', phone: '+234 803 000 0000', kind: 'University or school', amount: '100 to 249', uses: ['Youth program', '<script>'], message: 'For our final year.' }); expect(r.text).toContain('We have your request');
