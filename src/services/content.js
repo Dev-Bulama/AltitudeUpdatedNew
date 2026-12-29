@@ -37,6 +37,7 @@ const loaders = {
   browse_formats: async () => ({ formats: (await catalogue.getFormatSummary()).filter((f) => f.count) }),
   bestsellers: async (p) => ({ books: await catalogue.getBestsellers(p.limit) }),
   collections: async (p) => ({ collections: await catalogue.getCollections(p.collection_ids || []) }),
+  bio_page: async (p) => ({ book: (await catalogue.getBooksByIds([p.book_id]))[0] }),
   complete_edition: async (p) => ({ book: (await catalogue.getBooksByIds([p.book_id]))[0] }),
   featured_author: async (p) => ({ author: await catalogue.getAuthor(p.author_id) }),
   journal_latest: async (p) => ({ entries: await listEntries({ limit: p.limit }) }),

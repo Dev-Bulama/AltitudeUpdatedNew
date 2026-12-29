@@ -135,3 +135,4 @@
 | 131 | Free delivery is gone from the cart, checkout, settings and delivery page | The owner never offers it, and a setting nobody uses can be switched on by mistake |
 | 132 | On cPanel the server fetches updates itself, from a cron job, after a trial start | No server password or key has to be kept at GitHub, and an update that cannot start never reaches readers |
 | 133 | The blog moved from `/journal` to `/blog`, and old addresses redirect | The menu says Blog, and the shop sells a journal, so one word meant two things |
+| 134 | The link-in-bio page keeps the look of the owner's WordPress page, blue background included, and has no shop menu | They asked for it back, and people arriving from a profile need one clear list |

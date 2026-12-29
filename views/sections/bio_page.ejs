@@ -1,0 +1,29 @@
+<%# A page of its own for social profiles: four parts, one on screen at a time. Plain links, so it works before any script. -%>
+<% const at = ['about', 'bulk', 'social'].includes(locals.tab) ? tab : 'home', here = locals.path && path !== '/admin/pages/preview' ? path : '/link-in-bio'; const two = (t) => String(t || '').split('|').map((x) => x.trim());
+const out = (u) => /^https?:/.test(u || '') ? ' target="_blank" rel="noopener"' : ''; const socials = [['facebook', 'Facebook'], ['instagram', 'Instagram'], ['tiktok', 'TikTok'], ['youtube', 'YouTube']].filter(([k]) => company[k]);
+const handle = (u) => { try { const x = new URL(u), p = x.pathname.replace(/^\/|\/$/g, ''); return p && !p.includes('/') ? `@${p.replace(/^@/, '')}` : x.hostname.replace(/^www\./, ''); } catch { return ''; } }; const icons = ['bag', 'open', 'complete', 'globe', 'user']; const site = book?.authors?.[0]?.website; -%>
+<div class="night bio" id="<%= id %>"><div class="bio-dust" aria-hidden="true"><% for (let i = 0; i < 14; i++) { %><i></i><% } %></div><div class="bio-in">
+<% if (at === 'home') { %>
+  <h1 class="sr-only"><%= book ? `${book.title} by ${book.authors[0].name}` : page?.title || settings.store_name %></h1>
+  <% if (props.badge) { %><p class="text-center"><span class="bio-pill"><%- include('../partials/icon', { name: 'open', size: 16, cls: 'text-accent' }) %><%= props.badge %></span></p><% } %>
+  <% if (book) { %><a class="bio-cover" href="<%= book.url %>"><img src="<%= book.images.medium %>" srcset="<%= book.images.medium %> 400w, <%= book.images.large %> 800w" sizes="240px" width="400" height="600" alt="<%= book.title %>, the book cover" fetchpriority="high"></a><% } %>
+  <div class="bio-rule" aria-hidden="true"><i></i></div>
+  <% if (props.quote) { %><p class="bio-quote"><%= props.quote %></p><% } %>
+  <ul class="grid gap-2.5"><% (props.links || []).forEach((l, i) => { %><li><a class="bio-link<%= i ? '' : ' is-first' %>" href="<%= l.url %>"<%- out(l.url) %>><span class="bio-mark"><%- include('../partials/icon', { name: icons[i] || 'arrow', size: 20 }) %></span><span class="grow"><%= l.label %><% if (out(l.url)) { %><span class="sr-only"> (opens in a new tab)</span><% } %></span><%- include('../partials/icon', { name: 'arrow', size: 20 }) %></a></li><% }) %></ul>
+  <% if (props.stats?.length) { %><ul class="bio-stats"><% for (const s of props.stats) { %><li><b><%= s.value %></b><%= s.label %></li><% } %></ul><% } %>
+  <div class="bio-rule" aria-hidden="true"><i></i></div>
+  <% if (props.closing) { %><p class="bio-small"><%= props.closing %></p><% } %>
+  <ul class="mt-6 flex flex-wrap justify-center gap-2"><% for (const [k, l] of socials) { %><li><a class="bio-pill" href="<%= company[k] %>" target="_blank" rel="noopener"><%- include('../partials/icon', { name: k, size: 16, cls: 'text-accent' }) %><%= l %><span class="sr-only"> (opens in a new tab)</span></a></li><% } %></ul>
+<% } else { const [a, b] = two(props[`${at}_heading`]); %>
+  <p class="bio-small"><%= { about: 'About the book', bulk: 'Bulk and institutional orders', social: 'Connect with us' }[at] %></p>
+  <h1 class="bio-title"><%= a %><% if (b) { %> <span><%= b %></span><% } %></h1>
+  <% if (at === 'about') { for (const c of props.about || []) { const lines = (c.body || '').split('\n').map((x) => x.trim()).filter(Boolean); %><section class="bio-card"><h2><%= c.title %></h2><% if (lines.length > 1) { %><ul><% for (const x of lines) { %><li><%= x %></li><% } %></ul><% } else { %><p><%= lines[0] %></p><% } %></section><% } %>
+  <% if (book) { %><a class="bio-link is-first" href="<%= book.url %>"><span class="bio-mark"><%- include('../partials/icon', { name: 'bag', size: 20 }) %></span><span class="grow">Get your copy now</span><%- include('../partials/icon', { name: 'arrow', size: 20 }) %></a><% } %>
+  <% } else if (at === 'bulk') { %><section class="bio-card text-center"><%- include('../partials/icon', { name: 'complete', size: 38, cls: 'mx-auto mb-4 text-accent' }) %><p><%= props.bulk_body %></p><ul class="mt-5 grid gap-2"><% for (const l of props.bulk_links || []) { %><li><a class="bio-link justify-center text-center" href="<%= l.url %>"<%- out(l.url) %>><%= l.label %></a></li><% } %></ul></section>
+  <% if (props.bulk_closing) { %><p class="bio-small mt-6"><%= props.bulk_closing %></p><% } %>
+  <% } else { %><ul class="grid grid-cols-2 gap-2.5"><% for (const [k, l] of socials) { %><li><a class="bio-tile" href="<%= company[k] %>" target="_blank" rel="noopener"><%- include('../partials/icon', { name: k, size: 28, cls: 'text-accent' }) %><b><%= l %></b><span><%= handle(company[k]) %></span><span class="sr-only"> (opens in a new tab)</span></a></li><% } %>
+    <li class="col-span-2"><a class="bio-tile is-wide" href="/"><%- include('../partials/icon', { name: 'globe', size: 26, cls: 'text-accent' }) %><b>Official website</b><span><%= origin.replace(/^https?:\/\/(www\.)?/, '') %></span></a></li>
+    <% if (site) { %><li class="col-span-2"><a class="bio-tile is-wide" href="<%= site %>" target="_blank" rel="noopener"><%- include('../partials/icon', { name: 'user', size: 26, cls: 'text-accent' }) %><b>Author website</b><span><%= new URL(site).hostname.replace(/^www\./, '') %></span><span class="sr-only"> (opens in a new tab)</span></a></li><% } %></ul>
+  <div class="bio-rule" aria-hidden="true"><i></i></div><% if (props.social_closing) { %><p class="bio-small"><%= props.social_closing %></p><% } %><% } %>
+<% } %></div>
+<nav class="bio-nav" aria-label="Parts of this page"><ul><% for (const [k, l, icon] of [['home', 'Home', 'home'], ['about', 'About', 'open'], ['bulk', 'Bulk', 'complete'], ['social', 'Social', 'share']]) { %><li><a href="<%= here %><%= k === 'home' ? '' : `?tab=${k}` %>"<% if (k === at) { %> aria-current="page"<% } %>><%- include('../partials/icon', { name: icon, size: 24 }) %><%= l %></a></li><% } %></ul></nav></div>

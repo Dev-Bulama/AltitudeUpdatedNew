@@ -209,6 +209,13 @@ describe.skipIf(!TEST_DB_NAME)('with a database', () => {
     await db('books').where({ slug: '90-day-journal' }).update({ status: 'draft' }); await db('pages').where({ slug: 'my-story' }).update({ status: 'draft' }); await store.refresh(); expect(await map()).not.toContain(book); expect(await map()).not.toContain('/my-story<');
     await db('books').where({ slug: '90-day-journal' }).update({ status: 'published' }); await db('pages').where({ slug: 'my-story' }).update({ status: 'published' }); await store.refresh(); expect(await map()).toContain('/my-story<');
   });
+  it('brings back the old link-in-bio page, once', async () => {
+    const { importBio } = await import('../src/db/site-import.js'), row = () => db('pages').where({ slug: 'link-in-bio' }), now = JSON.parse(JSON.stringify((await row().first()).sections)), see = async (q = '') => (await request(app).get(`/link-in-bio${q}`)).text;
+    const old = [{ id: 's1', type: 'page_header', is_hidden: false, props: { heading: 'Duke Ofotare', body: 'x', tone: 'night' } }, { id: 's2', type: 'link_list', is_hidden: false, props: { heading: '', items: [] } }];
+    await row().update({ sections: JSON.stringify(old) }); expect(await importBio(db)).toBe(false); await db('settings').where({ name: 'site_import_bio' }).del(); await importBio(db); await store.refresh(); const back = (await row().first()).sections; expect(typeof back === 'string' ? JSON.parse(back) : back).toEqual(typeof now === 'string' ? JSON.parse(now) : now);
+    const home = await see(); for (const x of ['New release', 'no-excuses-no-miracles-400.webp', 'Buy the book', 'For serious readers', 'data-theme="dark"']) expect(home).toContain(x); expect(home).not.toMatch(/<header|<footer|LinkedIn/);
+    expect(await see('?tab=about')).toContain('What you will find inside'); expect(await see('?tab=bulk')).toContain('Request bulk pricing'); expect(await see('?tab=social')).toMatch(/@altitudewithin[\s\S]*dukeofotare\.com/); expect(await see('?tab=<x>&tab=y')).toContain('Buy the book'); expect(await see('?tab=about')).toMatch(/rel="canonical" href="[^"?]+link-in-bio"/);
+  });
   it('takes a partnership request into quotes, by email too', async () => {
     const b = browserFor(app); await b.get('/partnership'); expect((await b.post('/partnership', { contact: 'Ada' })).status).toBe(422);
     const r = await b.post('/partnership', { contact: 'Ada', organisation: 'River School', email: 'school@example.com', phone: '+234 803 000 0000', kind: 'University or school', amount: '100 to 249', uses: ['Youth program', '<script>'], message: 'For our final year.' }); expect(r.text).toContain('We have your request');

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"<% if (theme) { %> data-theme="<%= theme %>"<% } %>>
+<html lang="en"<% if (locals.bare) { %> data-theme="dark"<% } else if (theme) { %> data-theme="<%= theme %>"<% } %>>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -23,10 +23,10 @@
 </head>
 <body>
 <a class="btn skip" href="#main">Skip to content</a>
-<%- include('partials/header') %>
+<% if (!locals.bare) { %><%- include('partials/header') %><% } %>
 <main id="main" tabindex="-1" class="outline-none"><%- body %></main>
-<%- include('partials/footer') %>
-<%- include('partials/dialogs') %>
+<% if (!locals.bare) { %><%- include('partials/footer') %>
+<%- include('partials/dialogs') %><% } %>
 <% if (locals.embeds?.length) { %><script type="application/json" id="embeds"><%- JSON.stringify(embeds).replace(/</g, '\\u003c') %></script>
 <% } %></body>
 </html>

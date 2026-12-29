@@ -16,6 +16,13 @@
   --btn: #ddb332; --btn-ink: #211703; --btn-hover: #f2d74d;
   --shadow: 0 0 0; --focus: #f2d74d;
 }
+/* The link-in-bio page keeps the owner's midnight blue behind the gold. */
+.bio {
+  --bg: #080f18; --raised: #0f1a27; --sunken: #050a11; --ink: #f7efdc; --muted: #c2b797;
+  --border: #40391f; --control: #8f7d57; --accent-text: #e9c435;
+  --success: #a5c46a; --warning: #e9c435; --danger: #f0906c; --shadow: 0 0 0;
+  --btn: #ddb332; --btn-ink: #211703; --btn-hover: #f2d74d; --focus: #f2d74d;
+}
 .goldfield {
   --bg: #ddb332; --raised: #ecc750; --sunken: #cfa425; --ink: #211703; --muted: #45310a;
   --border: #b98f1f; --control: #6b4a0a; --accent-text: #211703;

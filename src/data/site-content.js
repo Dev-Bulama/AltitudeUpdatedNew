@@ -1291,62 +1291,87 @@ export const pages = [
   "sections": [
    {
     "id": "s1",
-    "type": "page_header",
+    "type": "bio_page",
     "is_hidden": false,
     "props": {
-     "heading": "Duke Ofotare",
-     "body": "No excuses. No miracles. Start building.",
-     "tone": "night"
-    }
-   },
-   {
-    "id": "s2",
-    "type": "link_list",
-    "is_hidden": false,
-    "props": {
-     "heading": "",
-     "items": [
+     "badge": "New release",
+     "book_id": 13,
+     "quote": "This is not a comfort book. It is a direct confrontation with the lies, habits, and excuse culture that keep both individuals and Africa stagnant.",
+     "links": [
       {
-       "label": "Get No Excuses. No Miracles.",
+       "label": "Buy the book",
        "url": "/books/no-excuses-no-miracles"
       },
       {
-       "label": "Take the free Altitude Audit",
-       "url": "/audit/test"
+       "label": "Read what the book is about",
+       "url": "/books/no-excuses-no-miracles#about"
       },
       {
-       "label": "Free resources",
-       "url": "/free-resources"
-      },
-      {
-       "label": "All books and journals",
-       "url": "/shop"
-      },
-      {
-       "label": "Bulk orders and partnerships",
+       "label": "Order bulk copies",
        "url": "/partnership"
       },
       {
-       "label": "My story",
-       "url": "/my-story"
+       "label": "Visit main website",
+       "url": "/"
       },
       {
-       "label": "YouTube",
-       "url": "https://www.youtube.com/@AltitudeWithin"
-      },
-      {
-       "label": "Instagram",
-       "url": "https://www.instagram.com/altitudewithin"
-      },
-      {
-       "label": "Facebook",
-       "url": "https://www.facebook.com/altitudewithin/"
-      },
-      {
-       "label": "TikTok",
-       "url": "https://www.tiktok.com/@altitudewithin"
+       "label": "About Duke Ofotare",
+       "url": "https://dukeofotare.com/"
       }
-     ]
+     ],
+     "stats": [
+      {
+       "value": "1",
+       "label": "Book"
+      },
+      {
+       "value": "∞",
+       "label": "Impact"
+      },
+      {
+       "value": "0",
+       "label": "Excuses"
+      }
+     ],
+     "closing": "For serious readers, leaders, programs and institutions",
+     "about_heading": "The truth | that hurts.",
+     "about": [
+      {
+       "title": "What this book is",
+       "body": "No Excuses. No Miracles. is a direct confrontation with the lies, habits, leadership failures, misguided faith, and excuse culture that keep both individuals and Africa stagnant. It is not comfort. It is correction."
+      },
+      {
+       "title": "Who it is for",
+       "body": "Serious readers. Leaders. Institutions. Programs. Anyone who is willing to face the truth that hurts, and let it elevate their life, their organization, and their continent."
+      },
+      {
+       "title": "What you will find inside",
+       "body": "The beliefs that are quietly keeping you stuck\nWhy miracles cannot replace discipline and accountability\nHow inherited thinking shapes your decisions\nWhy “waiting” has become a dangerous habit\nHow systems of control survive inside culture and faith\nHow to rebuild your mind, habits, and future"
+      }
+     ],
+     "bulk_heading": "Bring this | to your team.",
+     "bulk_body": "Use Altitude Within in your cohort, event, program, or institution. Bulk pricing is available for organizations that want to equip their people with the truth that elevates.",
+     "bulk_links": [
+      {
+       "label": "Order bulk copies",
+       "url": "/partnership#write"
+      },
+      {
+       "label": "Bring this book to your program",
+       "url": "/partnership#write"
+      },
+      {
+       "label": "Request bulk pricing",
+       "url": "/partnership#write"
+      },
+      {
+       "label": "Sponsor copies for your community",
+       "url": "/partnership#write"
+      }
+     ],
+     "bulk_closing": "Institutions · Cohorts · Events · Programs",
+     "social_heading": "Follow the | journey.",
+     "social_closing": "No excuses. No miracles. Start building."
     }
    }
   ]

@@ -293,3 +293,5 @@ export const importFixes = async (db) => {
     await trx('audit_logs').insert({ actor: 'system', role: '', action: 'Changed the site', item: 'The owner’s corrections, and the blog moved to /blog', created_at: sqlDate() }); return true;
   });
 };
+/** Once, asked for by the owner: the link-in-bio page as it was on their old site. Only where it is still our first version. */
+export const importBio = (db) => improveHome(db, 'site_import_bio', 'Link in bio: as on the old site', (sections) => (sections?.length === 2 && sections[0].type === 'page_header' && sections[0].props?.heading === 'Duke Ofotare' && sections[1].type === 'link_list' ? site.pages.find((p) => p.slug === 'link-in-bio').sections : null), 'link-in-bio');

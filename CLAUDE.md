@@ -42,6 +42,7 @@ No React, Redis, Docker, WebSockets, second service or CDN assets.
 - `/admin/checks` (`services/checks.js`) tests the live setup. `client/can-3d.js` keeps the 3D book off devices without a graphics chip
 - Altitude Audit, free downloads and sign-ups: `services/growth.js`, `routes/growth.js`, `client/audit.js`, `client/free.js` (pop-up; the same address answers `X-Fragment`). Consent words are the `consent_text` setting, drawn by `partials/consent`. Free PDFs ship in `assets/free`; paid files are uploaded in admin and never committed. Old WordPress addresses: `lib/old-links.js`
 - The blog is at `/blog` (`routes/journal.js`, table `journal_entries`, admin `/admin/journal`); `/journal` redirects. The customer's private reading journal is `/account/journal`. `linked()` turns `[words](/address)` into a link in a hero's text
+- `/link-in-bio` is one `bio_page` section drawn without the shop's header and footer (`bare`), in the owner's old look: midnight blue scoped to `.bio`
 - `/sitemap.xml` and `/robots.txt` are in `routes/sitemap.js`, built from what is published. A new kind of public page goes in `listAddresses()`
 - Tests that need prices use `examplePrices()` from `tests/fixtures.js`, never the real ones
 - Admin: `src/lib/permissions.js` guards every `/admin` route; `src/lib/sections.js` defines page-builder sections; `src/lib/email-template.js` renders emails; `views/pages/admin/*` with `partials/admin/{head,table}`. In the preview nothing saves; the catch-all POST says so

@@ -53,7 +53,9 @@ export async function sendDue(limit = 10, until = Infinity) {
   if (!db || !canSend()) return 0;
   const lastHour = Number((await db('email_queue').where({ status: 'sent' }).where('sent_at', '>', sqlDate(Date.now() - 3600_000)).count('* as n').first()).n), room = Math.min(limit, Number(settingOf(store.groups, 'hourly_limit')) - lastHour); if (room <= 0) return 0;
   // A row left "sending" by a stopped process is picked up again.
-  await db('email_queue').where({ status: 'sending' }).where('send_at', '<', sqlDate(Date.now() - 15 * 60_000)).update({ status: 'waiting' });
+  // Looked up first, then changed by id: a change over a range can deadlock with another sender.
+  const stuck = await db('email_queue').where({ status: 'sending' }).where('send_at', '<', sqlDate(Date.now() - 15 * 60_000)).pluck('id');
+  if (stuck.length) await db('email_queue').whereIn('id', stuck).where({ status: 'sending' }).where('send_at', '<', sqlDate(Date.now() - 15 * 60_000)).update({ status: 'waiting' });
   let n = 0;
   for (const { id } of await db('email_queue').where({ status: 'waiting' }).where('send_at', '<=', sqlDate()).orderByRaw("kind IN ('step', 'reminder'), send_at, id").limit(room).select('id')) {
     if (Date.now() > until) break;

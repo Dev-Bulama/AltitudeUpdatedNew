@@ -18,7 +18,7 @@ const show = async (req, res, next, data = {}) => {
   const page = await getPage(req.path.replace(/^\/|\/$/g, ''));
   if (!page || page.slug === 'home') return next();
   const faq = page.sections.find((s) => s.type === 'faq');
-  return res.page('pages/page', { page, title: page.seo.title, description: page.seo.description, values: {}, errors: {}, sent: false, partner: PARTNER, reasons: REASONS, regions: page.slug === 'policies/delivery' ? deliveryRegions() : [], jsonLd: faq ? { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.props.items.map((i) => ({ '@type': 'Question', name: i.q, acceptedAnswer: { '@type': 'Answer', text: i.a } })) } : null, ...data });
+  return res.page('pages/page', { page, title: page.seo.title, description: page.seo.description, values: {}, errors: {}, sent: false, partner: PARTNER, reasons: REASONS, tab: req.query.tab, bare: page.sections[0]?.type === 'bio_page', regions: page.slug === 'policies/delivery' ? deliveryRegions() : [], jsonLd: faq ? { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.props.items.map((i) => ({ '@type': 'Question', name: i.q, acceptedAnswer: { '@type': 'Answer', text: i.a } })) } : null, ...data });
 };
 /** Where messages go: the reply address, the public one, or the owner. */
 const inbox = async () => settingOf(store.groups, 'reply_to') || settingOf(store.groups, 'support_email') || (await db('users').where({ role: 'super_admin', status: 'active' }).orderBy('id').first('email'))?.email || '';
